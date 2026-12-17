@@ -38,6 +38,7 @@ RUN addgroup --system --gid 1001 nodejs \
 COPY --from=builder --chown=nextjs:nodejs /app/apps/web-portal/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/apps/web-portal/.next/static ./apps/web-portal/.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/apps/web-portal/public ./apps/web-portal/public
+COPY --from=builder --chown=nextjs:nodejs /app/packages/database/prisma ./packages/database/prisma
 
 USER nextjs
 EXPOSE 3000
