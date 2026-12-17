@@ -5,17 +5,19 @@ FROM node:22-alpine AS base
 RUN apk add --no-cache libc6-compat openssl
 WORKDIR /app
 
-# 1. Dependências do monorepo
+# 1. Dependências do monorepo (garante devDependencies mesmo se Coolify enviar NODE_ENV=production)
 FROM base AS deps
+ENV NODE_ENV=development
 COPY package.json package-lock.json* ./
 COPY apps/web-portal/package.json ./apps/web-portal/
 COPY packages/database/package.json ./packages/database/
 COPY packages/shared-types/package.json ./packages/shared-types/
 COPY packages/ui/package.json ./packages/ui/
-RUN npm ci --ignore-scripts
+RUN npm ci --include=dev --ignore-scripts
 
 # 2. Build (Prisma Client + Next.js standalone)
 FROM base AS builder
+ENV NODE_ENV=production
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
