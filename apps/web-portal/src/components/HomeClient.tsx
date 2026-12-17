@@ -36,6 +36,11 @@ import { voteOnSquadPoll } from "@/app/actions/squad-vote";
 import { Navbar } from "./Navbar";
 import { EventCard } from "./EventCard";
 import { VenueCard } from "./VenueCard";
+import {
+  GenreCategoriesGrid,
+  UpcomingSportsCarousel,
+  PartnersMarqueeBand,
+} from "./HomeDiscoveryBlocks";
 
 const FILTER_TABS = [
   { id: "Explorar Tudo", label: "Em destaque", icon: Star },
@@ -58,12 +63,27 @@ const FILTER_TABS = [
 
 export function HomeClient({ data }: { data: HomeDataPayload }) {
   const [activeTab, setActiveTab] = useState<string>("Explorar Tudo");
+  const [selectedGenre, setSelectedGenre] = useState<string | null>(null);
   const [heroIndex, setHeroIndex] = useState(0);
   const [heroPaused, setHeroPaused] = useState(false);
   const catScrollRef = useRef<HTMLDivElement | null>(null);
+  const eventsSectionRef = useRef<HTMLElement | null>(null);
 
   function scrollCategories(dir: -1 | 1) {
     catScrollRef.current?.scrollBy({ left: dir * 320, behavior: "smooth" });
+  }
+
+  function handleSelectGenre(genre: string) {
+    if (!genre) {
+      setSelectedGenre(null);
+      return;
+    }
+    setActiveTab("Explorar Tudo");
+    setSelectedGenre((prev) => (prev === genre ? null : genre));
+    eventsSectionRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
   }
   const [polls, setPolls] = useState<HomeSquadPollDTO[]>(data.squadPolls);
   const [isPending, startTransition] = useTransition();
@@ -90,6 +110,15 @@ export function HomeClient({ data }: { data: HomeDataPayload }) {
   const theme = isEditorial ? moovaTheme.editorial : moovaTheme.nightlife;
 
   const filteredEvents = useMemo(() => {
+    if (selectedGenre) {
+      const normalized = selectedGenre.toLowerCase();
+      const hits = data.events.filter(
+        (e) =>
+          e.category.toLowerCase().includes(normalized) ||
+          e.title.toLowerCase().includes(normalized)
+      );
+      return hits.length > 0 ? hits : data.events;
+    }
     if (activeTab === "Festas & Eletrônica") {
       return data.events.filter(
         (e) => e.category === "Eletrônica" || e.category === "Sertanejo"
@@ -104,7 +133,7 @@ export function HomeClient({ data }: { data: HomeDataPayload }) {
       return data.events.slice(0, 2);
     }
     return data.events;
-  }, [activeTab, data.events]);
+  }, [activeTab, selectedGenre, data.events]);
 
   const heroItems = useMemo(() => {
     const featuredEvents = data.events.slice(0, 2).map((ev) => ({
@@ -360,7 +389,10 @@ export function HomeClient({ data }: { data: HomeDataPayload }) {
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => setActiveTab(tab.id)}
+                  onClick={() => {
+                    setActiveTab(tab.id);
+                    setSelectedGenre(null);
+                  }}
                   className="group shrink-0 flex flex-col items-center gap-2 w-16 sm:w-20 cursor-pointer"
                 >
                   <span
@@ -410,15 +442,26 @@ export function HomeClient({ data }: { data: HomeDataPayload }) {
 
         {/* 3. DESTAQUES DA SEMANA EM BRASÍLIA (EVENTOS) */}
         {activeTab !== "Onde Comer" && activeTab !== "Guias Moova" && (
-          <section className="space-y-5">
+          <section ref={eventsSectionRef} className="space-y-5 scroll-mt-24">
             <div className="flex items-end justify-between gap-4">
               <div>
                 <p className="text-xs font-bold uppercase tracking-widest text-violet-500">
                   Bilheteria Inteligente • Brasília
                 </p>
-                <h2 className="text-2xl sm:text-3xl font-black tracking-tight mt-1">
-                  Destaques da Semana em Brasília
-                </h2>
+                <div className="flex flex-wrap items-center gap-2.5 mt-1">
+                  <h2 className="text-2xl sm:text-3xl font-black tracking-tight">
+                    Destaques da Semana em Brasília
+                  </h2>
+                  {selectedGenre && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedGenre(null)}
+                      className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-violet-600 text-white hover:bg-violet-500 transition-colors cursor-pointer"
+                    >
+                      {selectedGenre} ×
+                    </button>
+                  )}
+                </div>
               </div>
               <span className="text-xs opacity-60 hidden sm:inline">
                 {filteredEvents.length} experiências disponíveis
@@ -436,6 +479,13 @@ export function HomeClient({ data }: { data: HomeDataPayload }) {
             </div>
           </section>
         )}
+
+        {/* 3.5 CATEGORIAS POPULARES (GRID 3x3) */}
+        <GenreCategoriesGrid
+          isEditorial={isEditorial}
+          activeGenre={selectedGenre}
+          onSelectCategory={handleSelectGenre}
+        />
 
         {/* 4. ROTEIRO GASTRONÔMICO & ESQUENTA OFICIAL (RESTAURANTES) */}
         {activeTab !== "Festas & Eletrônica" &&
@@ -640,6 +690,9 @@ export function HomeClient({ data }: { data: HomeDataPayload }) {
           </div>
         </section>
 
+        {/* 6.5 ESPORTES QUE VÊM AÍ */}
+        <UpcomingSportsCarousel isEditorial={isEditorial} />
+
         {/* 7. GUIAS EDITORIAIS MOOVA */}
         <section className="space-y-5 pb-10">
           <div>
@@ -802,6 +855,8 @@ export function HomeClient({ data }: { data: HomeDataPayload }) {
             ))}
           </div>
         </section>
+        {/* 11. MAIS DE 6 MIL PARCEIROS + CARROSSEL DUPLO INFINITO */}
+        <PartnersMarqueeBand isEditorial={isEditorial} />
       </main>
     </div>
   );

@@ -16,6 +16,22 @@ import {
   CheckCircle2,
   ArrowLeft,
   Sparkles,
+  Beer,
+  TicketPercent,
+  Palette,
+  ExternalLink,
+  CreditCard,
+  Zap,
+  QrCode,
+  Minus,
+  Copy,
+  Trophy,
+  Globe,
+  Activity,
+  Save,
+  TrendingUp,
+  Ticket,
+  ScanLine,
 } from "lucide-react";
 import {
   calculateOrderSplit,
@@ -23,8 +39,23 @@ import {
   type FeeAbsorptionMode,
 } from "@moova/shared-types";
 import type { HomeDataPayload } from "@/lib/home-data";
+import {
+  DEFAULT_BAR_MENU,
+  formatBRL,
+  type BarCategory,
+  type BarMenuItem,
+} from "@/lib/bar-digital-data";
 
-type TopTab = "EVENTS" | "MY_PAGE" | "MARKETING" | "ANALYTICS" | "FINANCE";
+type TopTab =
+  | "EVENTS"
+  | "BAR_PDV"
+  | "COUPONS"
+  | "WHITE_LABEL"
+  | "MY_PAGE"
+  | "MARKETING"
+  | "ANALYTICS"
+  | "FINANCE";
+
 type SideSection =
   | "OVERVIEW"
   | "SALES"
@@ -32,19 +63,189 @@ type SideSection =
   | "TRAFFIC"
   | "RESERVATIONS";
 
+interface PartnerCoupon {
+  id: string;
+  code: string;
+  discountPercent: number;
+  expiresAt: string;
+  usageLimit: number;
+  usedCount: number;
+  batchTarget: string;
+  active: boolean;
+}
+
+interface PosSaleRecord {
+  id: string;
+  time: string;
+  method: "PIX_POS" | "CARD_POS" | "CASHLESS";
+  itemsSummary: string;
+  totalCents: number;
+}
+
+const INITIAL_COUPONS: PartnerCoupon[] = [
+  {
+    id: "cp-1",
+    code: "ECLIPSE20",
+    discountPercent: 20,
+    expiresAt: "2026-08-15",
+    usageLimit: 100,
+    usedCount: 64,
+    batchTarget: "2º Lote Pista",
+    active: true,
+  },
+  {
+    id: "cp-2",
+    code: "VIPBSB15",
+    discountPercent: 15,
+    expiresAt: "2026-08-20",
+    usageLimit: 50,
+    usedCount: 31,
+    batchTarget: "Área VIP / Backstage",
+    active: true,
+  },
+  {
+    id: "cp-3",
+    code: "SQUAD10",
+    discountPercent: 10,
+    expiresAt: "2026-08-30",
+    usageLimit: 200,
+    usedCount: 118,
+    batchTarget: "Todos os Lotes",
+    active: true,
+  },
+];
+
+const PROMOTER_RANKING = [
+  {
+    rank: 1,
+    name: "Camila Nogueira",
+    handle: "@camila.bsb",
+    code: "CAMILA15",
+    ticketsSold: 148,
+    revenueCents: 2220000,
+    commissionCents: 177600,
+    conversionRate: "14,2%",
+  },
+  {
+    rank: 2,
+    name: "Lucas Ferraz",
+    handle: "@lucasferraz",
+    code: "FERRAZ10",
+    ticketsSold: 112,
+    revenueCents: 1680000,
+    commissionCents: 134400,
+    conversionRate: "11,8%",
+  },
+  {
+    rank: 3,
+    name: "Rafaela Mendes",
+    handle: "@rafamendes",
+    code: "RAFAVIP",
+    ticketsSold: 94,
+    revenueCents: 1457000,
+    commissionCents: 116560,
+    conversionRate: "10,9%",
+  },
+  {
+    rank: 4,
+    name: "Pedro Henrique",
+    handle: "@ph.noite",
+    code: "PHBSB",
+    ticketsSold: 67,
+    revenueCents: 971500,
+    commissionCents: 77720,
+    conversionRate: "8,7%",
+  },
+  {
+    rank: 5,
+    name: "Beatriz Alencar",
+    handle: "@bia.alencar",
+    code: "BIA10",
+    ticketsSold: 51,
+    revenueCents: 739500,
+    commissionCents: 59160,
+    conversionRate: "7,9%",
+  },
+];
+
+const COLOR_PRESETS = [
+  { label: "Violeta Moova", hex: "#8B5CF6" },
+  { label: "Lima Neon", hex: "#A3E635" },
+  { label: "Rosa Pulse", hex: "#EC4899" },
+  { label: "Âmbar Gold", hex: "#F59E0B" },
+  { label: "Ciano Club", hex: "#06B6D4" },
+];
+
 export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
   const [topTab, setTopTab] = useState<TopTab>("ANALYTICS");
   const [sideSection, setSideSection] = useState<SideSection>("OVERVIEW");
   const [selectedEventId, setSelectedEventId] = useState<string>("ALL");
   const [newEventTitle, setNewEventTitle] = useState("");
   const [newEventTierPrice, setNewEventTierPrice] = useState("100");
-  const [newEventBatchRule, setNewEventBatchRule] = useState<"STOCK" | "DATE">("STOCK");
+  const [newEventBatchRule, setNewEventBatchRule] = useState<"STOCK" | "DATE">(
+    "STOCK"
+  );
   const [feeMode, setFeeMode] = useState<FeeAbsorptionMode>("CLIENT_PAYS");
   const [anticipationDays, setAnticipationDays] = useState(15);
   const [createdBanner, setCreatedBanner] = useState<string | null>(null);
 
+  // Estado Bar Digital & Smart POS
+  const [barMenu, setBarMenu] = useState<BarMenuItem[]>(DEFAULT_BAR_MENU);
+  const [barSubMode, setBarSubMode] = useState<"CATALOG" | "SMART_POS">(
+    "CATALOG"
+  );
+  const [barRevenueCents, setBarRevenueCents] = useState(3482000);
+  const [barOrdersCount, setBarOrdersCount] = useState(418);
+  const [newItemName, setNewItemName] = useState("");
+  const [newItemCategory, setNewItemCategory] =
+    useState<BarCategory>("Drinks");
+  const [newItemPrice, setNewItemPrice] = useState("32");
+  const [newItemStock, setNewItemStock] = useState("80");
+  const [newItemBadge, setNewItemBadge] = useState("");
+  const [posCart, setPosCart] = useState<Record<string, number>>({});
+  const [posPaymentMethod, setPosPaymentMethod] = useState<
+    "PIX_POS" | "CARD_POS" | "CASHLESS"
+  >("PIX_POS");
+  const [posSales, setPosSales] = useState<PosSaleRecord[]>([
+    {
+      id: "POS-9041",
+      time: "22:14",
+      method: "PIX_POS",
+      itemsSummary: "2x Heineken Long Neck + 1x Gin Tônica",
+      totalCents: 7000,
+    },
+    {
+      id: "POS-9040",
+      time: "22:09",
+      method: "CARD_POS",
+      itemsSummary: "1x Balde 6x Heineken Long Neck",
+      totalCents: 9600,
+    },
+  ]);
+
+  // Estado Cupons & Promoters
+  const [coupons, setCoupons] = useState<PartnerCoupon[]>(INITIAL_COUPONS);
+  const [newCouponCode, setNewCouponCode] = useState("");
+  const [newCouponDiscount, setNewCouponDiscount] = useState("20");
+  const [newCouponExpiry, setNewCouponExpiry] = useState("2026-09-01");
+  const [newCouponLimit, setNewCouponLimit] = useState("100");
+  const [newCouponBatch, setNewCouponBatch] = useState("Todos os Lotes");
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
+
+  // Estado White Label & Pixels
+  const [wlPrimaryColor, setWlPrimaryColor] = useState("#8B5CF6");
+  const [wlSlug, setWlSlug] = useState("eclipse-producoes");
+  const [wlInstagram, setWlInstagram] = useState("@eclipse.producoes");
+  const [metaPixelId, setMetaPixelId] = useState("1492837465019283");
+  const [ga4Id, setGa4Id] = useState("G-8X92KLP4M1");
+  const [tiktokPixelId, setTiktokPixelId] = useState("C9K2M8P4Q7R1T5V3");
+  const [wlSavedAt, setWlSavedAt] = useState<string | null>(null);
+
   const previewSplit = calculateOrderSplit({
-    ticketNetAmountCents: Math.max(0, Math.round(Number(newEventTierPrice || 0) * 100)),
+    ticketNetAmountCents: Math.max(
+      0,
+      Math.round(Number(newEventTierPrice || 0) * 100)
+    ),
     platformFeePercent: 10,
     feeMode,
   });
@@ -62,6 +263,13 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
   const followers = Math.round(321 * multiplier);
   const emailSubs = Math.round(198 * multiplier);
   const pushSubs = Math.round(92 * multiplier);
+
+  // KPIs Unificados (Bilheteria + Bar Digital/PDV + Check-ins)
+  const ticketingRevenueCents = Math.round(12845000 * multiplier);
+  const ticketsSoldCount = Math.round(1240 * multiplier);
+  const checkinsCount = Math.round(982 * multiplier);
+  const currentBarRevenueCents = Math.round(barRevenueCents * multiplier);
+  const unifiedRevenueCents = ticketingRevenueCents + currentBarRevenueCents;
 
   const recencyRows = [
     { label: "< 3 meses", count: Math.round(3741 * multiplier), pct: "37%" },
@@ -82,11 +290,184 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
     setNewEventTitle("");
   }
 
+  function handleAddBarItem(e: React.FormEvent) {
+    e.preventDefault();
+    if (!newItemName.trim()) return;
+    const priceCents = Math.max(
+      100,
+      Math.round(Number(newItemPrice || 0) * 100)
+    );
+    const stockQty = Math.max(1, Math.round(Number(newItemStock || 50)));
+    const newItem: BarMenuItem = {
+      id: `bar-custom-${Date.now()}`,
+      sku: `NEW-${String(barMenu.length + 1).padStart(3, "0")}`,
+      name: newItemName.trim(),
+      description: "Item cadastrado via Painel do Produtor (Bar Digital & PDV).",
+      category: newItemCategory,
+      priceCents,
+      stockQty,
+      available: true,
+      badge: newItemBadge.trim() || undefined,
+      pickupStation: "Bar Pista Central",
+    };
+    setBarMenu((prev) => [newItem, ...prev]);
+    setCreatedBanner(
+      `Item "${newItem.name}" (${formatBRL(priceCents)}) adicionado ao Bar Digital e sincronizado com o Smart POS!`
+    );
+    setNewItemName("");
+    setNewItemBadge("");
+  }
+
+  function adjustBarStock(id: string, delta: number) {
+    setBarMenu((prev) =>
+      prev.map((item) =>
+        item.id === id
+          ? { ...item, stockQty: Math.max(0, item.stockQty + delta) }
+          : item
+      )
+    );
+  }
+
+  function toggleBarAvailability(id: string) {
+    setBarMenu((prev) =>
+      prev.map((item) =>
+        item.id === id ? { ...item, available: !item.available } : item
+      )
+    );
+  }
+
+  function addPosItem(id: string) {
+    setPosCart((prev) => ({ ...prev, [id]: (prev[id] ?? 0) + 1 }));
+  }
+
+  function removePosItem(id: string) {
+    setPosCart((prev) => {
+      const next = (prev[id] ?? 0) - 1;
+      if (next <= 0) {
+        const copy = { ...prev };
+        delete copy[id];
+        return copy;
+      }
+      return { ...prev, [id]: next };
+    });
+  }
+
+  const posCartEntries = Object.entries(posCart)
+    .filter(([, qty]) => qty > 0)
+    .map(([id, qty]) => {
+      const item = barMenu.find((m) => m.id === id);
+      return item ? { item, qty } : null;
+    })
+    .filter(Boolean) as { item: BarMenuItem; qty: number }[];
+
+  const posTotalCents = posCartEntries.reduce(
+    (sum, entry) => sum + entry.item.priceCents * entry.qty,
+    0
+  );
+
+  function handleCompletePosSale() {
+    if (posCartEntries.length === 0) return;
+
+    const summary = posCartEntries
+      .map((e) => `${e.qty}x ${e.item.name}`)
+      .join(" + ");
+    const time = new Date().toLocaleTimeString("pt-BR", {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+    const saleId = `POS-${Math.floor(1000 + Math.random() * 9000)}`;
+
+    // Atualiza estoque
+    setBarMenu((prev) =>
+      prev.map((item) => {
+        const soldQty = posCart[item.id] ?? 0;
+        if (!soldQty) return item;
+        return { ...item, stockQty: Math.max(0, item.stockQty - soldQty) };
+      })
+    );
+
+    // Incrementa faturamento unificado do Bar Digital / PDV
+    setBarRevenueCents((prev) => prev + posTotalCents);
+    setBarOrdersCount((prev) => prev + 1);
+
+    setPosSales((prev) => [
+      {
+        id: saleId,
+        time,
+        method: posPaymentMethod,
+        itemsSummary: summary,
+        totalCents: posTotalCents,
+      },
+      ...prev,
+    ]);
+    setPosCart({});
+    setCreatedBanner(
+      `Venda Smart POS ${saleId} aprovada (${formatBRL(posTotalCents)})! Faturamento Bar Digital/PDV atualizado em tempo real.`
+    );
+  }
+
+  function handleCreateCoupon(e: React.FormEvent) {
+    e.preventDefault();
+    const cleaned = newCouponCode.trim().toUpperCase().replace(/\s+/g, "");
+    if (!cleaned) return;
+    const discount = Math.min(90, Math.max(5, Number(newCouponDiscount || 10)));
+    const limit = Math.max(1, Number(newCouponLimit || 50));
+
+    const coupon: PartnerCoupon = {
+      id: `cp-${Date.now()}`,
+      code: cleaned,
+      discountPercent: discount,
+      expiresAt: newCouponExpiry,
+      usageLimit: limit,
+      usedCount: 0,
+      batchTarget: newCouponBatch,
+      active: true,
+    };
+    setCoupons((prev) => [coupon, ...prev]);
+    setCreatedBanner(
+      `Cupom ${coupon.code} (-${coupon.discountPercent}%) criado para "${coupon.batchTarget}" com limite de ${coupon.usageLimit} usos!`
+    );
+    setNewCouponCode("");
+  }
+
+  function toggleCouponActive(id: string) {
+    setCoupons((prev) =>
+      prev.map((c) => (c.id === id ? { ...c, active: !c.active } : c))
+    );
+  }
+
+  function handleCopyCoupon(code: string) {
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      navigator.clipboard.writeText(code).catch(() => {});
+    }
+    setCopiedCode(code);
+    setTimeout(() => setCopiedCode(null), 1800);
+  }
+
+  function handleSaveWhiteLabel(e: React.FormEvent) {
+    e.preventDefault();
+    const sanitizedSlug =
+      wlSlug
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9-]/g, "-")
+        .replace(/-+/g, "-") || "eclipse-producoes";
+    setWlSlug(sanitizedSlug);
+    const now = new Date().toLocaleTimeString("pt-BR", {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+    setWlSavedAt(now);
+    setCreatedBanner(
+      `Configurações White Label (/p/${sanitizedSlug}) e Pixels (Meta, GA4, TikTok) salvas com sucesso às ${now}!`
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#0A0A0C] text-[#FAFAFC] flex flex-col">
       {/* TOP NAVIGATION BAR (ESTILO SMARTBOARD) */}
       <header className="h-14 bg-[#111114] border-b border-white/5 px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-40">
-        <div className="flex items-center gap-6 overflow-x-auto no-scrollbar">
+        <div className="flex items-center gap-4 sm:gap-6 overflow-x-auto no-scrollbar">
           <Link
             href="/"
             className="text-zinc-400 hover:text-white inline-flex items-center gap-2 shrink-0"
@@ -100,14 +481,25 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
             />
           </Link>
 
-          <nav className="flex items-center gap-1 sm:gap-2">
+          <nav className="flex items-center gap-1 sm:gap-1.5">
             {(
               [
-                { id: "EVENTS", label: "Eventos", icon: Calendar },
-                { id: "MY_PAGE", label: "Minha Página", icon: Store },
-                { id: "MARKETING", label: "Marketing", icon: Megaphone },
                 { id: "ANALYTICS", label: "Analytics", icon: BarChart3 },
+                { id: "EVENTS", label: "Eventos", icon: Calendar },
+                { id: "BAR_PDV", label: "Bar Digital & PDV", icon: Beer },
+                {
+                  id: "COUPONS",
+                  label: "Cupons & Promoters",
+                  icon: TicketPercent,
+                },
+                {
+                  id: "WHITE_LABEL",
+                  label: "White Label & Pixels",
+                  icon: Palette,
+                },
+                { id: "MARKETING", label: "Marketing", icon: Megaphone },
                 { id: "FINANCE", label: "Financeiro & Split", icon: Landmark },
+                { id: "MY_PAGE", label: "Minha Página", icon: Store },
               ] as const
             ).map((item) => {
               const Icon = item.icon;
@@ -119,8 +511,8 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
                   onClick={() => setTopTab(item.id)}
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                     active
-                      ? "text-violet-400 bg-violet-500/10"
-                      : "text-zinc-400 hover:text-zinc-200"
+                      ? "text-violet-300 bg-violet-500/15 border border-violet-500/30"
+                      : "text-zinc-400 hover:text-zinc-200 border border-transparent"
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
@@ -132,7 +524,7 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
         </div>
 
         {/* Direita: News, Help, Organizer */}
-        <div className="hidden md:flex items-center gap-4 text-xs text-zinc-400 shrink-0">
+        <div className="hidden xl:flex items-center gap-4 text-xs text-zinc-400 shrink-0">
           <button
             type="button"
             className="inline-flex items-center gap-1.5 hover:text-white cursor-pointer"
@@ -140,7 +532,7 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
             <Bell className="w-3.5 h-3.5" />
             <span>Novidades</span>
             <span className="w-4 h-4 rounded-full bg-violet-600 text-[10px] font-bold text-white flex items-center justify-center">
-              2
+              3
             </span>
           </button>
           <HelpCircle className="w-4 h-4 hover:text-white cursor-pointer" />
@@ -163,17 +555,26 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
               ? "Analytics"
               : topTab === "EVENTS"
                 ? "Gestão de Eventos"
-                : topTab === "FINANCE"
-                  ? "Financeiro & Split"
-                  : "Painel Parceiro"}
+                : topTab === "BAR_PDV"
+                  ? "Bar Digital & PDV"
+                  : topTab === "COUPONS"
+                    ? "Cupons & Promoters"
+                    : topTab === "WHITE_LABEL" || topTab === "MY_PAGE"
+                      ? "White Label & Pixels"
+                      : topTab === "FINANCE"
+                        ? "Financeiro & Split"
+                        : "Painel Parceiro"}
           </p>
 
           <div className="space-y-1 text-xs">
             <button
               type="button"
-              onClick={() => setSideSection("SALES")}
+              onClick={() => {
+                setSideSection("SALES");
+                setTopTab("ANALYTICS");
+              }}
               className={`w-full text-left px-6 py-2.5 flex items-center justify-between cursor-pointer transition-colors ${
-                sideSection === "SALES"
+                sideSection === "SALES" && topTab === "ANALYTICS"
                   ? "bg-violet-500/10 text-violet-300 border-r-2 border-violet-500 font-semibold"
                   : "text-zinc-400 hover:text-zinc-200"
               }`}
@@ -194,12 +595,16 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
                   { id: "RESERVATIONS", label: "Reservas (Restaurantes)" },
                 ] as const
               ).map((sub) => {
-                const active = sideSection === sub.id;
+                const active =
+                  sideSection === sub.id && topTab === "ANALYTICS";
                 return (
                   <button
                     key={sub.id}
                     type="button"
-                    onClick={() => setSideSection(sub.id)}
+                    onClick={() => {
+                      setSideSection(sub.id);
+                      setTopTab("ANALYTICS");
+                    }}
                     className={`w-full text-left pl-9 pr-6 py-2.5 cursor-pointer transition-colors ${
                       active
                         ? "bg-violet-500/10 text-violet-300 border-r-2 border-violet-500 font-semibold"
@@ -211,25 +616,1081 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
                 );
               })}
             </div>
+
+            {/* Atalhos rápidos das operações ao vivo */}
+            <div className="pt-4 border-t border-white/5 mt-4">
+              <p className="px-6 py-1.5 text-[11px] font-semibold text-lime-400">
+                Operação & Crescimento
+              </p>
+              <button
+                type="button"
+                onClick={() => setTopTab("BAR_PDV")}
+                className={`w-full text-left pl-9 pr-6 py-2.5 cursor-pointer transition-colors ${
+                  topTab === "BAR_PDV"
+                    ? "bg-lime-400/10 text-lime-300 border-r-2 border-lime-400 font-semibold"
+                    : "text-zinc-400 hover:text-zinc-200"
+                }`}
+              >
+                Bar Digital & Smart POS
+              </button>
+              <button
+                type="button"
+                onClick={() => setTopTab("COUPONS")}
+                className={`w-full text-left pl-9 pr-6 py-2.5 cursor-pointer transition-colors ${
+                  topTab === "COUPONS"
+                    ? "bg-violet-500/10 text-violet-300 border-r-2 border-violet-500 font-semibold"
+                    : "text-zinc-400 hover:text-zinc-200"
+                }`}
+              >
+                Cupons & Ranking Promoters
+              </button>
+              <button
+                type="button"
+                onClick={() => setTopTab("WHITE_LABEL")}
+                className={`w-full text-left pl-9 pr-6 py-2.5 cursor-pointer transition-colors ${
+                  topTab === "WHITE_LABEL" || topTab === "MY_PAGE"
+                    ? "bg-violet-500/10 text-violet-300 border-r-2 border-violet-500 font-semibold"
+                    : "text-zinc-400 hover:text-zinc-200"
+                }`}
+              >
+                White Label & Pixels
+              </button>
+            </div>
           </div>
         </aside>
 
         {/* MAIN CONTENT */}
-        <main className="flex-1 p-6 sm:p-8 max-w-6xl space-y-6">
+        <main className="flex-1 p-5 sm:p-8 max-w-6xl space-y-6">
+          {/* KPI UNIFICADO NO TOPO (BILHETERIA + BAR DIGITAL / PDV + CHECK-INS) */}
+          <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div className="rounded-xl bg-gradient-to-br from-violet-600/20 via-[#141418] to-[#141418] border border-violet-500/30 p-4 space-y-1.5">
+              <div className="flex items-center justify-between text-[11px] font-semibold text-violet-300">
+                <span>Faturamento Unificado</span>
+                <TrendingUp className="w-3.5 h-3.5" />
+              </div>
+              <p className="text-xl sm:text-2xl font-black text-white tracking-tight">
+                {formatBRL(unifiedRevenueCents)}
+              </p>
+              <p className="text-[11px] text-zinc-400">
+                Bilheteria + Bar Digital / PDV
+              </p>
+            </div>
+
+            <div className="rounded-xl bg-[#141418] border border-white/10 p-4 space-y-1.5">
+              <div className="flex items-center justify-between text-[11px] font-semibold text-zinc-400">
+                <span>Bilheteria (Ingressos)</span>
+                <Ticket className="w-3.5 h-3.5 text-violet-400" />
+              </div>
+              <p className="text-xl sm:text-2xl font-black text-white tracking-tight">
+                {formatBRL(ticketingRevenueCents)}
+              </p>
+              <p className="text-[11px] text-zinc-400">
+                {ticketsSoldCount.toLocaleString("pt-BR")} ingressos vendidos
+              </p>
+            </div>
+
+            <div className="rounded-xl bg-[#141418] border border-lime-400/25 p-4 space-y-1.5">
+              <div className="flex items-center justify-between text-[11px] font-semibold text-lime-300">
+                <span>Bar Digital / PDV</span>
+                <Beer className="w-3.5 h-3.5" />
+              </div>
+              <p className="text-xl sm:text-2xl font-black text-lime-300 tracking-tight">
+                {formatBRL(currentBarRevenueCents)}
+              </p>
+              <p className="text-[11px] text-zinc-400">
+                {Math.round(barOrdersCount * multiplier)} pedidos • Ticket médio{" "}
+                {formatBRL(
+                  Math.round(
+                    currentBarRevenueCents /
+                      Math.max(1, Math.round(barOrdersCount * multiplier))
+                  )
+                )}
+              </p>
+            </div>
+
+            <div className="rounded-xl bg-[#141418] border border-white/10 p-4 space-y-1.5">
+              <div className="flex items-center justify-between text-[11px] font-semibold text-zinc-400">
+                <span>Check-ins Portaria</span>
+                <ScanLine className="w-3.5 h-3.5 text-emerald-400" />
+              </div>
+              <p className="text-xl sm:text-2xl font-black text-white tracking-tight">
+                {checkinsCount.toLocaleString("pt-BR")}{" "}
+                <span className="text-xs font-semibold text-zinc-500">
+                  / {ticketsSoldCount.toLocaleString("pt-BR")}
+                </span>
+              </p>
+              <p className="text-[11px] text-emerald-400 font-semibold">
+                {Math.round((checkinsCount / Math.max(1, ticketsSoldCount)) * 100)}
+                % validados offline-first
+              </p>
+            </div>
+          </section>
+
           {createdBanner && (
-            <div className="rounded-xl bg-lime-400/10 border border-lime-400/30 px-4 py-3 text-xs text-lime-200 flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span>{createdBanner}</span>
+            <div className="rounded-xl bg-lime-400/10 border border-lime-400/30 px-4 py-3 text-xs text-lime-200 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>{createdBanner}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCreatedBanner(null)}
+                className="text-[11px] text-lime-300/80 hover:text-lime-200 font-bold cursor-pointer"
+              >
+                Fechar
+              </button>
             </div>
           )}
 
-          {topTab === "EVENTS" ? (
+          {topTab === "BAR_PDV" ? (
+            /* ABA 1: BAR DIGITAL & PDV (CARDÁPIO, ESTOQUE E SMART POS) */
+            <div className="space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-lime-300 uppercase tracking-wider">
+                    <Beer className="w-3.5 h-3.5" /> Bar sem Filas & Maquininha
+                    Integrada
+                  </span>
+                  <h1 className="text-xl font-bold mt-0.5">
+                    Bar Digital & Smart POS
+                  </h1>
+                  <p className="text-xs text-zinc-400 mt-0.5">
+                    Gerencie o cardápio do QR Code nas mesas/pista, controle o
+                    estoque em tempo real e opere o Caixa Rápido.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="inline-flex rounded-xl bg-[#141418] border border-white/10 p-1">
+                    <button
+                      type="button"
+                      onClick={() => setBarSubMode("CATALOG")}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+                        barSubMode === "CATALOG"
+                          ? "bg-violet-600 text-white"
+                          : "text-zinc-400 hover:text-white"
+                      }`}
+                    >
+                      Cardápio & Estoque
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setBarSubMode("SMART_POS")}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+                        barSubMode === "SMART_POS"
+                          ? "bg-lime-400 text-zinc-950"
+                          : "text-zinc-400 hover:text-white"
+                      }`}
+                    >
+                      Caixa Rápido (Smart POS)
+                    </button>
+                  </div>
+
+                  <Link
+                    href="/bar/eclipse-open-air-bsb"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-lime-400/15 hover:bg-lime-400/25 border border-lime-400/40 text-lime-300 text-xs font-bold transition-colors"
+                  >
+                    <QrCode className="w-3.5 h-3.5" />
+                    <span>Testar /bar/eclipse-open-air-bsb</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </Link>
+                </div>
+              </div>
+
+              {barSubMode === "CATALOG" ? (
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                  {/* Form cadastrar novo item/combo */}
+                  <form
+                    onSubmit={handleAddBarItem}
+                    className="rounded-xl bg-[#141418] border border-white/10 p-5 space-y-4 h-fit"
+                  >
+                    <h2 className="text-sm font-bold text-white flex items-center gap-2">
+                      <Plus className="w-4 h-4 text-lime-400" />
+                      Novo Item ou Combo
+                    </h2>
+
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-zinc-400">
+                        Nome do item / combo
+                      </label>
+                      <input
+                        type="text"
+                        value={newItemName}
+                        onChange={(e) => setNewItemName(e.target.value)}
+                        placeholder="Ex: Combo 4x Corona + Gelo"
+                        className="w-full px-3 py-2 rounded-lg bg-[#0A0A0C] border border-white/10 text-xs text-white outline-none focus:border-violet-500"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-1.5">
+                        <label className="text-xs font-semibold text-zinc-400">
+                          Categoria
+                        </label>
+                        <select
+                          value={newItemCategory}
+                          onChange={(e) =>
+                            setNewItemCategory(e.target.value as BarCategory)
+                          }
+                          className="w-full px-3 py-2 rounded-lg bg-[#0A0A0C] border border-white/10 text-xs text-white outline-none focus:border-violet-500"
+                        >
+                          <option value="Cervejas">Cervejas</option>
+                          <option value="Drinks">Drinks</option>
+                          <option value="Combos">Combos</option>
+                          <option value="Sem Álcool">Sem Álcool</option>
+                          <option value="Comidas">Comidas</option>
+                        </select>
+                      </div>
+                      <div className="space-y-1.5">
+                        <label className="text-xs font-semibold text-zinc-400">
+                          Preço (R$)
+                        </label>
+                        <input
+                          type="number"
+                          min={1}
+                          step="0.5"
+                          value={newItemPrice}
+                          onChange={(e) => setNewItemPrice(e.target.value)}
+                          className="w-full px-3 py-2 rounded-lg bg-[#0A0A0C] border border-white/10 text-xs text-white outline-none focus:border-violet-500"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-1.5">
+                        <label className="text-xs font-semibold text-zinc-400">
+                          Estoque inicial
+                        </label>
+                        <input
+                          type="number"
+                          min={1}
+                          value={newItemStock}
+                          onChange={(e) => setNewItemStock(e.target.value)}
+                          className="w-full px-3 py-2 rounded-lg bg-[#0A0A0C] border border-white/10 text-xs text-white outline-none focus:border-violet-500"
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <label className="text-xs font-semibold text-zinc-400">
+                          Selo (opcional)
+                        </label>
+                        <input
+                          type="text"
+                          value={newItemBadge}
+                          onChange={(e) => setNewItemBadge(e.target.value)}
+                          placeholder="Ex: Mais pedido"
+                          className="w-full px-3 py-2 rounded-lg bg-[#0A0A0C] border border-white/10 text-xs text-white outline-none focus:border-violet-500"
+                        />
+                      </div>
+                    </div>
+
+                    <button
+                      type="submit"
+                      className="w-full py-2.5 rounded-lg bg-lime-400 hover:bg-lime-300 text-zinc-950 text-xs font-black cursor-pointer transition-colors"
+                    >
+                      Adicionar ao Cardápio Digital
+                    </button>
+                  </form>
+
+                  {/* Lista de itens com controle de estoque e disponibilidade */}
+                  <div className="lg:col-span-2 rounded-xl bg-[#141418] border border-white/10 overflow-hidden">
+                    <div className="px-5 py-3.5 border-b border-white/5 flex items-center justify-between">
+                      <h2 className="text-sm font-bold text-white">
+                        Cardápio Ativo ({barMenu.length} SKUs)
+                      </h2>
+                      <span className="text-[11px] text-zinc-400">
+                        Alterações refletem no Bar Digital & Smart POS
+                      </span>
+                    </div>
+
+                    <div className="divide-y divide-white/5 max-h-[520px] overflow-y-auto">
+                      {barMenu.map((item) => (
+                        <div
+                          key={item.id}
+                          className={`px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                            item.available ? "" : "opacity-55"
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="text-[10px] font-mono text-zinc-500">
+                                {item.sku}
+                              </span>
+                              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-violet-500/15 text-violet-300">
+                                {item.category}
+                              </span>
+                              {item.badge && (
+                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-lime-400/15 text-lime-300">
+                                  {item.badge}
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-sm font-bold text-white truncate mt-0.5">
+                              {item.name}
+                            </p>
+                            <p className="text-xs font-semibold text-lime-300">
+                              {formatBRL(item.priceCents)}
+                            </p>
+                          </div>
+
+                          <div className="flex items-center gap-3 shrink-0">
+                            {/* Controle de estoque */}
+                            <div className="flex items-center gap-1.5 bg-[#0A0A0C] border border-white/10 rounded-lg px-2 py-1">
+                              <button
+                                type="button"
+                                onClick={() => adjustBarStock(item.id, -10)}
+                                className="w-6 h-6 rounded bg-white/5 hover:bg-white/15 flex items-center justify-center text-zinc-300 cursor-pointer"
+                                title="Reduzir 10 unidades"
+                              >
+                                <Minus className="w-3 h-3" />
+                              </button>
+                              <span className="text-xs font-mono font-bold text-white min-w-[46px] text-center">
+                                {item.stockQty} un
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => adjustBarStock(item.id, 10)}
+                                className="w-6 h-6 rounded bg-white/5 hover:bg-white/15 flex items-center justify-center text-zinc-300 cursor-pointer"
+                                title="Adicionar 10 unidades"
+                              >
+                                <Plus className="w-3 h-3" />
+                              </button>
+                            </div>
+
+                            {/* Toggle disponibilidade */}
+                            <button
+                              type="button"
+                              onClick={() => toggleBarAvailability(item.id)}
+                              className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border cursor-pointer transition-colors ${
+                                item.available
+                                  ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-300"
+                                  : "bg-zinc-800 border-white/10 text-zinc-400"
+                              }`}
+                            >
+                              {item.available ? "Disponível" : "Pausado"}
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                /* MODO CAIXA RÁPIDO (SMART POS) */
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                  <div className="lg:col-span-2 space-y-4">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                      {barMenu
+                        .filter((item) => item.available)
+                        .slice(0, 12)
+                        .map((item) => {
+                          const qty = posCart[item.id] ?? 0;
+                          return (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => addPosItem(item.id)}
+                              className={`text-left rounded-xl p-3.5 border transition-all cursor-pointer ${
+                                qty > 0
+                                  ? "bg-lime-400/10 border-lime-400/50"
+                                  : "bg-[#141418] border-white/10 hover:border-violet-500/50"
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[10px] font-semibold text-violet-300">
+                                  {item.category}
+                                </span>
+                                {qty > 0 && (
+                                  <span className="px-1.5 py-0.5 rounded-md bg-lime-400 text-zinc-950 text-[10px] font-black">
+                                    {qty}x
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-xs font-bold text-white mt-1 line-clamp-2">
+                                {item.name}
+                              </p>
+                              <div className="flex items-center justify-between mt-2">
+                                <span className="text-sm font-black text-lime-300">
+                                  {formatBRL(item.priceCents)}
+                                </span>
+                                <span className="text-[10px] text-zinc-500">
+                                  Est: {item.stockQty}
+                                </span>
+                              </div>
+                            </button>
+                          );
+                        })}
+                    </div>
+
+                    {/* Últimas vendas na maquininha */}
+                    <div className="rounded-xl bg-[#141418] border border-white/10 p-4 space-y-2.5">
+                      <p className="text-xs font-bold text-zinc-300">
+                        Últimas vendas no Smart POS (Terminal #04)
+                      </p>
+                      <div className="divide-y divide-white/5 text-xs">
+                        {posSales.slice(0, 5).map((sale) => (
+                          <div
+                            key={sale.id}
+                            className="py-2 flex items-center justify-between gap-3"
+                          >
+                            <div className="min-w-0">
+                              <span className="font-mono text-violet-300 font-bold mr-2">
+                                {sale.id}
+                              </span>
+                              <span className="text-zinc-300 truncate">
+                                {sale.itemsSummary}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-3 shrink-0">
+                              <span className="text-[10px] text-zinc-500">
+                                {sale.time}
+                              </span>
+                              <span className="font-bold text-lime-300">
+                                {formatBRL(sale.totalCents)}
+                              </span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Terminal de Cobrança Smart POS */}
+                  <div className="rounded-xl bg-[#141418] border border-lime-400/30 p-5 space-y-4 h-fit">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <span className="text-[10px] font-black uppercase tracking-wider text-lime-300">
+                          Smart POS Ativo
+                        </span>
+                        <h2 className="text-base font-extrabold text-white">
+                          Terminal Caixa Rápido
+                        </h2>
+                      </div>
+                      <CreditCard className="w-5 h-5 text-lime-400" />
+                    </div>
+
+                    {posCartEntries.length === 0 ? (
+                      <div className="rounded-xl bg-[#0A0A0C] border border-dashed border-white/10 p-6 text-center text-xs text-zinc-500">
+                        Toque nos itens ao lado para lançar na maquininha.
+                      </div>
+                    ) : (
+                      <div className="rounded-xl bg-[#0A0A0C] border border-white/10 p-3 space-y-2">
+                        {posCartEntries.map(({ item, qty }) => (
+                          <div
+                            key={item.id}
+                            className="flex items-center justify-between gap-2 text-xs"
+                          >
+                            <span className="text-zinc-200 truncate">
+                              {qty}x {item.name}
+                            </span>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <span className="font-bold text-white">
+                                {formatBRL(item.priceCents * qty)}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => removePosItem(item.id)}
+                                className="w-5 h-5 rounded bg-white/10 hover:bg-red-500/30 text-zinc-300 flex items-center justify-center cursor-pointer"
+                              >
+                                <Minus className="w-3 h-3" />
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="space-y-1.5">
+                      <p className="text-[11px] font-semibold text-zinc-400">
+                        Meio de pagamento na maquininha:
+                      </p>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {(
+                          [
+                            { id: "PIX_POS", label: "Pix QR" },
+                            { id: "CARD_POS", label: "Cartão" },
+                            { id: "CASHLESS", label: "Pulseira" },
+                          ] as const
+                        ).map((pm) => (
+                          <button
+                            key={pm.id}
+                            type="button"
+                            onClick={() => setPosPaymentMethod(pm.id)}
+                            className={`py-2 rounded-lg text-[11px] font-bold border cursor-pointer ${
+                              posPaymentMethod === pm.id
+                                ? "bg-violet-600/25 border-violet-500 text-violet-200"
+                                : "bg-[#0A0A0C] border-white/10 text-zinc-400"
+                            }`}
+                          >
+                            {pm.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="pt-2 border-t border-white/10 flex items-center justify-between">
+                      <span className="text-xs text-zinc-400">Total POS</span>
+                      <span className="text-2xl font-black text-lime-300">
+                        {formatBRL(posTotalCents)}
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={posCartEntries.length === 0}
+                      onClick={handleCompletePosSale}
+                      className="w-full py-3 rounded-xl bg-lime-400 hover:bg-lime-300 disabled:opacity-40 text-zinc-950 text-xs font-black uppercase tracking-wide flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                    >
+                      <Zap className="w-4 h-4" />
+                      <span>Cobrar na Maquininha</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : topTab === "COUPONS" ? (
+            /* ABA 2: CUPONS & PROMOTERS */
+            <div className="space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-violet-400 uppercase tracking-wider">
+                    <TicketPercent className="w-3.5 h-3.5" /> Performance &
+                    Afiliados
+                  </span>
+                  <h1 className="text-xl font-bold mt-0.5">
+                    Cupons Personalizados & Equipe de Promoters
+                  </h1>
+                  <p className="text-xs text-zinc-400 mt-0.5">
+                    Crie códigos promocionais por lote e acompanhe o ranking de
+                    vendas da sua equipe.
+                  </p>
+                </div>
+
+                <Link
+                  href="/promoter"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold transition-colors self-start sm:self-auto"
+                >
+                  <Trophy className="w-3.5 h-3.5" />
+                  <span>Abrir Portal /promoter</span>
+                  <ExternalLink className="w-3 h-3" />
+                </Link>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                {/* Form Criar Cupom */}
+                <form
+                  onSubmit={handleCreateCoupon}
+                  className="rounded-xl bg-[#141418] border border-white/10 p-5 space-y-4 h-fit"
+                >
+                  <h2 className="text-sm font-bold text-white">
+                    Criar Novo Cupom
+                  </h2>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-zinc-400">
+                      Código do Cupom
+                    </label>
+                    <input
+                      type="text"
+                      value={newCouponCode}
+                      onChange={(e) => setNewCouponCode(e.target.value)}
+                      placeholder="Ex: ECLIPSE25"
+                      className="w-full px-3 py-2 rounded-lg bg-[#0A0A0C] border border-white/10 text-xs font-mono uppercase text-white outline-none focus:border-violet-500"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-zinc-400">
+                        Desconto (%)
+                      </label>
+                      <input
+                        type="number"
+                        min={5}
+                        max={90}
+                        value={newCouponDiscount}
+                        onChange={(e) => setNewCouponDiscount(e.target.value)}
+                        className="w-full px-3 py-2 rounded-lg bg-[#0A0A0C] border border-white/10 text-xs text-white outline-none focus:border-violet-500"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-zinc-400">
+                        Limite de usos
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        value={newCouponLimit}
+                        onChange={(e) => setNewCouponLimit(e.target.value)}
+                        className="w-full px-3 py-2 rounded-lg bg-[#0A0A0C] border border-white/10 text-xs text-white outline-none focus:border-violet-500"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-zinc-400">
+                        Validade
+                      </label>
+                      <input
+                        type="date"
+                        value={newCouponExpiry}
+                        onChange={(e) => setNewCouponExpiry(e.target.value)}
+                        className="w-full px-3 py-2 rounded-lg bg-[#0A0A0C] border border-white/10 text-xs text-white outline-none focus:border-violet-500"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-zinc-400">
+                        Lote aplicado
+                      </label>
+                      <select
+                        value={newCouponBatch}
+                        onChange={(e) => setNewCouponBatch(e.target.value)}
+                        className="w-full px-3 py-2 rounded-lg bg-[#0A0A0C] border border-white/10 text-xs text-white outline-none focus:border-violet-500"
+                      >
+                        <option value="Todos os Lotes">Todos os Lotes</option>
+                        <option value="1º Lote Pista">1º Lote Pista</option>
+                        <option value="2º Lote Pista">2º Lote Pista</option>
+                        <option value="Área VIP / Backstage">
+                          Área VIP / Backstage
+                        </option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="w-full py-2.5 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold cursor-pointer transition-colors"
+                  >
+                    + Criar Cupom (-{newCouponDiscount}%)
+                  </button>
+                </form>
+
+                {/* Lista de Cupons Ativos */}
+                <div className="lg:col-span-2 rounded-xl bg-[#141418] border border-white/10 overflow-hidden">
+                  <div className="px-5 py-3.5 border-b border-white/5 flex items-center justify-between">
+                    <h2 className="text-sm font-bold text-white">
+                      Cupons Ativos ({coupons.length})
+                    </h2>
+                    <span className="text-[11px] text-lime-300 font-semibold">
+                      Validação instantânea no checkout
+                    </span>
+                  </div>
+
+                  <div className="divide-y divide-white/5">
+                    {coupons.map((cp) => {
+                      const pct = Math.min(
+                        100,
+                        Math.round((cp.usedCount / cp.usageLimit) * 100)
+                      );
+                      return (
+                        <div
+                          key={cp.id}
+                          className={`px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                            cp.active ? "" : "opacity-55"
+                          }`}
+                        >
+                          <div className="space-y-1.5 min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-mono text-sm font-black text-white bg-white/10 px-2.5 py-0.5 rounded-md">
+                                {cp.code}
+                              </span>
+                              <span className="text-xs font-black px-2 py-0.5 rounded-full bg-lime-400/15 text-lime-300">
+                                -{cp.discountPercent}%
+                              </span>
+                              <span className="text-[11px] text-zinc-400">
+                                {cp.batchTarget}
+                              </span>
+                            </div>
+
+                            <div className="flex items-center gap-3 text-[11px] text-zinc-400">
+                              <span>
+                                Usos:{" "}
+                                <strong className="text-zinc-200">
+                                  {cp.usedCount} / {cp.usageLimit}
+                                </strong>
+                              </span>
+                              <span>•</span>
+                              <span>Válido até {cp.expiresAt}</span>
+                            </div>
+
+                            <div className="w-full max-w-xs h-1.5 rounded-full bg-white/10 overflow-hidden">
+                              <div
+                                className="h-full bg-violet-500 rounded-full"
+                                style={{ width: `${pct}%` }}
+                              />
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => handleCopyCoupon(cp.code)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-[11px] font-semibold text-zinc-200 cursor-pointer"
+                            >
+                              <Copy className="w-3 h-3" />
+                              <span>
+                                {copiedCode === cp.code ? "Copiado!" : "Copiar"}
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => toggleCouponActive(cp.id)}
+                              className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border cursor-pointer ${
+                                cp.active
+                                  ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-300"
+                                  : "bg-zinc-800 border-white/10 text-zinc-400"
+                              }`}
+                            >
+                              {cp.active ? "Ativo" : "Pausado"}
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {/* Ranking da Equipe de Promoters */}
+              <div className="rounded-xl bg-[#141418] border border-white/10 overflow-hidden">
+                <div className="px-5 py-4 border-b border-white/5 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-sm font-bold text-white flex items-center gap-2">
+                      <Trophy className="w-4 h-4 text-amber-400" />
+                      Ranking da Equipe de Promoters
+                    </h2>
+                    <p className="text-xs text-zinc-400 mt-0.5">
+                      Comissão automática de 8% via Split Moova em cada venda
+                      atribuída.
+                    </p>
+                  </div>
+                  <Link
+                    href="/promoter"
+                    className="text-xs font-bold text-violet-300 hover:text-violet-200 inline-flex items-center gap-1"
+                  >
+                    Ver painel individual do promoter{" "}
+                    <ExternalLink className="w-3 h-3" />
+                  </Link>
+                </div>
+
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-white/[0.02] text-zinc-400 border-b border-white/5">
+                      <tr>
+                        <th className="py-3 px-5 font-semibold">#</th>
+                        <th className="py-3 px-4 font-semibold">Promoter</th>
+                        <th className="py-3 px-4 font-semibold">Código</th>
+                        <th className="py-3 px-4 font-semibold text-right">
+                          Ingressos
+                        </th>
+                        <th className="py-3 px-4 font-semibold text-right">
+                          Receita Gerada
+                        </th>
+                        <th className="py-3 px-4 font-semibold text-right">
+                          Comissão (8%)
+                        </th>
+                        <th className="py-3 px-5 font-semibold text-right">
+                          Conversão
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-white/5">
+                      {PROMOTER_RANKING.map((p) => (
+                        <tr
+                          key={p.code}
+                          className="hover:bg-white/[0.02] transition-colors"
+                        >
+                          <td className="py-3.5 px-5 font-black">
+                            <span
+                              className={`inline-flex w-6 h-6 rounded-full items-center justify-center text-[11px] ${
+                                p.rank === 1
+                                  ? "bg-amber-400/20 text-amber-300"
+                                  : p.rank === 2
+                                    ? "bg-zinc-300/20 text-zinc-200"
+                                    : p.rank === 3
+                                      ? "bg-orange-400/20 text-orange-300"
+                                      : "bg-white/5 text-zinc-400"
+                              }`}
+                            >
+                              {p.rank}
+                            </span>
+                          </td>
+                          <td className="py-3.5 px-4">
+                            <p className="font-bold text-white">{p.name}</p>
+                            <p className="text-[11px] text-zinc-500">
+                              {p.handle}
+                            </p>
+                          </td>
+                          <td className="py-3.5 px-4 font-mono font-bold text-violet-300">
+                            {p.code}
+                          </td>
+                          <td className="py-3.5 px-4 text-right font-bold text-white">
+                            {p.ticketsSold}
+                          </td>
+                          <td className="py-3.5 px-4 text-right font-semibold text-zinc-200">
+                            {formatBRL(p.revenueCents)}
+                          </td>
+                          <td className="py-3.5 px-4 text-right font-bold text-lime-300">
+                            {formatBRL(p.commissionCents)}
+                          </td>
+                          <td className="py-3.5 px-5 text-right font-semibold text-emerald-400">
+                            {p.conversionRate}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          ) : topTab === "WHITE_LABEL" || topTab === "MY_PAGE" ? (
+            /* ABA 3: WHITE LABEL & PIXELS DE CONVERSÃO */
+            <form onSubmit={handleSaveWhiteLabel} className="space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-violet-400 uppercase tracking-wider">
+                    <Palette className="w-3.5 h-3.5" /> Marca Própria &
+                    Rastreamento
+                  </span>
+                  <h1 className="text-xl font-bold mt-0.5">
+                    White Label & Pixels de Conversão
+                  </h1>
+                  <p className="text-xs text-zinc-400 mt-0.5">
+                    Personalize sua vitrine exclusiva na Moova e conecte seus
+                    pixels de mídia paga (Meta, GA4 e TikTok).
+                  </p>
+                </div>
+
+                <Link
+                  href={`/p/${wlSlug || "eclipse-producoes"}`}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-bold transition-colors self-start sm:self-auto"
+                >
+                  <Globe className="w-3.5 h-3.5" />
+                  <span>Abrir /p/{wlSlug || "eclipse-producoes"}</span>
+                  <ExternalLink className="w-3 h-3" />
+                </Link>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* Identidade White Label */}
+                <div className="rounded-xl bg-[#141418] border border-white/10 p-6 space-y-5">
+                  <h2 className="text-sm font-bold text-white flex items-center gap-2">
+                    <Store className="w-4 h-4 text-violet-400" />
+                    Identidade da Produtora (White Label)
+                  </h2>
+
+                  <div className="space-y-2">
+                    <label className="text-xs font-semibold text-zinc-400">
+                      Cor Primária da Marca
+                    </label>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <input
+                        type="color"
+                        value={wlPrimaryColor}
+                        onChange={(e) => setWlPrimaryColor(e.target.value)}
+                        className="w-10 h-10 rounded-lg bg-transparent border border-white/15 cursor-pointer"
+                        aria-label="Selecionar cor primária"
+                      />
+                      <input
+                        type="text"
+                        value={wlPrimaryColor}
+                        onChange={(e) => setWlPrimaryColor(e.target.value)}
+                        className="w-28 px-3 py-2 rounded-lg bg-[#0A0A0C] border border-white/10 text-xs font-mono text-white outline-none focus:border-violet-500"
+                      />
+                      <div className="flex items-center gap-1.5">
+                        {COLOR_PRESETS.map((preset) => (
+                          <button
+                            key={preset.hex}
+                            type="button"
+                            onClick={() => setWlPrimaryColor(preset.hex)}
+                            title={preset.label}
+                            className={`w-6 h-6 rounded-full border-2 cursor-pointer transition-transform hover:scale-110 ${
+                              wlPrimaryColor.toLowerCase() ===
+                              preset.hex.toLowerCase()
+                                ? "border-white scale-110"
+                                : "border-transparent"
+                            }`}
+                            style={{ backgroundColor: preset.hex }}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-zinc-400">
+                      Slug White Label (URL Pública)
+                    </label>
+                    <div className="flex items-center rounded-lg bg-[#0A0A0C] border border-white/10 overflow-hidden focus-within:border-violet-500">
+                      <span className="px-3 py-2.5 text-xs text-zinc-500 bg-white/[0.03] border-r border-white/10 shrink-0">
+                        moovatickets.com.br/p/
+                      </span>
+                      <input
+                        type="text"
+                        value={wlSlug}
+                        onChange={(e) => setWlSlug(e.target.value)}
+                        placeholder="eclipse-producoes"
+                        className="w-full px-3 py-2.5 bg-transparent text-xs font-mono text-white outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-zinc-400">
+                      Instagram Oficial
+                    </label>
+                    <input
+                      type="text"
+                      value={wlInstagram}
+                      onChange={(e) => setWlInstagram(e.target.value)}
+                      placeholder="@sua.produtora"
+                      className="w-full px-3.5 py-2.5 rounded-lg bg-[#0A0A0C] border border-white/10 text-xs text-white outline-none focus:border-violet-500"
+                    />
+                  </div>
+
+                  {/* Preview ao Vivo */}
+                  <div className="rounded-xl bg-[#0A0A0C] border border-white/10 p-4 space-y-3">
+                    <div className="flex items-center justify-between text-[10px] uppercase tracking-wider text-zinc-500 font-bold">
+                      <span>Preview ao Vivo da Página White Label</span>
+                      <span>{wlInstagram || "@produtora"}</span>
+                    </div>
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <div
+                          className="w-10 h-10 rounded-xl flex items-center justify-center font-black text-sm text-zinc-950"
+                          style={{ backgroundColor: wlPrimaryColor }}
+                        >
+                          EP
+                        </div>
+                        <div>
+                          <p className="text-sm font-extrabold text-white">
+                            Eclipse Produções
+                          </p>
+                          <p className="text-[11px] text-zinc-400">
+                            moovatickets.com.br/p/{wlSlug || "eclipse-producoes"}
+                          </p>
+                        </div>
+                      </div>
+                      <span
+                        className="px-3 py-1.5 rounded-lg text-[11px] font-black text-zinc-950"
+                        style={{ backgroundColor: wlPrimaryColor }}
+                      >
+                        Comprar Ingresso
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Pixels de Conversão */}
+                <div className="rounded-xl bg-[#141418] border border-white/10 p-6 space-y-5">
+                  <h2 className="text-sm font-bold text-white flex items-center gap-2">
+                    <Activity className="w-4 h-4 text-lime-400" />
+                    Pixels & Rastreamento (Server-Side + Browser)
+                  </h2>
+
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <label className="text-xs font-semibold text-zinc-300">
+                        Meta Pixel ID (Facebook / Instagram)
+                      </label>
+                      <span
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                          metaPixelId.trim()
+                            ? "bg-emerald-500/15 text-emerald-300"
+                            : "bg-white/5 text-zinc-500"
+                        }`}
+                      >
+                        {metaPixelId.trim() ? "Ativo" : "Inativo"}
+                      </span>
+                    </div>
+                    <input
+                      type="text"
+                      value={metaPixelId}
+                      onChange={(e) => setMetaPixelId(e.target.value)}
+                      placeholder="Ex: 1492837465019283"
+                      className="w-full px-3.5 py-2.5 rounded-lg bg-[#0A0A0C] border border-white/10 text-xs font-mono text-white outline-none focus:border-violet-500"
+                    />
+                    <p className="text-[11px] text-zinc-500">
+                      Dispara ViewContent, InitiateCheckout e Purchase
+                      automaticamente.
+                    </p>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <label className="text-xs font-semibold text-zinc-300">
+                        Google Analytics 4 (Measurement ID)
+                      </label>
+                      <span
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                          ga4Id.trim()
+                            ? "bg-emerald-500/15 text-emerald-300"
+                            : "bg-white/5 text-zinc-500"
+                        }`}
+                      >
+                        {ga4Id.trim() ? "Ativo" : "Inativo"}
+                      </span>
+                    </div>
+                    <input
+                      type="text"
+                      value={ga4Id}
+                      onChange={(e) => setGa4Id(e.target.value)}
+                      placeholder="Ex: G-XXXX123456"
+                      className="w-full px-3.5 py-2.5 rounded-lg bg-[#0A0A0C] border border-white/10 text-xs font-mono text-white outline-none focus:border-violet-500"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <label className="text-xs font-semibold text-zinc-300">
+                        TikTok Pixel ID
+                      </label>
+                      <span
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                          tiktokPixelId.trim()
+                            ? "bg-emerald-500/15 text-emerald-300"
+                            : "bg-white/5 text-zinc-500"
+                        }`}
+                      >
+                        {tiktokPixelId.trim() ? "Ativo" : "Inativo"}
+                      </span>
+                    </div>
+                    <input
+                      type="text"
+                      value={tiktokPixelId}
+                      onChange={(e) => setTiktokPixelId(e.target.value)}
+                      placeholder="Ex: C9K2M8P4Q7R1T5V3"
+                      className="w-full px-3.5 py-2.5 rounded-lg bg-[#0A0A0C] border border-white/10 text-xs font-mono text-white outline-none focus:border-violet-500"
+                    />
+                  </div>
+
+                  <div className="pt-2 flex flex-wrap items-center justify-between gap-3">
+                    <button
+                      type="submit"
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-lime-400 hover:bg-lime-300 text-zinc-950 text-xs font-black cursor-pointer transition-colors"
+                    >
+                      <Save className="w-4 h-4" />
+                      <span>Salvar Configurações</span>
+                    </button>
+
+                    {wlSavedAt && (
+                      <span className="inline-flex items-center gap-1.5 text-xs text-lime-300 font-semibold">
+                        <CheckCircle2 className="w-4 h-4" />
+                        Salvo às {wlSavedAt}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </form>
+          ) : topTab === "EVENTS" ? (
             /* CRIADOR RÁPIDO DE EVENTOS & LOTES AUTOMÁTICOS */
             <div className="space-y-6">
               <div>
                 <h1 className="text-xl font-bold">Criar Evento & Lotes</h1>
                 <p className="text-xs text-zinc-400 mt-0.5">
-                  Configure virada automática por estoque ou data e split nativo.
+                  Configure virada automática por estoque ou data e split
+                  nativo.
                 </p>
               </div>
 
@@ -312,74 +1773,105 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
                   <div>
                     <p className="text-zinc-500">Cliente paga</p>
                     <p className="font-bold text-white text-sm mt-0.5">
-                      {(previewSplit.totalGrossCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                      {(previewSplit.totalGrossCents / 100).toLocaleString(
+                        "pt-BR",
+                        { style: "currency", currency: "BRL" }
+                      )}
                     </p>
                   </div>
                   <div>
                     <p className="text-zinc-500">Produtor recebe líquido</p>
                     <p className="font-bold text-lime-300 text-sm mt-0.5">
-                      {(previewSplit.producerSplitCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                      {(previewSplit.producerSplitCents / 100).toLocaleString(
+                        "pt-BR",
+                        { style: "currency", currency: "BRL" }
+                      )}
                     </p>
                   </div>
                   <div>
                     <p className="text-zinc-500">Taxa Moova (NF-e)</p>
                     <p className="font-bold text-violet-300 text-sm mt-0.5">
-                      {(previewSplit.platformSplitCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                      {(previewSplit.platformSplitCents / 100).toLocaleString(
+                        "pt-BR",
+                        { style: "currency", currency: "BRL" }
+                      )}
                     </p>
                   </div>
                 </div>
 
-                <button
-                  type="submit"
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-violet-600 hover:bg-violet-500 text-xs font-bold cursor-pointer"
-                >
-                  <Plus className="w-4 h-4" /> Publicar Evento na Moova
-                </button>
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="submit"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-violet-600 hover:bg-violet-500 text-xs font-bold cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" /> Publicar Evento na Moova
+                  </button>
 
-                <Link
-                  href="/parceiro/mapa-builder"
-                  className="ml-3 inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-zinc-950 text-xs font-black transition-colors"
-                >
-                  <Sparkles className="w-4 h-4" /> Abrir Montador de Mapa Premium (IA)
-                </Link>
+                  <Link
+                    href="/parceiro/mapa-builder"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-zinc-950 text-xs font-black transition-colors"
+                  >
+                    <Sparkles className="w-4 h-4" /> Abrir Montador de Mapa
+                    Premium (IA)
+                  </Link>
+                </div>
               </form>
             </div>
           ) : topTab === "FINANCE" ? (
             /* FINANCEIRO, SPLIT & ANTECIPAÇÃO DE RECEBÍVEIS */
             <div className="space-y-6">
               <div>
-                <h1 className="text-xl font-bold">Financeiro, Split & Antecipação</h1>
+                <h1 className="text-xl font-bold">
+                  Financeiro, Split & Antecipação
+                </h1>
                 <p className="text-xs text-zinc-400 mt-0.5">
-                  Repasses líquidos sem bitributação e simulador de antecipação (1,5% a 2,5% a.m.).
+                  Repasses líquidos sem bitributação e simulador de antecipação
+                  (1,5% a 2,5% a.m.).
                 </p>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="rounded-xl bg-[#141418] border border-white/5 p-5">
-                  <p className="text-xs text-zinc-400">Saldo Disponível (Split)</p>
-                  <p className="text-2xl font-black text-lime-300 mt-1">R$ 48.500,00</p>
+                  <p className="text-xs text-zinc-400">
+                    Saldo Disponível (Split)
+                  </p>
+                  <p className="text-2xl font-black text-lime-300 mt-1">
+                    R$ 48.500,00
+                  </p>
                 </div>
                 <div className="rounded-xl bg-[#141418] border border-white/5 p-5">
-                  <p className="text-xs text-zinc-400">Taxa Antecipação (1,9% a.m.)</p>
+                  <p className="text-xs text-zinc-400">
+                    Taxa Antecipação (1,9% a.m.)
+                  </p>
                   <p className="text-2xl font-black text-white mt-1">
-                    {(anticipationSim.feeCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                    {(anticipationSim.feeCents / 100).toLocaleString("pt-BR", {
+                      style: "currency",
+                      currency: "BRL",
+                    })}
                   </p>
                 </div>
                 <div className="rounded-xl bg-[#141418] border border-white/5 p-5">
                   <p className="text-xs text-zinc-400">Valor Líquido Hoje</p>
                   <p className="text-2xl font-black text-violet-300 mt-1">
-                    {(anticipationSim.netPayoutCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                    {(anticipationSim.netPayoutCents / 100).toLocaleString(
+                      "pt-BR",
+                      { style: "currency", currency: "BRL" }
+                    )}
                   </p>
                 </div>
               </div>
               <div className="rounded-xl bg-[#141418] border border-white/5 p-5 flex flex-wrap items-center justify-between gap-4">
                 <div className="space-y-1">
-                  <p className="text-xs font-bold">Prazo de antecipação: {anticipationDays} dias</p>
+                  <p className="text-xs font-bold">
+                    Prazo de antecipação: {anticipationDays} dias
+                  </p>
                   <input
                     type="range"
                     min={5}
                     max={30}
                     value={anticipationDays}
-                    onChange={(e) => setAnticipationDays(Number(e.target.value))}
+                    onChange={(e) =>
+                      setAnticipationDays(Number(e.target.value))
+                    }
                     className="w-56 accent-violet-500"
                   />
                 </div>
@@ -387,7 +1879,12 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
                   type="button"
                   onClick={() =>
                     setCreatedBanner(
-                      `Solicitação de antecipação de ${(anticipationSim.netPayoutCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} enviada via Pix!`
+                      `Solicitação de antecipação de ${(
+                        anticipationSim.netPayoutCents / 100
+                      ).toLocaleString("pt-BR", {
+                        style: "currency",
+                        currency: "BRL",
+                      })} enviada via Pix!`
                     )
                   }
                   className="px-5 py-2.5 rounded-lg bg-lime-400 hover:bg-lime-300 text-zinc-950 text-xs font-black cursor-pointer"
@@ -401,13 +1898,15 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
             <div className="space-y-6">
               <div>
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-pink-400 uppercase tracking-wider">
-                  <Sparkles className="w-3.5 h-3.5" /> Comunidade de Divulgação & Permuta
+                  <Sparkles className="w-3.5 h-3.5" /> Comunidade de Divulgação
+                  & Permuta
                 </span>
                 <h1 className="text-xl font-bold mt-1">
                   Campanhas VIP & Embaixadoras (estilo Amigas VIP)
                 </h1>
                 <p className="text-xs text-zinc-400 mt-0.5">
-                  Ofereça cortesias, drinks ou mesas em troca de divulgação nos Stories/Telegram por grupos femininos e comunidades locais.
+                  Ofereça cortesias, drinks ou mesas em troca de divulgação nos
+                  Stories/Telegram por grupos femininos e comunidades locais.
                 </p>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -429,7 +1928,9 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
                   >
                     <p className="font-bold text-sm text-white">{c.title}</p>
                     <p className="text-xs text-zinc-300">{c.perk}</p>
-                    <p className="text-[11px] text-pink-300 font-semibold">{c.claimed}</p>
+                    <p className="text-[11px] text-pink-300 font-semibold">
+                      {c.claimed}
+                    </p>
                   </div>
                 ))}
               </div>
@@ -441,7 +1942,8 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
                 <div>
                   <h1 className="text-xl font-bold tracking-tight">Overview</h1>
                   <p className="text-xs text-zinc-400 mt-1">
-                    Como o público que participa dos seus eventos em Brasília tem evoluído
+                    Como o público que participa dos seus eventos em Brasília
+                    tem evoluído
                   </p>
                 </div>
 
@@ -468,10 +1970,22 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
               {/* 4 KPI CARDS */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {[
-                  { label: "Total de contatos", value: totalContacts.toLocaleString("pt-BR") },
-                  { label: "Seguidores na Moova", value: followers.toLocaleString("pt-BR") },
-                  { label: "Inscritos por e-mail", value: emailSubs.toLocaleString("pt-BR") },
-                  { label: "Inscritos Push / Pass", value: pushSubs.toLocaleString("pt-BR") },
+                  {
+                    label: "Total de contatos",
+                    value: totalContacts.toLocaleString("pt-BR"),
+                  },
+                  {
+                    label: "Seguidores na Moova",
+                    value: followers.toLocaleString("pt-BR"),
+                  },
+                  {
+                    label: "Inscritos por e-mail",
+                    value: emailSubs.toLocaleString("pt-BR"),
+                  },
+                  {
+                    label: "Inscritos Push / Pass",
+                    value: pushSubs.toLocaleString("pt-BR"),
+                  },
                 ].map((kpi) => (
                   <div
                     key={kpi.label}

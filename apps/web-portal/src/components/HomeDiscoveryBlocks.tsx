@@ -1,0 +1,659 @@
+"use client";
+
+import { useRef } from "react";
+import Link from "next/link";
+import { motion } from "framer-motion";
+import { ChevronLeft, ChevronRight, ArrowUpRight, Sparkles } from "lucide-react";
+
+export interface GenreCategoryItem {
+  id: string;
+  label: string;
+  image: string;
+  subtitle: string;
+}
+
+const GENRE_CATEGORIES: GenreCategoryItem[] = [
+  {
+    id: "Rock",
+    label: "Rock",
+    subtitle: "Shows, festivais e bandas ao vivo",
+    image:
+      "https://images.unsplash.com/photo-1498038432885-c6f3f1b912ee?w=800&auto=format&fit=crop&q=80",
+  },
+  {
+    id: "Pop",
+    label: "Pop",
+    subtitle: "Turnês nacionais e internacionais",
+    image:
+      "https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?w=800&auto=format&fit=crop&q=80",
+  },
+  {
+    id: "Sertanejo",
+    label: "Sertanejo",
+    subtitle: "Sunset, arenas e modão",
+    image:
+      "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=800&auto=format&fit=crop&q=80",
+  },
+  {
+    id: "Funk",
+    label: "Funk",
+    subtitle: "Bailes, MCs e pista cheia",
+    image:
+      "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=800&auto=format&fit=crop&q=80",
+  },
+  {
+    id: "MPB",
+    label: "MPB",
+    subtitle: "Acústicos, teatros e clássicos",
+    image:
+      "https://images.unsplash.com/photo-1511192336575-5a79af67a629?w=800&auto=format&fit=crop&q=80",
+  },
+  {
+    id: "Eletrônica",
+    label: "Eletrônica",
+    subtitle: "Open air, clubs e melodic techno",
+    image:
+      "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=800&auto=format&fit=crop&q=80",
+  },
+  {
+    id: "Clássica",
+    label: "Clássica",
+    subtitle: "Orquestras, concertos e ópera",
+    image:
+      "https://images.unsplash.com/photo-1465847899084-d164df4dedc6?w=800&auto=format&fit=crop&q=80",
+  },
+  {
+    id: "Carnaval",
+    label: "Carnaval",
+    subtitle: "Blocos, camarotes e ensaios",
+    image:
+      "https://images.unsplash.com/photo-1533174072545-7a4b6ad7a6c3?w=800&auto=format&fit=crop&q=80",
+  },
+  {
+    id: "Futebol",
+    label: "Futebol",
+    subtitle: "Grandes jogos e arenas lotadas",
+    image:
+      "https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=800&auto=format&fit=crop&q=80",
+  },
+];
+
+export function GenreCategoriesGrid({
+  isEditorial,
+  activeGenre,
+  onSelectCategory,
+}: {
+  isEditorial: boolean;
+  activeGenre?: string | null;
+  onSelectCategory: (genre: string) => void;
+}) {
+  return (
+    <section className="space-y-5">
+      <div className="flex items-end justify-between gap-4">
+        <div>
+          <h2 className="text-2xl sm:text-3xl font-black tracking-tight">
+            Categorias
+          </h2>
+          <p
+            className={`text-sm mt-1 ${
+              isEditorial ? "text-zinc-500" : "text-zinc-400"
+            }`}
+          >
+            Explore categorias populares
+          </p>
+        </div>
+        {activeGenre && (
+          <button
+            type="button"
+            onClick={() => onSelectCategory("")}
+            className={`text-xs font-bold px-3 py-1.5 rounded-full border transition-colors cursor-pointer ${
+              isEditorial
+                ? "bg-white border-zinc-200 text-zinc-700 hover:border-violet-500 hover:text-violet-600"
+                : "bg-white/5 border-white/15 text-zinc-200 hover:border-violet-400"
+            }`}
+          >
+            Limpar filtro: {activeGenre} ×
+          </button>
+        )}
+      </div>
+
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5 sm:gap-5">
+        {GENRE_CATEGORIES.map((genre) => {
+          const isSelected = activeGenre === genre.id;
+          return (
+            <motion.button
+              key={genre.id}
+              type="button"
+              whileHover={{ y: -3 }}
+              whileTap={{ scale: 0.99 }}
+              onClick={() => onSelectCategory(genre.id)}
+              className={`group relative overflow-hidden rounded-2xl sm:rounded-3xl aspect-[16/10] sm:aspect-[16/9] text-left cursor-pointer border transition-all ${
+                isSelected
+                  ? "ring-2 ring-violet-500 border-violet-500 shadow-lg shadow-violet-500/20"
+                  : isEditorial
+                    ? "border-[#E7E5E0] shadow-sm hover:shadow-xl"
+                    : "border-white/10 hover:border-white/25 shadow-lg"
+              }`}
+            >
+              <img
+                src={genre.image}
+                alt={genre.label}
+                loading="lazy"
+                className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/10 group-hover:from-black/80 transition-colors" />
+
+              {isSelected && (
+                <span className="absolute top-3 right-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-violet-600 text-white shadow-md">
+                  <Sparkles className="w-3 h-3" /> Ativo
+                </span>
+              )}
+
+              <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5 flex flex-col justify-end">
+                <span className="text-white font-black text-lg sm:text-2xl tracking-tight leading-none drop-shadow-sm">
+                  {genre.label}
+                </span>
+                <span className="text-[11px] sm:text-xs text-white/75 font-medium mt-1 line-clamp-1">
+                  {genre.subtitle}
+                </span>
+              </div>
+            </motion.button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+interface SportHighlightItem {
+  id: string;
+  title: string;
+  emblemTop: string;
+  emblemMain: string;
+  venue: string;
+  href: string;
+  image: string;
+  accent: string;
+}
+
+const UPCOMING_SPORTS: SportHighlightItem[] = [
+  {
+    id: "brasileirao-copa",
+    title: "Brasileirão & Copa",
+    emblemTop: "ARENA BRB",
+    emblemMain: "SÉRIE A",
+    venue: "Mané Garrincha • Brasília",
+    href: "/eventos/eclipse-open-air-bsb",
+    image:
+      "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=900&auto=format&fit=crop&q=80",
+    accent: "from-emerald-500/35 via-black/45 to-black/85",
+  },
+  {
+    id: "tenis-beach",
+    title: "Tênis & Beach Tennis (ATP/WTA)",
+    emblemTop: "OPEN BSB",
+    emblemMain: "ATP • WTA",
+    venue: "Pontão & Clubes do Lago",
+    href: "/eventos/eclipse-open-air-bsb",
+    image:
+      "https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=900&auto=format&fit=crop&q=80",
+    accent: "from-amber-500/35 via-black/45 to-black/85",
+  },
+  {
+    id: "stock-car-motogp",
+    title: "Stock Car & MotoGP",
+    emblemTop: "VELOCIDADE",
+    emblemMain: "GP BRASIL",
+    venue: "Autódromo Internacional BSB",
+    href: "/eventos/eclipse-open-air-bsb",
+    image:
+      "https://images.unsplash.com/photo-1568605117036-5fe5e7bab0b7?w=900&auto=format&fit=crop&q=80",
+    accent: "from-rose-600/35 via-black/45 to-black/85",
+  },
+  {
+    id: "corridas-rua-bsb",
+    title: "Corridas de Rua BSB",
+    emblemTop: "21K • 10K • 5K",
+    emblemMain: "RUN BSB",
+    venue: "Eixo Monumental & Orla",
+    href: "/eventos/eclipse-open-air-bsb",
+    image:
+      "https://images.unsplash.com/photo-1552674605-db6ffd4facb5?w=900&auto=format&fit=crop&q=80",
+    accent: "from-sky-500/35 via-black/45 to-black/85",
+  },
+  {
+    id: "ufc-lutas",
+    title: "UFC & Lutas",
+    emblemTop: "FIGHT NIGHT",
+    emblemMain: "OCTAGON",
+    venue: "Ginásio Nilson Nelson • BSB",
+    href: "/eventos/eclipse-open-air-bsb",
+    image:
+      "https://images.unsplash.com/photo-1549719386-74dfcbf7dbed?w=900&auto=format&fit=crop&q=80",
+    accent: "from-violet-600/35 via-black/45 to-black/85",
+  },
+];
+
+export function UpcomingSportsCarousel({
+  isEditorial,
+  onSelectSport,
+}: {
+  isEditorial: boolean;
+  onSelectSport?: (sportTitle: string) => void;
+}) {
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+
+  function handleScroll(dir: -1 | 1) {
+    scrollRef.current?.scrollBy({ left: dir * 360, behavior: "smooth" });
+  }
+
+  return (
+    <section className="space-y-5">
+      <div className="flex items-end justify-between gap-4">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-widest text-emerald-500">
+            Arenas, Estádios & Torneios
+          </p>
+          <h2 className="text-2xl sm:text-3xl font-black tracking-tight mt-1">
+            Esportes que vêm aí
+          </h2>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => handleScroll(-1)}
+            aria-label="Esportes anteriores"
+            className={`w-10 h-10 rounded-full border flex items-center justify-center transition-colors cursor-pointer ${
+              isEditorial
+                ? "bg-white border-zinc-200 text-zinc-700 hover:border-zinc-400 shadow-xs"
+                : "bg-[#141418] border-white/15 text-zinc-200 hover:border-white/35"
+            }`}
+          >
+            <ChevronLeft className="w-5 h-5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => handleScroll(1)}
+            aria-label="Próximos esportes"
+            className={`w-10 h-10 rounded-full border flex items-center justify-center transition-colors cursor-pointer ${
+              isEditorial
+                ? "bg-white border-zinc-200 text-zinc-700 hover:border-zinc-400 shadow-xs"
+                : "bg-[#141418] border-white/15 text-zinc-200 hover:border-white/35"
+            }`}
+          >
+            <ChevronRight className="w-5 h-5" />
+          </button>
+        </div>
+      </div>
+
+      <div
+        ref={scrollRef}
+        className="flex gap-5 overflow-x-auto scroll-smooth pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {UPCOMING_SPORTS.map((sport) => (
+          <Link
+            key={sport.id}
+            href={sport.href}
+            onClick={() => onSelectSport?.(sport.title)}
+            className={`group relative shrink-0 w-[285px] sm:w-[335px] lg:w-[360px] h-[230px] sm:h-[250px] rounded-3xl overflow-hidden border transition-all duration-300 flex flex-col justify-between p-5 ${
+              isEditorial
+                ? "border-[#E7E5E0] shadow-md hover:shadow-xl"
+                : "border-white/10 hover:border-white/25 shadow-xl"
+            }`}
+          >
+            <img
+              src={sport.image}
+              alt={sport.title}
+              loading="lazy"
+              className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+            />
+            <div
+              className={`absolute inset-0 bg-gradient-to-b ${sport.accent}`}
+            />
+
+            {/* Topo: Badge Eventos */}
+            <div className="relative z-10 flex items-center justify-between">
+              <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold bg-black/55 backdrop-blur-md text-white border border-white/20">
+                Eventos
+              </span>
+              <span className="w-8 h-8 rounded-full bg-white/15 backdrop-blur-md text-white flex items-center justify-center opacity-80 group-hover:opacity-100 group-hover:bg-white group-hover:text-[#0A0A0C] transition-all">
+                <ArrowUpRight className="w-4 h-4" />
+              </span>
+            </div>
+
+            {/* Emblema Central Forte */}
+            <div className="relative z-10 text-center select-none my-auto">
+              <p className="text-[10px] font-black uppercase tracking-[0.28em] text-white/80">
+                {sport.emblemTop}
+              </p>
+              <p className="text-3xl sm:text-4xl font-black italic tracking-tighter text-white drop-shadow-md leading-none mt-1">
+                {sport.emblemMain}
+              </p>
+            </div>
+
+            {/* Rodapé do Card */}
+            <div className="relative z-10 space-y-0.5">
+              <h3 className="text-white font-black text-base sm:text-lg leading-tight truncate">
+                {sport.title}
+              </h3>
+              <p className="text-[11px] text-white/75 font-medium truncate">
+                {sport.venue}
+              </p>
+            </div>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+interface PartnerItem {
+  name: string;
+  city: string;
+  href: string;
+  avatar: string;
+  monogram: string;
+}
+
+const AUTHORITY_BADGES = [
+  "ARENA BRB",
+  "ORLA CLUB",
+  "PONTÃO BSB",
+  "CCBB TEATRO",
+  "ECLIPSE",
+  "BECO COMEDY",
+  "NA PRAIA",
+  "INFINU",
+];
+
+const PARTNERS_ROW_1: PartnerItem[] = [
+  {
+    name: "Eclipse Produções",
+    city: "Brasília",
+    href: "/p/eclipse-producoes",
+    avatar:
+      "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=240&auto=format&fit=crop&q=80",
+    monogram: "EC",
+  },
+  {
+    name: "Pontão Eventos",
+    city: "Lago Sul",
+    href: "/p/pontao-eventos",
+    avatar:
+      "https://images.unsplash.com/photo-1459749411175-04bf5292ceea?w=240&auto=format&fit=crop&q=80",
+    monogram: "PE",
+  },
+  {
+    name: "Club BSB",
+    city: "Setor de Clubes",
+    href: "/p/club-bsb",
+    avatar:
+      "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=240&auto=format&fit=crop&q=80",
+    monogram: "CB",
+  },
+  {
+    name: "Orla Club",
+    city: "Brasília",
+    href: "/p/orla-club",
+    avatar:
+      "https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=240&auto=format&fit=crop&q=80",
+    monogram: "OC",
+  },
+  {
+    name: "Beco Comedy",
+    city: "Asa Sul",
+    href: "/p/beco-comedy",
+    avatar:
+      "https://images.unsplash.com/photo-1585699324551-f6c309eedeca?w=240&auto=format&fit=crop&q=80",
+    monogram: "BC",
+  },
+  {
+    name: "Arena BRB Live",
+    city: "Eixo Monumental",
+    href: "/p/arena-brb",
+    avatar:
+      "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=240&auto=format&fit=crop&q=80",
+    monogram: "AB",
+  },
+  {
+    name: "CCBB Cultura",
+    city: "Brasília",
+    href: "/p/ccbb-cultura",
+    avatar:
+      "https://images.unsplash.com/photo-1507676184212-d03ab07a01bf?w=240&auto=format&fit=crop&q=80",
+    monogram: "CC",
+  },
+];
+
+const PARTNERS_ROW_2: PartnerItem[] = [
+  {
+    name: "Sunset Lago",
+    city: "Lago Paranoá",
+    href: "/p/sunset-lago",
+    avatar:
+      "https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?w=240&auto=format&fit=crop&q=80",
+    monogram: "SL",
+  },
+  {
+    name: "Infinu Comunidade",
+    city: "506 Sul",
+    href: "/p/infinu-comunidade",
+    avatar:
+      "https://images.unsplash.com/photo-1511192336575-5a79af67a629?w=240&auto=format&fit=crop&q=80",
+    monogram: "IN",
+  },
+  {
+    name: "Fora do Eixo",
+    city: "SAAN • BSB",
+    href: "/p/fora-do-eixo",
+    avatar:
+      "https://images.unsplash.com/photo-1498038432885-c6f3f1b912ee?w=240&auto=format&fit=crop&q=80",
+    monogram: "FE",
+  },
+  {
+    name: "Na Praia Festival",
+    city: "Setor de Clubes",
+    href: "/p/na-praia",
+    avatar:
+      "https://images.unsplash.com/photo-1533174072545-7a4b6ad7a6c3?w=240&auto=format&fit=crop&q=80",
+    monogram: "NP",
+  },
+  {
+    name: "Sinfônica BSB",
+    city: "Teatro Nacional",
+    href: "/p/sinfonica-bsb",
+    avatar:
+      "https://images.unsplash.com/photo-1465847899084-d164df4dedc6?w=240&auto=format&fit=crop&q=80",
+    monogram: "SB",
+  },
+  {
+    name: "Mambo Rooftop",
+    city: "Asa Norte",
+    href: "/p/mambo-rooftop",
+    avatar:
+      "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=240&auto=format&fit=crop&q=80",
+    monogram: "MR",
+  },
+  {
+    name: "Parque Live",
+    city: "Parque da Cidade",
+    href: "/p/parque-live",
+    avatar:
+      "https://images.unsplash.com/photo-1516280440614-37939bbacd81?w=240&auto=format&fit=crop&q=80",
+    monogram: "PL",
+  },
+];
+
+export function PartnersMarqueeBand({ isEditorial }: { isEditorial: boolean }) {
+  return (
+    <section
+      className={`rounded-[2rem] border overflow-hidden py-8 sm:py-10 space-y-7 transition-colors ${
+        isEditorial
+          ? "bg-white border-[#E7E5E0] shadow-sm"
+          : "bg-[#121216] border-white/10"
+      }`}
+    >
+      <style>{`
+        @keyframes moova-marquee-left {
+          0% { transform: translate3d(0, 0, 0); }
+          100% { transform: translate3d(-50%, 0, 0); }
+        }
+        @keyframes moova-marquee-right {
+          0% { transform: translate3d(-50%, 0, 0); }
+          100% { transform: translate3d(0, 0, 0); }
+        }
+        .moova-marquee-track-left {
+          animation: moova-marquee-left 36s linear infinite;
+        }
+        .moova-marquee-track-right {
+          animation: moova-marquee-right 40s linear infinite;
+        }
+        .moova-marquee-row:hover .moova-marquee-track-left,
+        .moova-marquee-row:hover .moova-marquee-track-right {
+          animation-play-state: paused;
+        }
+      `}</style>
+
+      {/* Faixa de autoridade compacta */}
+      <div className="px-6 sm:px-8 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-xl sm:text-2xl font-black tracking-tight">
+              Mais de 6 mil parceiros
+            </h2>
+            <p
+              className={`text-xs sm:text-sm mt-0.5 ${
+                isEditorial ? "text-zinc-500" : "text-zinc-400"
+              }`}
+            >
+              Clique no card e conheça a página oficial do parceiro
+            </p>
+          </div>
+          <Link
+            href="/para-produtores"
+            className={`inline-flex items-center gap-1 text-xs sm:text-sm font-black transition-colors ${
+              isEditorial
+                ? "text-violet-600 hover:text-violet-800"
+                : "text-lime-300 hover:text-lime-200"
+            }`}
+          >
+            <span>Seja um parceiro</span>
+            <ChevronRight className="w-4 h-4" />
+          </Link>
+        </div>
+
+        {/* Badges minimalistas monocromáticos */}
+        <div className="flex flex-wrap items-center gap-2">
+          {AUTHORITY_BADGES.map((badge) => (
+            <span
+              key={badge}
+              className={`px-3 py-1 rounded-full text-[10px] font-black tracking-[0.16em] uppercase border ${
+                isEditorial
+                  ? "bg-[#FAF9F6] border-zinc-200 text-zinc-500"
+                  : "bg-white/[0.03] border-white/10 text-zinc-400"
+              }`}
+            >
+              {badge}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      {/* Carrossel Duplo Infinito */}
+      <div className="relative space-y-3.5">
+        {/* Fade lateral esquerdo e direito */}
+        <div
+          className={`pointer-events-none absolute inset-y-0 left-0 w-12 sm:w-20 z-10 bg-gradient-to-r ${
+            isEditorial
+              ? "from-white to-transparent"
+              : "from-[#121216] to-transparent"
+          }`}
+        />
+        <div
+          className={`pointer-events-none absolute inset-y-0 right-0 w-12 sm:w-20 z-10 bg-gradient-to-l ${
+            isEditorial
+              ? "from-white to-transparent"
+              : "from-[#121216] to-transparent"
+          }`}
+        />
+
+        {/* Fileira 1 */}
+        <div className="moova-marquee-row overflow-hidden">
+          <div className="moova-marquee-track-left flex w-max gap-3.5 sm:gap-4 px-2">
+            {[...PARTNERS_ROW_1, ...PARTNERS_ROW_1].map((partner, idx) => (
+              <Link
+                key={`r1-${partner.name}-${idx}`}
+                href={partner.href}
+                className={`group flex items-center gap-3 pr-4 pl-2 py-2 rounded-full border transition-all shrink-0 ${
+                  isEditorial
+                    ? "bg-[#FAF9F6] border-[#E7E5E0] hover:border-violet-500 hover:bg-white shadow-xs"
+                    : "bg-[#18181E] border-white/10 hover:border-violet-400/60 hover:bg-[#1E1E26]"
+                }`}
+              >
+                <div className="relative w-11 h-11 rounded-full overflow-hidden shrink-0 ring-2 ring-violet-500/30 group-hover:ring-violet-500 transition-all">
+                  <img
+                    src={partner.avatar}
+                    alt={partner.name}
+                    loading="lazy"
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                  />
+                </div>
+                <div className="leading-tight">
+                  <p className="text-xs sm:text-sm font-bold whitespace-nowrap group-hover:text-violet-500 transition-colors">
+                    {partner.name}
+                  </p>
+                  <p
+                    className={`text-[10px] whitespace-nowrap ${
+                      isEditorial ? "text-zinc-500" : "text-zinc-400"
+                    }`}
+                  >
+                    {partner.city}
+                  </p>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+
+        {/* Fileira 2 */}
+        <div className="moova-marquee-row overflow-hidden">
+          <div className="moova-marquee-track-right flex w-max gap-3.5 sm:gap-4 px-2">
+            {[...PARTNERS_ROW_2, ...PARTNERS_ROW_2].map((partner, idx) => (
+              <Link
+                key={`r2-${partner.name}-${idx}`}
+                href={partner.href}
+                className={`group flex items-center gap-3 pr-4 pl-2 py-2 rounded-full border transition-all shrink-0 ${
+                  isEditorial
+                    ? "bg-[#FAF9F6] border-[#E7E5E0] hover:border-violet-500 hover:bg-white shadow-xs"
+                    : "bg-[#18181E] border-white/10 hover:border-lime-400/50 hover:bg-[#1E1E26]"
+                }`}
+              >
+                <div className="relative w-11 h-11 rounded-full overflow-hidden shrink-0 ring-2 ring-fuchsia-500/30 group-hover:ring-fuchsia-500 transition-all">
+                  <img
+                    src={partner.avatar}
+                    alt={partner.name}
+                    loading="lazy"
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                  />
+                </div>
+                <div className="leading-tight">
+                  <p className="text-xs sm:text-sm font-bold whitespace-nowrap group-hover:text-violet-500 transition-colors">
+                    {partner.name}
+                  </p>
+                  <p
+                    className={`text-[10px] whitespace-nowrap ${
+                      isEditorial ? "text-zinc-500" : "text-zinc-400"
+                    }`}
+                  >
+                    {partner.city}
+                  </p>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

@@ -189,6 +189,14 @@ model Organization {
   payoutDelayDays       Int                @default(2) @map("payout_delay_days")
   allowAnticipation     Boolean            @default(false) @map("allow_anticipation")
   status                OrganizationStatus @default(PENDING_APPROVAL)
+  // White Label & Vitrine de Parceiros
+  slug                  String?            @unique
+  primaryColor          String             @default("#7C3AED") @map("primary_color")
+  logoUrl               String?            @map("logo_url")
+  bannerUrl             String?            @map("banner_url")
+  instagramHandle       String?            @map("instagram_handle")
+  whiteLabelEnabled     Boolean            @default(false) @map("white_label_enabled")
+  showInMarquee         Boolean            @default(true) @map("show_in_marquee")
   createdAt             DateTime           @default(now()) @map("created_at")
   updatedAt             DateTime           @updatedAt @map("updated_at")
 
@@ -238,9 +246,14 @@ model Event {
   endAt         DateTime    @map("end_at")
   coverVideoUrl String?     @map("cover_video_url")
   coverImageUrl String?     @map("cover_image_url")
-  lineupJson    Json        @default("[]") @map("lineup_json")
-  status        EventStatus @default(DRAFT)
-  createdAt     DateTime    @default(now()) @map("created_at")
+  lineupJson        Json        @default("[]") @map("lineup_json")
+  status            EventStatus @default(DRAFT)
+  // Pixels de Conversão (Meta, Google, TikTok) & Bar Digital
+  metaPixelId       String?     @map("meta_pixel_id")
+  googleAnalyticsId String?     @map("google_analytics_id")
+  tiktokPixelId     String?     @map("tiktok_pixel_id")
+  barEnabled        Boolean     @default(false) @map("bar_enabled")
+  createdAt         DateTime    @default(now()) @map("created_at")
   updatedAt     DateTime    @updatedAt @map("updated_at")
 
   organization  Organization   @relation(fields: [orgId], references: [id], onDelete: Cascade)
@@ -758,4 +771,54 @@ model EmailConnectorConfig {
   updatedAt    DateTime @updatedAt @map("updated_at")
 
   @@map("email_connector_configs")
+}
+
+// ============================================================================
+// 11. LISTAS DE PROMOTERS, BAR DIGITAL & PDV
+// ============================================================================
+
+model GuestListEntry {
+  id             String   @id @default(uuid())
+  eventSlug      String   @map("event_slug")
+  promoterCode   String   @map("promoter_code")
+  listType       String   @default("AMIGA") @map("list_type") // AMIGA, VIP, PUBLICA
+  guestName      String   @map("guest_name")
+  guestPhone     String?  @map("guest_phone")
+  checkedIn      Boolean  @default(false) @map("checked_in")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@index([eventSlug, promoterCode])
+  @@map("guest_list_entries")
+}
+
+model BarMenuItem {
+  id          String   @id @default(uuid())
+  eventSlug   String   @map("event_slug")
+  orgId       String   @map("org_id")
+  name        String
+  category    String   // CERVEJAS, DRINKS, COMBOS, SEM_ALCOOL, COMIDAS
+  priceCents  Int      @map("price_cents")
+  stockQty    Int      @default(100) @map("stock_qty")
+  imageUrl    String?  @map("image_url")
+  isAvailable Boolean  @default(true) @map("is_available")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([eventSlug, isAvailable])
+  @@map("bar_menu_items")
+}
+
+model BarOrder {
+  id            String   @id @default(uuid())
+  eventSlug     String   @map("event_slug")
+  userId        String?  @map("user_id")
+  pickupCode    String   @unique @map("pickup_code") // Ex: BAR-8492
+  itemsJson     Json     @map("items_json")
+  totalCents    Int      @map("total_cents")
+  paymentMethod String   @default("PIX") @map("payment_method") // PIX, CASHLESS, MOOVS, POS
+  status        String   @default("PAID") // PENDING, PAID, REDEEMED
+  redeemedAt    DateTime? @map("redeemed_at")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@index([eventSlug, status])
+  @@map("bar_orders")
 }
