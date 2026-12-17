@@ -1,0 +1,19 @@
+{
+  "name": "moova-ecosystem",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Moova (moovatickets.com.br) — Monorepo do Ecossistema",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "db:validate": "npm --workspace=@moova/database run validate",
+    "db:generate": "npm --workspace=@moova/database run generate",
+    "db:migrate": "npm --workspace=@moova/database run migrate",
+    "db:seed": "npm --workspace=@moova/database run seed",
+    "db:studio": "npm --workspace=@moova/database run studio",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down"
+  }
+}

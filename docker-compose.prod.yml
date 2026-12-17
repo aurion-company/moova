@@ -1,0 +1,43 @@
+services:
+  web-portal:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: moova-web
+    restart: unless-stopped
+    ports:
+      - "3011:3000"
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-moova_prod_pass}@postgres:5432/moova?schema=public
+      REDIS_URL: redis://redis:6379
+      NEXT_PUBLIC_SITE_URL: https://moovatickets.gestaocomercial360.com.br
+      EMAIL_PROVIDER: ${EMAIL_PROVIDER:-AURION_MAIL}
+      AURION_MAIL_URL: ${AURION_MAIL_URL:-}
+      AURION_MAIL_API_KEY: ${AURION_MAIL_API_KEY:-}
+      EMAIL_FROM: ${EMAIL_FROM:-no-reply@moovatickets.gestaocomercial360.com.br}
+    depends_on:
+      - postgres
+      - redis
+
+  postgres:
+    image: postgis/postgis:16-3.4-alpine
+    container_name: moova-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-moova_prod_pass}
+      POSTGRES_DB: moova
+    volumes:
+      - moova_pgdata:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    container_name: moova-redis
+    restart: unless-stopped
+    volumes:
+      - moova_redisdata:/data
+
+volumes:
+  moova_pgdata:
+  moova_redisdata:
