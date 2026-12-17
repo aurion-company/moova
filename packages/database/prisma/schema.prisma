@@ -253,6 +253,14 @@ model Event {
   googleAnalyticsId String?     @map("google_analytics_id")
   tiktokPixelId     String?     @map("tiktok_pixel_id")
   barEnabled        Boolean     @default(false) @map("bar_enabled")
+  // Galeria de Edições Anteriores, Links da Festa & Metadados
+  officialUrl       String?     @map("official_url")
+  promoGroupUrl     String?     @map("promo_group_url")
+  pastGalleryJson   Json        @default("[]") @map("past_gallery_json")
+  durationText      String?     @map("duration_text")
+  ageRating         String?     @default("18+") @map("age_rating")
+  environmentTag    String?     @map("environment_tag")
+  merchDeliveryFee  Int         @default(1990) @map("merch_delivery_fee_cents")
   createdAt         DateTime    @default(now()) @map("created_at")
   updatedAt     DateTime    @updatedAt @map("updated_at")
 
@@ -821,4 +829,47 @@ model BarOrder {
 
   @@index([eventSlug, status])
   @@map("bar_orders")
+}
+
+// ============================================================================
+// 12. LOJA DE PRODUTOS DO EVENTO (MERCH: CAMISETAS, BONÉS, COPOS, TIRANTES)
+// ============================================================================
+
+model EventMerchItem {
+  id                  String   @id @default(uuid())
+  eventSlug           String   @map("event_slug")
+  orgId               String   @map("org_id")
+  name                String   // Ex: Camiseta Oficial, Boné Oficial, Copo Eco 500ml, Tirante VIP
+  category            String   // CAMISETA, BONE, COPO, TIRANTE, BRINDE, COMBO
+  priceCents          Int      @map("price_cents")
+  comboDiscountCents  Int      @default(0) @map("combo_discount_cents")
+  sizesJson           Json     @default("[]") @map("sizes_json") // Ex: ["P","M","G","GG"]
+  stockQty            Int      @default(100) @map("stock_qty")
+  imageUrl            String?  @map("image_url")
+  allowEventPickup    Boolean  @default(true) @map("allow_event_pickup")
+  allowHomeDelivery   Boolean  @default(true) @map("allow_home_delivery")
+  deliveryFeeCents    Int      @default(1990) @map("delivery_fee_cents")
+  isActive            Boolean  @default(true) @map("is_active")
+  createdAt           DateTime @default(now()) @map("created_at")
+
+  @@index([eventSlug, isActive])
+  @@map("event_merch_items")
+}
+
+model EventMerchOrder {
+  id               String   @id @default(uuid())
+  eventSlug        String   @map("event_slug")
+  orderId          String?  @map("order_id")
+  userId           String?  @map("user_id")
+  fulfillmentType  String   @default("EVENT_PICKUP") @map("fulfillment_type") // EVENT_PICKUP, HOME_DELIVERY
+  deliveryFeeCents Int      @default(0) @map("delivery_fee_cents")
+  shippingAddress  String?  @map("shipping_address")
+  itemsJson        Json     @map("items_json")
+  totalCents       Int      @map("total_cents")
+  pickupCode       String   @unique @map("pickup_code") // Ex: MERCH-4821
+  status           String   @default("PAID") // PENDING, PAID, DELIVERED, PICKED_UP
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  @@index([eventSlug, status])
+  @@map("event_merch_orders")
 }

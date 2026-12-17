@@ -32,6 +32,12 @@ import {
   TrendingUp,
   Ticket,
   ScanLine,
+  ShoppingBag,
+  Truck,
+  Package,
+  Images,
+  Link2,
+  Trash2,
 } from "lucide-react";
 import {
   calculateOrderSplit,
@@ -49,6 +55,7 @@ import {
 type TopTab =
   | "EVENTS"
   | "BAR_PDV"
+  | "MERCH_STORE"
   | "COUPONS"
   | "WHITE_LABEL"
   | "MY_PAGE"
@@ -81,6 +88,85 @@ interface PosSaleRecord {
   itemsSummary: string;
   totalCents: number;
 }
+
+type MerchCategory =
+  | "Camiseta"
+  | "Boné"
+  | "Copo"
+  | "Tirante"
+  | "Brinde"
+  | "Combo";
+
+interface PartnerMerchProduct {
+  id: string;
+  name: string;
+  category: MerchCategory;
+  priceCents: number;
+  comboDiscountCents: number;
+  sizes: string;
+  stock: number;
+  active: boolean;
+}
+
+const INITIAL_MERCH_PRODUCTS: PartnerMerchProduct[] = [
+  {
+    id: "merch-1",
+    name: "Camiseta Oficial ECLIPSE Oversized",
+    category: "Camiseta",
+    priceCents: 7990,
+    comboDiscountCents: 1500,
+    sizes: "P, M, G, GG",
+    stock: 140,
+    active: true,
+  },
+  {
+    id: "merch-2",
+    name: "Boné Trucker Oficial Bordado",
+    category: "Boné",
+    priceCents: 4990,
+    comboDiscountCents: 1000,
+    sizes: "Único",
+    stock: 95,
+    active: true,
+  },
+  {
+    id: "merch-3",
+    name: "Copo Eco Oficial 550ml",
+    category: "Copo",
+    priceCents: 1800,
+    comboDiscountCents: 500,
+    sizes: "Único",
+    stock: 320,
+    active: true,
+  },
+  {
+    id: "merch-4",
+    name: "Tirante VIP + Suporte Copo",
+    category: "Tirante",
+    priceCents: 2490,
+    comboDiscountCents: 500,
+    sizes: "Único",
+    stock: 180,
+    active: true,
+  },
+  {
+    id: "merch-5",
+    name: "Kit Brinde Oficial (Copo + Tirante + Adesivos)",
+    category: "Brinde",
+    priceCents: 3990,
+    comboDiscountCents: 1000,
+    sizes: "Único",
+    stock: 60,
+    active: false,
+  },
+];
+
+const INITIAL_GALLERY_URLS: string[] = [
+  "https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=800",
+  "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=800",
+  "https://images.unsplash.com/photo-1459749411175-04bf5292ceea?w=800",
+  "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=800",
+];
 
 const INITIAL_COUPONS: PartnerCoupon[] = [
   {
@@ -240,6 +326,32 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
   const [ga4Id, setGa4Id] = useState("G-8X92KLP4M1");
   const [tiktokPixelId, setTiktokPixelId] = useState("C9K2M8P4Q7R1T5V3");
   const [wlSavedAt, setWlSavedAt] = useState<string | null>(null);
+
+  // Estado Loja & Merch + Galeria de Edições Anteriores
+  const [allowEventPickup, setAllowEventPickup] = useState(true);
+  const [allowHomeDelivery, setAllowHomeDelivery] = useState(true);
+  const [producerDeliveryFee, setProducerDeliveryFee] = useState("19.90");
+  const [merchProducts, setMerchProducts] = useState<PartnerMerchProduct[]>(
+    INITIAL_MERCH_PRODUCTS
+  );
+  const [newMerchName, setNewMerchName] = useState("");
+  const [newMerchCategory, setNewMerchCategory] =
+    useState<MerchCategory>("Camiseta");
+  const [newMerchPrice, setNewMerchPrice] = useState("79.90");
+  const [newMerchComboDiscount, setNewMerchComboDiscount] = useState("15.00");
+  const [newMerchSizes, setNewMerchSizes] = useState("P, M, G, GG");
+  const [newMerchStock, setNewMerchStock] = useState("100");
+
+  // Galeria de Edições Anteriores & Links da Festa
+  const [partyOfficialLink, setPartyOfficialLink] = useState(
+    "https://eclipseopenair.com.br"
+  );
+  const [partyGroupLink, setPartyGroupLink] = useState(
+    "https://chat.whatsapp.com/eclipse-bsb-vip"
+  );
+  const [galleryUrls, setGalleryUrls] = useState<string[]>(INITIAL_GALLERY_URLS);
+  const [newGalleryUrl, setNewGalleryUrl] = useState("");
+  const [gallerySavedAt, setGallerySavedAt] = useState<string | null>(null);
 
   const previewSplit = calculateOrderSplit({
     ticketNetAmountCents: Math.max(
@@ -463,6 +575,79 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
     );
   }
 
+  function handleAddMerchProduct(e: React.FormEvent) {
+    e.preventDefault();
+    if (!newMerchName.trim()) return;
+    const priceCents = Math.max(
+      100,
+      Math.round(Number(newMerchPrice.replace(",", ".") || 0) * 100)
+    );
+    const comboDiscountCents = Math.max(
+      0,
+      Math.min(
+        priceCents - 100,
+        Math.round(Number(newMerchComboDiscount.replace(",", ".") || 0) * 100)
+      )
+    );
+    const stock = Math.max(1, Math.round(Number(newMerchStock || 50)));
+    const created: PartnerMerchProduct = {
+      id: `merch-${Date.now()}`,
+      name: newMerchName.trim(),
+      category: newMerchCategory,
+      priceCents,
+      comboDiscountCents,
+      sizes: newMerchSizes.trim() || "Único",
+      stock,
+      active: true,
+    };
+    setMerchProducts((prev) => [created, ...prev]);
+    setCreatedBanner(
+      `Produto "${created.name}" (${formatBRL(priceCents)}) publicado na Loja & Merch do evento!`
+    );
+    setNewMerchName("");
+  }
+
+  function adjustMerchStock(id: string, delta: number) {
+    setMerchProducts((prev) =>
+      prev.map((item) =>
+        item.id === id
+          ? { ...item, stock: Math.max(0, item.stock + delta) }
+          : item
+      )
+    );
+  }
+
+  function toggleMerchActive(id: string) {
+    setMerchProducts((prev) =>
+      prev.map((item) =>
+        item.id === id ? { ...item, active: !item.active } : item
+      )
+    );
+  }
+
+  function handleAddGalleryUrl() {
+    const trimmed = newGalleryUrl.trim();
+    if (!trimmed) return;
+    setGalleryUrls((prev) => [...prev, trimmed]);
+    setNewGalleryUrl("");
+  }
+
+  function handleRemoveGalleryUrl(index: number) {
+    setGalleryUrls((prev) => prev.filter((_, idx) => idx !== index));
+  }
+
+  function handleSaveGalleryAndLinks(e: React.FormEvent) {
+    e.preventDefault();
+    const now = new Date().toLocaleTimeString("pt-BR", {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+    setGallerySavedAt(now);
+    setCreatedBanner(
+      `Links oficiais e Galeria de Edições Anteriores (${galleryUrls.length} fotos) salvos com sucesso às ${now}!`
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#0A0A0C] text-[#FAFAFC] flex flex-col">
       {/* TOP NAVIGATION BAR (ESTILO SMARTBOARD) */}
@@ -487,6 +672,7 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
                 { id: "ANALYTICS", label: "Analytics", icon: BarChart3 },
                 { id: "EVENTS", label: "Eventos", icon: Calendar },
                 { id: "BAR_PDV", label: "Bar Digital & PDV", icon: Beer },
+                { id: "MERCH_STORE", label: "Loja & Merch", icon: ShoppingBag },
                 {
                   id: "COUPONS",
                   label: "Cupons & Promoters",
@@ -557,7 +743,9 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
                 ? "Gestão de Eventos"
                 : topTab === "BAR_PDV"
                   ? "Bar Digital & PDV"
-                  : topTab === "COUPONS"
+                  : topTab === "MERCH_STORE"
+                    ? "Loja & Merch"
+                    : topTab === "COUPONS"
                     ? "Cupons & Promoters"
                     : topTab === "WHITE_LABEL" || topTab === "MY_PAGE"
                       ? "White Label & Pixels"
@@ -632,6 +820,17 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
                 }`}
               >
                 Bar Digital & Smart POS
+              </button>
+              <button
+                type="button"
+                onClick={() => setTopTab("MERCH_STORE")}
+                className={`w-full text-left pl-9 pr-6 py-2.5 cursor-pointer transition-colors ${
+                  topTab === "MERCH_STORE"
+                    ? "bg-violet-500/10 text-violet-300 border-r-2 border-violet-500 font-semibold"
+                    : "text-zinc-400 hover:text-zinc-200"
+                }`}
+              >
+                Loja & Merch Oficial
               </button>
               <button
                 type="button"
@@ -1146,6 +1345,528 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
                   </div>
                 </div>
               )}
+            </div>
+          ) : topTab === "MERCH_STORE" ? (
+            /* ABA LOJA & MERCH OFICIAL + GALERIA DE EDIÇÕES ANTERIORES */
+            <div className="space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-violet-400 uppercase tracking-wider">
+                    <ShoppingBag className="w-3.5 h-3.5" /> Merchandising &amp;
+                    Combos no Checkout
+                  </span>
+                  <h1 className="text-xl font-bold mt-0.5">
+                    Loja &amp; Merch Oficial do Evento
+                  </h1>
+                  <p className="text-xs text-zinc-400 mt-0.5">
+                    Venda camisetas, bonés, copos eco, tirantes e kits junto com
+                    o ingresso — com retirada via QR no evento ou entrega em
+                    casa.
+                  </p>
+                </div>
+
+                <Link
+                  href="/eventos/eclipse-open-air-bsb"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold transition-colors self-start sm:self-auto"
+                >
+                  <ShoppingBag className="w-3.5 h-3.5" />
+                  <span>Ver Loja no Evento ↗</span>
+                </Link>
+              </div>
+
+              {/* CONFIGURAÇÃO DE ENTREGA DA PRODUTORA */}
+              <div className="rounded-xl bg-[#141418] border border-white/10 p-5 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <div className="w-8 h-8 rounded-lg bg-violet-500/15 border border-violet-500/30 text-violet-300 flex items-center justify-center">
+                      <Truck className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h2 className="text-sm font-bold text-white">
+                        Configuração de Entrega da Produtora
+                      </h2>
+                      <p className="text-[11px] text-zinc-400">
+                        Defina como os compradores recebem os produtos oficiais
+                        da loja.
+                      </p>
+                    </div>
+                  </div>
+                  <span className="text-[11px] font-semibold text-lime-300">
+                    {allowEventPickup && allowHomeDelivery
+                      ? "Retirada + Entrega ativas"
+                      : allowEventPickup
+                        ? "Apenas Retirada no Evento"
+                        : allowHomeDelivery
+                          ? "Apenas Entrega em Casa"
+                          : "Nenhuma modalidade ativa"}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  {/* Toggle Retirada no Evento */}
+                  <div className="rounded-xl bg-[#0A0A0C] border border-white/10 p-4 flex items-center justify-between gap-3">
+                    <div className="space-y-0.5">
+                      <p className="text-xs font-bold text-white">
+                        Permitir Retirada no Evento (Grátis via QR)
+                      </p>
+                      <p className="text-[11px] text-zinc-400">
+                        Cliente retira no stand de merch apresentando o QR Code.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={allowEventPickup}
+                      onClick={() => setAllowEventPickup((prev) => !prev)}
+                      className={`w-11 h-6 rounded-full transition-colors p-0.5 shrink-0 cursor-pointer ${
+                        allowEventPickup ? "bg-lime-400" : "bg-zinc-700"
+                      }`}
+                    >
+                      <span
+                        className={`block w-5 h-5 rounded-full bg-zinc-950 transition-transform ${
+                          allowEventPickup ? "translate-x-5" : "translate-x-0"
+                        }`}
+                      />
+                    </button>
+                  </div>
+
+                  {/* Toggle Entrega em Casa */}
+                  <div className="rounded-xl bg-[#0A0A0C] border border-white/10 p-4 flex items-center justify-between gap-3">
+                    <div className="space-y-0.5">
+                      <p className="text-xs font-bold text-white">
+                        Permitir Entrega em Casa
+                      </p>
+                      <p className="text-[11px] text-zinc-400">
+                        Envio pelos Correios ou motoboy local antes da festa.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={allowHomeDelivery}
+                      onClick={() => setAllowHomeDelivery((prev) => !prev)}
+                      className={`w-11 h-6 rounded-full transition-colors p-0.5 shrink-0 cursor-pointer ${
+                        allowHomeDelivery ? "bg-violet-500" : "bg-zinc-700"
+                      }`}
+                    >
+                      <span
+                        className={`block w-5 h-5 rounded-full bg-white transition-transform ${
+                          allowHomeDelivery ? "translate-x-5" : "translate-x-0"
+                        }`}
+                      />
+                    </button>
+                  </div>
+
+                  {/* Taxa de Entrega definida pela Produtora */}
+                  <div
+                    className={`rounded-xl bg-[#0A0A0C] border border-white/10 p-4 space-y-1.5 transition-opacity ${
+                      allowHomeDelivery ? "opacity-100" : "opacity-50"
+                    }`}
+                  >
+                    <label className="text-xs font-bold text-white block">
+                      Taxa de Entrega definida pela Produtora (R$)
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-bold text-zinc-400">R$</span>
+                      <input
+                        type="number"
+                        step="0.10"
+                        min="0"
+                        disabled={!allowHomeDelivery}
+                        value={producerDeliveryFee}
+                        onChange={(e) => setProducerDeliveryFee(e.target.value)}
+                        placeholder="19.90"
+                        className="w-full px-3 py-1.5 rounded-lg bg-[#141418] border border-white/10 text-xs font-bold text-white outline-none focus:border-violet-500 disabled:cursor-not-allowed"
+                      />
+                    </div>
+                    <p className="text-[10px] text-zinc-400">
+                      Frete atual no checkout:{" "}
+                      <span className="text-violet-300 font-bold">
+                        {formatBRL(
+                          Math.max(
+                            0,
+                            Math.round(
+                              Number(
+                                producerDeliveryFee.replace(",", ".") || 0
+                              ) * 100
+                            )
+                          )
+                        )}
+                      </span>
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* CADASTRO DE PRODUTO + LISTA DE PRODUTOS CADASTRADOS */}
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                {/* Formulário de Cadastro de Produto */}
+                <form
+                  onSubmit={handleAddMerchProduct}
+                  className="rounded-xl bg-[#141418] border border-white/10 p-5 space-y-4 h-fit"
+                >
+                  <div className="flex items-center gap-2">
+                    <Package className="w-4 h-4 text-violet-400" />
+                    <h2 className="text-sm font-bold text-white">
+                      Cadastrar Novo Produto
+                    </h2>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-zinc-400">
+                      Nome do Produto
+                    </label>
+                    <input
+                      type="text"
+                      value={newMerchName}
+                      onChange={(e) => setNewMerchName(e.target.value)}
+                      placeholder="Ex: Camiseta Oficial, Boné Trucker, Copo Eco, Tirante VIP, Kit Brinde"
+                      className="w-full px-3 py-2 rounded-lg bg-[#0A0A0C] border border-white/10 text-xs text-white outline-none focus:border-violet-500"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-zinc-400">
+                        Categoria
+                      </label>
+                      <select
+                        value={newMerchCategory}
+                        onChange={(e) =>
+                          setNewMerchCategory(e.target.value as MerchCategory)
+                        }
+                        className="w-full px-3 py-2 rounded-lg bg-[#0A0A0C] border border-white/10 text-xs text-white outline-none focus:border-violet-500"
+                      >
+                        <option value="Camiseta">Camiseta</option>
+                        <option value="Boné">Boné</option>
+                        <option value="Copo">Copo</option>
+                        <option value="Tirante">Tirante</option>
+                        <option value="Brinde">Brinde</option>
+                        <option value="Combo">Combo</option>
+                      </select>
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-zinc-400">
+                        Estoque Inicial
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        value={newMerchStock}
+                        onChange={(e) => setNewMerchStock(e.target.value)}
+                        className="w-full px-3 py-2 rounded-lg bg-[#0A0A0C] border border-white/10 text-xs text-white outline-none focus:border-violet-500"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-zinc-400">
+                        Preço (R$)
+                      </label>
+                      <input
+                        type="number"
+                        step="0.10"
+                        min={1}
+                        value={newMerchPrice}
+                        onChange={(e) => setNewMerchPrice(e.target.value)}
+                        className="w-full px-3 py-2 rounded-lg bg-[#0A0A0C] border border-white/10 text-xs text-white outline-none focus:border-violet-500"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-zinc-400">
+                        Desconto Combo c/ Ingresso (R$)
+                      </label>
+                      <input
+                        type="number"
+                        step="0.10"
+                        min={0}
+                        value={newMerchComboDiscount}
+                        onChange={(e) =>
+                          setNewMerchComboDiscount(e.target.value)
+                        }
+                        className="w-full px-3 py-2 rounded-lg bg-[#0A0A0C] border border-white/10 text-xs text-white outline-none focus:border-violet-500"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-zinc-400">
+                      Tamanhos
+                    </label>
+                    <div className="flex items-center gap-2 mb-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setNewMerchSizes("P, M, G, GG")}
+                        className={`px-2.5 py-1 rounded-md text-[10px] font-bold border cursor-pointer ${
+                          newMerchSizes === "P, M, G, GG"
+                            ? "bg-violet-600/20 border-violet-500 text-violet-200"
+                            : "bg-[#0A0A0C] border-white/10 text-zinc-400"
+                        }`}
+                      >
+                        P, M, G, GG
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setNewMerchSizes("Único")}
+                        className={`px-2.5 py-1 rounded-md text-[10px] font-bold border cursor-pointer ${
+                          newMerchSizes === "Único"
+                            ? "bg-violet-600/20 border-violet-500 text-violet-200"
+                            : "bg-[#0A0A0C] border-white/10 text-zinc-400"
+                        }`}
+                      >
+                        Único
+                      </button>
+                    </div>
+                    <input
+                      type="text"
+                      value={newMerchSizes}
+                      onChange={(e) => setNewMerchSizes(e.target.value)}
+                      placeholder="P, M, G, GG ou Único"
+                      className="w-full px-3 py-2 rounded-lg bg-[#0A0A0C] border border-white/10 text-xs text-white outline-none focus:border-violet-500"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="w-full py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>Adicionar à Loja &amp; Merch</span>
+                  </button>
+                </form>
+
+                {/* Lista de Produtos Cadastrados */}
+                <div className="lg:col-span-2 rounded-xl bg-[#141418] border border-white/10 p-5 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h2 className="text-sm font-bold text-white">
+                        Produtos Cadastrados ({merchProducts.length})
+                      </h2>
+                      <p className="text-[11px] text-zinc-400">
+                        Controle rápido de estoque e status de exibição no
+                        checkout do evento.
+                      </p>
+                    </div>
+                    <Link
+                      href="/eventos/eclipse-open-air-bsb"
+                      className="inline-flex items-center gap-1 text-xs font-bold text-lime-300 hover:text-lime-200 transition-colors"
+                    >
+                      <span>Ver Loja no Evento ↗</span>
+                    </Link>
+                  </div>
+
+                  <div className="space-y-3">
+                    {merchProducts.map((product) => {
+                      const comboPriceCents = Math.max(
+                        0,
+                        product.priceCents - product.comboDiscountCents
+                      );
+                      return (
+                        <div
+                          key={product.id}
+                          className={`rounded-xl bg-[#0A0A0C] border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-opacity ${
+                            product.active
+                              ? "border-white/10"
+                              : "border-white/5 opacity-60"
+                          }`}
+                        >
+                          <div className="space-y-1.5">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="px-2 py-0.5 rounded-md bg-violet-500/15 border border-violet-500/30 text-violet-300 text-[10px] font-bold">
+                                {product.category}
+                              </span>
+                              <span className="text-xs font-bold text-white">
+                                {product.name}
+                              </span>
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-3 text-[11px] text-zinc-400">
+                              <span>
+                                Avulso:{" "}
+                                <strong className="text-white">
+                                  {formatBRL(product.priceCents)}
+                                </strong>
+                              </span>
+                              <span>
+                                No Combo:{" "}
+                                <strong className="text-lime-300">
+                                  {formatBRL(comboPriceCents)}
+                                </strong>{" "}
+                                (-{formatBRL(product.comboDiscountCents)})
+                              </span>
+                              <span>Tamanhos: {product.sizes}</span>
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-3 shrink-0">
+                            {/* Controle rápido de estoque */}
+                            <div className="inline-flex items-center gap-1.5 rounded-lg bg-[#141418] border border-white/10 px-2 py-1">
+                              <button
+                                type="button"
+                                onClick={() => adjustMerchStock(product.id, -1)}
+                                className="w-6 h-6 rounded-md bg-white/5 hover:bg-white/10 text-zinc-300 flex items-center justify-center cursor-pointer"
+                                title="Diminuir 1 unidade"
+                              >
+                                <Minus className="w-3 h-3" />
+                              </button>
+                              <span className="text-xs font-mono font-bold text-white min-w-[44px] text-center">
+                                {product.stock} un
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => adjustMerchStock(product.id, 1)}
+                                className="w-6 h-6 rounded-md bg-white/5 hover:bg-white/10 text-zinc-300 flex items-center justify-center cursor-pointer"
+                                title="Adicionar 1 unidade"
+                              >
+                                <Plus className="w-3 h-3" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => adjustMerchStock(product.id, 10)}
+                                className="px-1.5 h-6 rounded-md bg-violet-500/20 hover:bg-violet-500/30 text-violet-300 text-[10px] font-bold cursor-pointer"
+                                title="Adicionar 10 unidades"
+                              >
+                                +10
+                              </button>
+                            </div>
+
+                            {/* Toggle Ativo / Pausado */}
+                            <button
+                              type="button"
+                              onClick={() => toggleMerchActive(product.id)}
+                              className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border cursor-pointer transition-colors ${
+                                product.active
+                                  ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/25"
+                                  : "bg-zinc-800 border-white/10 text-zinc-400 hover:text-white"
+                              }`}
+                            >
+                              {product.active ? "Ativo" : "Pausado"}
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {/* CARD: GALERIA DE EDIÇÕES ANTERIORES & LINKS DA FESTA */}
+              <form
+                onSubmit={handleSaveGalleryAndLinks}
+                className="rounded-xl bg-[#141418] border border-white/10 p-5 space-y-5"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <div className="w-8 h-8 rounded-lg bg-lime-400/15 border border-lime-400/30 text-lime-300 flex items-center justify-center">
+                      <Images className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h2 className="text-sm font-bold text-white">
+                        Galeria de Edições Anteriores &amp; Links da Festa
+                      </h2>
+                      <p className="text-[11px] text-zinc-400">
+                        Exiba fotos das edições passadas e direcione o público
+                        para o site oficial e grupo VIP de divulgação.
+                      </p>
+                    </div>
+                  </div>
+                  {gallerySavedAt && (
+                    <span className="text-[11px] text-emerald-400 font-semibold">
+                      Salvo às {gallerySavedAt}
+                    </span>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-zinc-400 flex items-center gap-1.5">
+                      <Globe className="w-3.5 h-3.5 text-violet-400" />
+                      Link Oficial da Festa
+                    </label>
+                    <input
+                      type="url"
+                      value={partyOfficialLink}
+                      onChange={(e) => setPartyOfficialLink(e.target.value)}
+                      placeholder="https://suafesta.com.br"
+                      className="w-full px-3 py-2 rounded-lg bg-[#0A0A0C] border border-white/10 text-xs text-white outline-none focus:border-violet-500"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-zinc-400 flex items-center gap-1.5">
+                      <Link2 className="w-3.5 h-3.5 text-lime-400" />
+                      Link do Grupo de Divulgação (WhatsApp / Telegram)
+                    </label>
+                    <input
+                      type="url"
+                      value={partyGroupLink}
+                      onChange={(e) => setPartyGroupLink(e.target.value)}
+                      placeholder="https://chat.whatsapp.com/..."
+                      className="w-full px-3 py-2 rounded-lg bg-[#0A0A0C] border border-white/10 text-xs text-white outline-none focus:border-violet-500"
+                    />
+                  </div>
+                </div>
+
+                {/* URLs das fotos da Galeria Anterior + Preview em miniaturas */}
+                <div className="space-y-3">
+                  <label className="text-xs font-semibold text-zinc-400 block">
+                    URLs das fotos da Galeria Anterior ({galleryUrls.length})
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      type="url"
+                      value={newGalleryUrl}
+                      onChange={(e) => setNewGalleryUrl(e.target.value)}
+                      placeholder="Cole a URL de uma foto (https://...)"
+                      className="flex-1 px-3 py-2 rounded-lg bg-[#0A0A0C] border border-white/10 text-xs text-white outline-none focus:border-violet-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddGalleryUrl}
+                      className="px-4 py-2 rounded-lg bg-white/10 hover:bg-white/15 text-xs font-bold text-white cursor-pointer transition-colors"
+                    >
+                      + Adicionar Foto
+                    </button>
+                  </div>
+
+                  {/* Preview em miniaturas */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+                    {galleryUrls.map((url, idx) => (
+                      <div
+                        key={`${url}-${idx}`}
+                        className="group relative rounded-xl overflow-hidden bg-[#0A0A0C] border border-white/10 aspect-[4/3]"
+                      >
+                        <img
+                          src={url}
+                          alt={`Foto edição anterior ${idx + 1}`}
+                          className="w-full h-full object-cover"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveGalleryUrl(idx)}
+                          className="absolute top-2 right-2 w-7 h-7 rounded-lg bg-black/75 hover:bg-rose-600 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                          title="Remover foto"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                        <span className="absolute bottom-2 left-2 px-2 py-0.5 rounded-md bg-black/70 text-[10px] font-bold text-zinc-200">
+                          Foto #{idx + 1}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-end pt-1">
+                  <button
+                    type="submit"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-lime-400 hover:bg-lime-300 text-zinc-950 text-xs font-black cursor-pointer transition-colors"
+                  >
+                    <Save className="w-4 h-4" />
+                    <span>Salvar Galeria e Links</span>
+                  </button>
+                </div>
+              </form>
             </div>
           ) : topTab === "COUPONS" ? (
             /* ABA 2: CUPONS & PROMOTERS */

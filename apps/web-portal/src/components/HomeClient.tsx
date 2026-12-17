@@ -41,6 +41,10 @@ import {
   UpcomingSportsCarousel,
   PartnersMarqueeBand,
 } from "./HomeDiscoveryBlocks";
+import {
+  LiveBentoShowcase,
+  FeaturedPostersCarousel,
+} from "./HomeLiveShowcase";
 
 const FILTER_TABS = [
   { id: "Explorar Tudo", label: "Em destaque", icon: Star },
@@ -440,6 +444,22 @@ export function HomeClient({ data }: { data: HomeDataPayload }) {
           </button>
         </section>
 
+        {/* 2.5 EM DESTAQUE — A VIDA É MELHOR AO VIVO (BENTO ASSIMÉTRICO) */}
+        {activeTab !== "Onde Comer" && activeTab !== "Guias Moova" && (
+          <LiveBentoShowcase
+            events={data.events}
+            isEditorial={isEditorial}
+            onViewAll={() => {
+              setActiveTab("Explorar Tudo");
+              setSelectedGenre(null);
+              eventsSectionRef.current?.scrollIntoView({
+                behavior: "smooth",
+                block: "start",
+              });
+            }}
+          />
+        )}
+
         {/* 3. DESTAQUES DA SEMANA EM BRASÍLIA (EVENTOS) */}
         {activeTab !== "Onde Comer" && activeTab !== "Guias Moova" && (
           <section ref={eventsSectionRef} className="space-y-5 scroll-mt-24">
@@ -486,6 +506,14 @@ export function HomeClient({ data }: { data: HomeDataPayload }) {
           activeGenre={selectedGenre}
           onSelectCategory={handleSelectGenre}
         />
+
+        {/* 3.7 EM DESTAQUE — CARTAZES DE TURNÊS & SHOWS */}
+        {activeTab !== "Onde Comer" && activeTab !== "Guias Moova" && (
+          <FeaturedPostersCarousel
+            events={data.events}
+            isEditorial={isEditorial}
+          />
+        )}
 
         {/* 4. ROTEIRO GASTRONÔMICO & ESQUENTA OFICIAL (RESTAURANTES) */}
         {activeTab !== "Festas & Eletrônica" &&

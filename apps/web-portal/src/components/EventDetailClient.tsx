@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useCallback } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import {
@@ -20,6 +20,12 @@ import {
   ChevronRight,
 } from "lucide-react";
 import type { EventDetailDTO } from "@/lib/detail-data";
+import { getEventExperienceData } from "@/lib/event-merch-data";
+import {
+  EventMetaStrip,
+  EventPastGalleryAndReviews,
+  EventMerchStoreSection,
+} from "./EventMerchAndGallery";
 import { SeatMapSvg } from "./SeatMapSvg";
 import { CheckoutDrawer } from "./CheckoutDrawer";
 import { CompanionWidget } from "./CompanionWidget";
@@ -34,6 +40,27 @@ export function EventDetailClient({ event }: { event: EventDetailDTO }) {
   const [couponInput, setCouponInput] = useState("");
   const [couponApplied, setCouponApplied] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
+  const [merchSummary, setMerchSummary] = useState<{
+    totalCents: number;
+    itemCount: number;
+  }>({ totalCents: 0, itemCount: 0 });
+
+  const experienceData = useMemo(
+    () => getEventExperienceData(event.slug, event.category, event.title),
+    [event.slug, event.category, event.title]
+  );
+
+  const handleMerchTotalChange = useCallback(
+    (summary: { totalCents: number; itemCount: number }) => {
+      setMerchSummary(summary);
+    },
+    []
+  );
+
+  function scrollToSection(id: string) {
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   const selectedItems = useMemo(() => {
     const list: { tierId: string; tierName: string; unitPriceCents: number }[] =
@@ -142,6 +169,14 @@ export function EventDetailClient({ event }: { event: EventDetailDTO }) {
         </div>
       </section>
 
+      {/* Faixa de Metadados estilo Fever + Links Oficiais */}
+      <EventMetaStrip
+        meta={experienceData.meta}
+        links={experienceData.links}
+        onScrollToGallery={() => scrollToSection("galeria-edicoes")}
+        onScrollToReviews={() => scrollToSection("avaliacoes-visitantes")}
+      />
+
       <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Coluna Esquerda: Sobre, Quem Vai, Line-up, Mapa SVG */}
         <div className="lg:col-span-7 space-y-8">
@@ -202,6 +237,15 @@ export function EventDetailClient({ event }: { event: EventDetailDTO }) {
 
           {/* Companhia de Rolê (Match de Amizade) */}
           <CompanionWidget targetTitle={event.title} />
+
+          {/* Galeria de Edições Anteriores + Avaliações de Visitantes */}
+          <EventPastGalleryAndReviews
+            gallery={experienceData.pastGallery}
+            reviews={experienceData.reviews}
+            meta={experienceData.meta}
+            links={experienceData.links}
+            eventTitle={event.title}
+          />
 
           {/* Local. Como chegar ao evento. */}
           <LocationMapSection
@@ -288,9 +332,9 @@ export function EventDetailClient({ event }: { event: EventDetailDTO }) {
           </section>
         </div>
 
-        {/* Coluna Direita: Seletor de Lotes */}
-        <div className="lg:col-span-5">
-          <div className="sticky top-24 rounded-3xl bg-[#141418] border border-white/10 p-6 space-y-5 shadow-2xl">
+        {/* Coluna Direita: Seletor de Lotes + Loja Oficial de Produtos */}
+        <div className="lg:col-span-5 space-y-6">
+          <div className="rounded-3xl bg-[#141418] border border-white/10 p-6 space-y-5 shadow-2xl">
             <div className="flex items-center justify-between">
               <h2 className="text-xl font-black flex items-center gap-2">
                 <Ticket className="w-5 h-5 text-violet-400" /> Ingressos & Lotes
@@ -443,7 +487,29 @@ export function EventDetailClient({ event }: { event: EventDetailDTO }) {
                 Transferência grátis
               </span>
             </div>
+
+            {merchSummary.itemCount > 0 && (
+              <div className="rounded-2xl bg-lime-400/10 border border-lime-400/30 px-3.5 py-2.5 flex items-center justify-between text-xs">
+                <span className="text-lime-300 font-semibold">
+                  + {merchSummary.itemCount}{" "}
+                  {merchSummary.itemCount === 1
+                    ? "item na Loja Oficial"
+                    : "itens na Loja Oficial"}
+                </span>
+                <span className="font-black text-lime-300">
+                  {formatBRL(merchSummary.totalCents)}
+                </span>
+              </div>
+            )}
           </div>
+
+          {/* Loja Oficial do Evento (Merch + Order Bump + Retirada/Entrega) */}
+          <EventMerchStoreSection
+            products={experienceData.merchProducts}
+            deliveryConfig={experienceData.deliveryConfig}
+            eventTitle={event.title}
+            onMerchTotalChange={handleMerchTotalChange}
+          />
         </div>
       </main>
 

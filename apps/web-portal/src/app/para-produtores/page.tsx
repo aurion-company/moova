@@ -28,6 +28,9 @@ import {
   WifiOff,
   Activity,
   Instagram,
+  ShoppingBag,
+  MapPin,
+  Shirt,
 } from "lucide-react";
 
 const WHITE_LABEL_PREVIEW_BRANDS = [
@@ -73,6 +76,58 @@ const SOCIAL_DEMO_PEOPLE = [
   { id: "s4", name: "Pedro Henrique", handle: "@pedrohenrique", img: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=400", likesBack: false },
   { id: "s5", name: "Julia Santos", handle: "@juliasantos", img: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=400", likesBack: true },
   { id: "s6", name: "Marina Costa", handle: "@marinacosta", img: "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=400", likesBack: false },
+];
+
+const EVENT_TYPE_PANELS = [
+  {
+    id: "eventos",
+    label: "Eventos",
+    description:
+      "Festas, shows, baladas e festivais com virada de lote automática, bar digital sem filas e check-in offline.",
+    image:
+      "https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=1000",
+  },
+  {
+    id: "palestras",
+    label: "Palestras",
+    description:
+      "Congressos, workshops e eventos corporativos com credenciamento rápido, assentos numerados e emissão de NF-e.",
+    image:
+      "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=1000",
+  },
+  {
+    id: "social",
+    label: "Social",
+    description:
+      "Encontros, universitárias e comunidades com Match antes da festa, listas VIP e Moova Squad para comprar em grupo.",
+    image:
+      "https://images.unsplash.com/photo-1528605248644-14dd04022da1?w=1000",
+  },
+  {
+    id: "diversao",
+    label: "Diversão",
+    description:
+      "Teatros, stand-ups, parques e experiências culturais com mapa interativo de cadeiras e loja oficial no checkout.",
+    image:
+      "https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?w=1000",
+  },
+] as const;
+
+const SOCIAL_PROOF_AVATARS = [
+  "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120",
+  "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=120",
+  "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=120",
+  "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=120",
+] as const;
+
+const DOTTED_SEAT_ROWS: ("available" | "occupied" | "blocked")[][] = [
+  ["blocked", "occupied", "occupied", "available", "available", "available", "occupied", "occupied", "blocked"],
+  ["occupied", "occupied", "available", "available", "available", "available", "available", "occupied", "occupied", "occupied"],
+  ["available", "available", "available", "occupied", "occupied", "occupied", "available", "available", "available", "available", "blocked"],
+  ["available", "available", "occupied", "occupied", "available", "available", "available", "occupied", "available", "available", "available", "available"],
+  ["blocked", "available", "available", "available", "available", "occupied", "occupied", "available", "available", "available", "available", "blocked"],
+  ["available", "available", "available", "available", "available", "available", "available", "occupied", "occupied", "available", "available"],
+  ["blocked", "blocked", "available", "available", "available", "available", "available", "available", "blocked", "blocked"],
 ];
 
 const VERTICAL_TABS = [
@@ -132,6 +187,8 @@ const VERTICAL_TABS = [
 
 export default function ForProducersPage() {
   const [activeTabId, setActiveTabId] = useState<string>("clube");
+  const [activeEventPanelId, setActiveEventPanelId] =
+    useState<string>("eventos");
   const [likes, setLikes] = useState<string[]>([]);
   const [superLikes, setSuperLikes] = useState<string[]>([]);
   const [previewBrandId, setPreviewBrandId] = useState<string>("eclipse");
@@ -299,6 +356,107 @@ export default function ForProducersPage() {
                 <span>Split Automático + Check-in Offline</span>
               </div>
             </div>
+          </div>
+        </section>
+
+        {/* SEÇÃO EXPANSÍVEL: IDEAL PARA TODOS OS TIPOS DE EVENTOS */}
+        <section className="space-y-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+            <div className="max-w-xl space-y-2">
+              <p className="text-[11px] font-black uppercase tracking-widest text-blue-400">
+                Versatilidade Real
+              </p>
+              <h2 className="text-3xl sm:text-5xl font-black tracking-tight leading-[1.05]">
+                Ideal para todos os tipos de eventos.
+              </h2>
+            </div>
+
+            {/* Prova social no topo direito */}
+            <div className="flex items-center gap-3.5 rounded-2xl bg-[#111218] border border-white/10 px-4 py-3 self-start md:self-auto">
+              <div className="flex items-center -space-x-2.5">
+                {SOCIAL_PROOF_AVATARS.map((avatar, idx) => (
+                  <img
+                    key={idx}
+                    src={avatar}
+                    alt={`Produtor ${idx + 1}`}
+                    className="w-8 h-8 rounded-full object-cover ring-2 ring-[#111218]"
+                  />
+                ))}
+                <span className="w-8 h-8 rounded-full bg-blue-600 text-white text-[10px] font-black flex items-center justify-center ring-2 ring-[#111218]">
+                  +51
+                </span>
+              </div>
+              <div className="space-y-0.5">
+                <div className="flex items-center gap-0.5 text-amber-400">
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <Star key={i} className="w-3.5 h-3.5 fill-current" />
+                  ))}
+                </div>
+                <p className="text-xs font-bold text-zinc-200">
+                  Mais de 300 eventos
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* 4 Painéis Verticais Fotográficos Interativos */}
+          <div className="flex flex-col md:flex-row gap-3.5 md:h-[420px]">
+            {EVENT_TYPE_PANELS.map((panel) => {
+              const isActive = activeEventPanelId === panel.id;
+              return (
+                <button
+                  key={panel.id}
+                  type="button"
+                  onMouseEnter={() => setActiveEventPanelId(panel.id)}
+                  onFocus={() => setActiveEventPanelId(panel.id)}
+                  onClick={() => setActiveEventPanelId(panel.id)}
+                  className={`group relative rounded-3xl overflow-hidden text-left border transition-all duration-500 ease-out cursor-pointer min-h-[190px] md:min-h-0 ${
+                    isActive
+                      ? "md:flex-[2.4] border-blue-400/50 shadow-2xl shadow-blue-950/50"
+                      : "md:flex-1 border-white/10 opacity-85 hover:opacity-100"
+                  }`}
+                >
+                  <img
+                    src={panel.image}
+                    alt={panel.label}
+                    className={`absolute inset-0 w-full h-full object-cover transition-transform duration-700 ${
+                      isActive ? "scale-105" : "scale-100"
+                    }`}
+                  />
+                  <div
+                    className={`absolute inset-0 transition-colors duration-500 ${
+                      isActive
+                        ? "bg-gradient-to-t from-black/90 via-black/40 to-black/15"
+                        : "bg-gradient-to-t from-black/85 via-black/50 to-black/30"
+                    }`}
+                  />
+
+                  <div className="relative z-10 h-full p-6 flex flex-col justify-end">
+                    <span
+                      className={`inline-block text-[10px] font-black uppercase tracking-widest mb-1.5 transition-opacity duration-300 ${
+                        isActive ? "text-blue-300 opacity-100" : "text-zinc-400 opacity-80"
+                      }`}
+                    >
+                      MOOVA PRO
+                    </span>
+                    <h3 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+                      {panel.label}
+                    </h3>
+                    <div
+                      className={`overflow-hidden transition-all duration-500 ${
+                        isActive
+                          ? "max-h-32 opacity-100 mt-2.5"
+                          : "max-h-0 opacity-0 mt-0"
+                      }`}
+                    >
+                      <p className="text-xs sm:text-sm text-zinc-200 leading-relaxed max-w-md">
+                        {panel.description}
+                      </p>
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </section>
 
@@ -638,6 +796,370 @@ export default function ForProducersPage() {
                   ● Conversões atribuídas em tempo real
                 </p>
               </div>
+            </div>
+          </div>
+        </section>
+
+        {/* DUPLA DE CARDS DESTAQUE (FUNDO AZUL ROYAL + BASE CLARA) */}
+        <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Card 1: Loja de Produtos */}
+          <div className="rounded-[2rem] overflow-hidden border border-white/15 bg-white text-zinc-950 shadow-2xl flex flex-col">
+            {/* Topo Azul Royal com Mini-Mockup da Loja */}
+            <div className="bg-gradient-to-br from-[#1D4ED8] via-[#2563EB] to-[#1E3A8A] p-6 sm:p-8 text-white space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 border border-white/20 text-[10px] font-black uppercase tracking-widest">
+                  <ShoppingBag className="w-3.5 h-3.5" /> Checkout Integrado
+                </span>
+                <span className="text-[11px] font-bold text-blue-100">
+                  +28% ticket médio
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 p-3.5 space-y-2">
+                  <div className="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center">
+                    <Shirt className="w-4 h-4 text-white" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold text-white">
+                      Camiseta oficial
+                    </p>
+                    <p className="text-sm font-black text-amber-300">
+                      R$ 79,90
+                    </p>
+                  </div>
+                </div>
+
+                <div className="rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 p-3.5 space-y-2">
+                  <div className="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center">
+                    <Sparkles className="w-4 h-4 text-white" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold text-white">
+                      Boné oficial
+                    </p>
+                    <p className="text-sm font-black text-amber-300">
+                      R$ 49,90
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Banner Combo */}
+              <div className="rounded-2xl bg-amber-300 text-zinc-950 px-4 py-3 flex items-center justify-between gap-2 shadow-lg">
+                <span className="text-xs font-black">
+                  Combo ingresso + camiseta (R$ 169,90)
+                </span>
+                <span className="px-2 py-0.5 rounded-full bg-zinc-950 text-amber-300 text-[10px] font-black shrink-0">
+                  OFERTA
+                </span>
+              </div>
+            </div>
+
+            {/* Base Clara */}
+            <div className="p-6 sm:p-8 flex-1 flex flex-col justify-between gap-5 bg-white">
+              <div className="space-y-2">
+                <h3 className="text-2xl font-black tracking-tight text-zinc-950">
+                  Loja de Produtos
+                </h3>
+                <p className="text-sm text-zinc-600 leading-relaxed">
+                  Venda boné, camiseta, copos, tirantes e brindes no mesmo
+                  checkout — com retirada no evento ou frete próprio.
+                </p>
+              </div>
+              <Link
+                href="/parceiro"
+                className="inline-flex items-center gap-1.5 text-sm font-black text-blue-700 hover:text-blue-600 transition-colors w-fit"
+              >
+                <span>Criar minha loja →</span>
+              </Link>
+            </div>
+          </div>
+
+          {/* Card 2: Assentos Marcados */}
+          <div className="rounded-[2rem] overflow-hidden border border-white/15 bg-white text-zinc-950 shadow-2xl flex flex-col">
+            {/* Topo Azul Royal com Mini-Mockup SVG de Setores */}
+            <div className="bg-gradient-to-br from-[#1E40AF] via-[#2563EB] to-[#1D4ED8] p-6 sm:p-8 text-white space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 border border-white/20 text-[10px] font-black uppercase tracking-widest">
+                  <MapPin className="w-3.5 h-3.5" /> Mapa Interativo SVG
+                </span>
+                <span className="text-[11px] font-bold text-blue-100">
+                  Escolha em tempo real
+                </span>
+              </div>
+
+              <div className="rounded-2xl bg-[#0B1437]/80 border border-white/20 p-3">
+                <svg
+                  viewBox="0 0 360 156"
+                  className="w-full h-auto"
+                  role="img"
+                  aria-label="Mapa de setores com Palco, Camarotes, Pista Premium, Pista e Arquibancada"
+                >
+                  {/* PALCO */}
+                  <rect
+                    x="95"
+                    y="6"
+                    width="170"
+                    height="22"
+                    rx="6"
+                    fill="#FACC15"
+                  />
+                  <text
+                    x="180"
+                    y="20"
+                    textAnchor="middle"
+                    fill="#09090B"
+                    fontSize="10"
+                    fontWeight="900"
+                    letterSpacing="1.5"
+                  >
+                    PALCO
+                  </text>
+
+                  {/* CAMAROTES ESQUERDA E DIREITA */}
+                  <rect
+                    x="10"
+                    y="36"
+                    width="68"
+                    height="78"
+                    rx="8"
+                    fill="#7C3AED"
+                    fillOpacity="0.85"
+                    stroke="#C4B5FD"
+                    strokeWidth="1"
+                  />
+                  <text
+                    x="44"
+                    y="78"
+                    textAnchor="middle"
+                    fill="#FFFFFF"
+                    fontSize="8"
+                    fontWeight="800"
+                  >
+                    CAMAROTES
+                  </text>
+
+                  <rect
+                    x="282"
+                    y="36"
+                    width="68"
+                    height="78"
+                    rx="8"
+                    fill="#7C3AED"
+                    fillOpacity="0.85"
+                    stroke="#C4B5FD"
+                    strokeWidth="1"
+                  />
+                  <text
+                    x="316"
+                    y="78"
+                    textAnchor="middle"
+                    fill="#FFFFFF"
+                    fontSize="8"
+                    fontWeight="800"
+                  >
+                    CAMAROTES
+                  </text>
+
+                  {/* PISTA PREMIUM */}
+                  <rect
+                    x="86"
+                    y="36"
+                    width="188"
+                    height="34"
+                    rx="8"
+                    fill="#10B981"
+                    fillOpacity="0.9"
+                    stroke="#A7F3D0"
+                    strokeWidth="1"
+                  />
+                  <text
+                    x="180"
+                    y="56"
+                    textAnchor="middle"
+                    fill="#052E16"
+                    fontSize="9.5"
+                    fontWeight="900"
+                  >
+                    PISTA PREMIUM
+                  </text>
+
+                  {/* PISTA */}
+                  <rect
+                    x="86"
+                    y="76"
+                    width="188"
+                    height="38"
+                    rx="8"
+                    fill="#38BDF8"
+                    fillOpacity="0.85"
+                    stroke="#BAE6FD"
+                    strokeWidth="1"
+                  />
+                  <text
+                    x="180"
+                    y="98"
+                    textAnchor="middle"
+                    fill="#082F49"
+                    fontSize="9.5"
+                    fontWeight="900"
+                  >
+                    PISTA
+                  </text>
+
+                  {/* ARQUIBANCADA */}
+                  <rect
+                    x="26"
+                    y="122"
+                    width="308"
+                    height="26"
+                    rx="8"
+                    fill="#F43F5E"
+                    fillOpacity="0.85"
+                    stroke="#FDA4AF"
+                    strokeWidth="1"
+                  />
+                  <text
+                    x="180"
+                    y="138"
+                    textAnchor="middle"
+                    fill="#FFFFFF"
+                    fontSize="9.5"
+                    fontWeight="900"
+                    letterSpacing="1"
+                  >
+                    ARQUIBANCADA
+                  </text>
+                </svg>
+              </div>
+            </div>
+
+            {/* Base Clara */}
+            <div className="p-6 sm:p-8 flex-1 flex flex-col justify-between gap-5 bg-white">
+              <div className="space-y-2">
+                <h3 className="text-2xl font-black tracking-tight text-zinc-950">
+                  Assentos Marcados
+                </h3>
+                <p className="text-sm text-zinc-600 leading-relaxed">
+                  Mapas com setores, mesas e assentos numerados para teatros,
+                  casas de show e camarotes.
+                </p>
+              </div>
+              <Link
+                href="/parceiro/mapa-builder"
+                className="inline-flex items-center gap-1.5 text-sm font-black text-blue-700 hover:text-blue-600 transition-colors w-fit"
+              >
+                <span>Abrir Montador de Mapa →</span>
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* SEÇÃO: VENDA DE INGRESSOS COM LUGAR MARCADO */}
+        <section className="rounded-[2rem] bg-[#101118] border border-white/10 p-6 sm:p-10 lg:p-12 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+          {/* Esquerda: Mapa de Assentos Pontilhado Colorido + STAGE */}
+          <div className="lg:col-span-6 rounded-3xl bg-[#08090E] border border-white/10 p-6 space-y-5 shadow-2xl">
+            <div className="mx-auto max-w-xs rounded-xl bg-gradient-to-r from-zinc-800 via-zinc-700 to-zinc-800 border border-white/15 py-2.5 text-center">
+              <span className="text-xs font-black tracking-[0.28em] text-zinc-100">
+                STAGE
+              </span>
+            </div>
+
+            <div className="space-y-2.5 py-2 flex flex-col items-center">
+              {DOTTED_SEAT_ROWS.map((row, rowIdx) => (
+                <div
+                  key={rowIdx}
+                  className="flex items-center justify-center gap-2 sm:gap-2.5"
+                >
+                  {row.map((status, seatIdx) => (
+                    <span
+                      key={`${rowIdx}-${seatIdx}`}
+                      title={
+                        status === "available"
+                          ? "Assento disponível"
+                          : status === "occupied"
+                            ? "Assento vendido"
+                            : "Bloqueado / Cortesia"
+                      }
+                      className={`w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full transition-transform hover:scale-125 ${
+                        status === "available"
+                          ? "bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.45)]"
+                          : status === "occupied"
+                            ? "bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.35)]"
+                            : "bg-zinc-600/80"
+                      }`}
+                    />
+                  ))}
+                </div>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-4 pt-2 border-t border-white/10 text-[11px] font-semibold text-zinc-300">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
+                Disponível
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-rose-500" />
+                Ocupado
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-zinc-500" />
+                Reservado / Bloqueado
+              </span>
+            </div>
+          </div>
+
+          {/* Direita: Precificação Transparente com Marca-Texto Amarelo */}
+          <div className="lg:col-span-6 space-y-6">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-[11px] font-black uppercase tracking-widest">
+              Precificação Transparente
+            </span>
+            <h2 className="text-3xl sm:text-4xl font-black tracking-tight leading-[1.08]">
+              Venda de ingressos com lugar marcado
+            </h2>
+            <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
+              Seu público escolhe a cadeira, mesa ou camarote exato direto no
+              mapa interativo com trava antioverbooking em tempo real — sem
+              mensalidade e sem custo de implantação.
+            </p>
+
+            {/* Destaque Marca-Texto Amarelo */}
+            <div className="rounded-2xl bg-[#161722] border border-white/10 p-6 space-y-3">
+              <div>
+                <span className="inline-block px-2.5 py-0.5 rounded-md bg-amber-300 text-zinc-950 text-xs font-black uppercase tracking-wide">
+                  taxas a partir
+                </span>
+              </div>
+              <div className="flex flex-wrap items-baseline gap-3">
+                <span className="text-5xl sm:text-6xl font-black tracking-tight text-white">
+                  10%
+                </span>
+                <span className="inline-block px-3 py-1 rounded-lg bg-amber-300 text-zinc-950 text-sm sm:text-base font-black">
+                  + R$ 2,00 assento marcado
+                </span>
+              </div>
+              <p className="text-xs text-zinc-400">
+                Você escolhe se o cliente paga a taxa, se divide 50/50 ou se
+                absorve no valor do ingresso.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <Link
+                href="/parceiro/mapa-builder"
+                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-amber-300 hover:bg-amber-200 text-zinc-950 text-xs font-black uppercase tracking-wide transition-colors"
+              >
+                <span>Criar mapa de assentos</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+              <Link
+                href="/parceiro"
+                className="inline-flex items-center gap-1.5 px-4 py-3.5 rounded-xl text-xs font-bold text-zinc-300 hover:text-white transition-colors"
+              >
+                <span>Ir para o Smartboard →</span>
+              </Link>
             </div>
           </div>
         </section>
