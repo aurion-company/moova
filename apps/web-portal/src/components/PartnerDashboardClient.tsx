@@ -335,6 +335,13 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
                 >
                   <Plus className="w-4 h-4" /> Publicar Evento na Moova
                 </button>
+
+                <Link
+                  href="/parceiro/mapa-builder"
+                  className="ml-3 inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-zinc-950 text-xs font-black transition-colors"
+                >
+                  <Sparkles className="w-4 h-4" /> Abrir Montador de Mapa Premium (IA)
+                </Link>
               </form>
             </div>
           ) : topTab === "FINANCE" ? (
