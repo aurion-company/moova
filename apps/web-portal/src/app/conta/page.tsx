@@ -1,12 +1,71 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { User, Ticket, FileText, ArrowLeft, CheckCircle2 } from "lucide-react";
+import { User, Ticket, FileText, ArrowLeft, CheckCircle2, ScanFace, Trash2, ShieldCheck, AlertTriangle } from "lucide-react";
+import { BiometricCaptureModal } from "@/components/BiometricCaptureModal";
+import {
+  deleteLocalBiometrics,
+  loadLocalBiometrics,
+  type BiometricProfile,
+} from "@/lib/biometrics";
 
 export default function ContaPage() {
-  const [subTab, setSubTab] = useState<"DADOS" | "ENDERECO">("DADOS");
+  const [subTab, setSubTab] = useState<"DADOS" | "ENDERECO" | "BIOMETRIA">("DADOS");
   const [requestSent, setRequestSent] = useState<string | null>(null);
+  const [biometrics, setBiometrics] = useState<BiometricProfile | null>(null);
+  const [bioModalOpen, setBioModalOpen] = useState(false);
+  const [bioNotice, setBioNotice] = useState<string | null>(null);
+  const [bioError, setBioError] = useState<string | null>(null);
+  // Estado antifraude da conta (ingressos ativos e saldo Cashless/Moovs em centavos)
+  const [activeTicketsCount, setActiveTicketsCount] = useState<number>(2);
+  const [walletBalanceCents, setWalletBalanceCents] = useState<number>(2500); // R$ 25,00
+
+  const canDeleteBiometrics = activeTicketsCount === 0 && walletBalanceCents < 1000;
+
+  useEffect(() => {
+    setBiometrics(loadLocalBiometrics());
+  }, []);
+
+  const handleDeleteBiometrics = async () => {
+    setBioNotice(null);
+    setBioError(null);
+
+    if (!canDeleteBiometrics) {
+      const reasons: string[] = [];
+      if (activeTicketsCount > 0) reasons.push(`${activeTicketsCount} ingresso(s) ativo(s)`);
+      if (walletBalanceCents >= 1000) {
+        reasons.push(
+          `saldo de ${(walletBalanceCents / 100).toLocaleString("pt-BR", {
+            style: "currency",
+            currency: "BRL",
+          })} (>= R$ 10,00)`
+        );
+      }
+      setBioError(
+        `Não é possível remover a biometria facial enquanto houver ${reasons.join(" e ")}. Utilize/transfira seus ingressos e deixe o saldo abaixo de R$ 10,00.`
+      );
+      return;
+    }
+
+    try {
+      const res = await fetch(
+        `/api/biometrics?userId=usr-ana-clara&activeTickets=${activeTicketsCount}&balanceCents=${walletBalanceCents}`,
+        { method: "DELETE" }
+      );
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        setBioError(data.error || "Exclusão bloqueada pela regra antifraude.");
+        return;
+      }
+    } catch {
+      // Offline-safe quando já validado localmente
+    }
+
+    deleteLocalBiometrics();
+    setBiometrics(null);
+    setBioNotice("Sua biometria facial (vetores 128d) foi excluída definitivamente conforme a LGPD.");
+  };
 
   return (
     <div className="min-h-screen bg-[#0A0A0C] text-white flex flex-col">
@@ -112,6 +171,23 @@ export default function ContaPage() {
             >
               Endereço
             </button>
+            <button
+              type="button"
+              onClick={() => setSubTab("BIOMETRIA")}
+              className={`inline-flex items-center gap-1.5 px-5 py-2 rounded-full text-xs font-bold cursor-pointer ${
+                subTab === "BIOMETRIA"
+                  ? "bg-emerald-500 text-zinc-950"
+                  : "text-zinc-400 hover:text-white border border-white/10"
+              }`}
+            >
+              <ScanFace className="w-3.5 h-3.5" />
+              Biometria Facial (LGPD)
+              {biometrics && (
+                <span className="ml-1 rounded-full bg-black/20 px-1.5 py-0.5 text-[10px]">
+                  Ativa
+                </span>
+              )}
+            </button>
           </div>
 
           {subTab === "DADOS" ? (
@@ -193,16 +269,199 @@ export default function ContaPage() {
                 </div>
               </div>
             </div>
-          ) : (
+          ) : subTab === "ENDERECO" ? (
             <div className="rounded-2xl bg-[#141418] border border-white/10 p-6 text-sm text-zinc-300 space-y-2">
               <p className="font-bold text-white">Endereço Principal</p>
               <p className="text-xs text-zinc-400">
                 SQS 409, Bloco C — Asa Sul, Brasília - DF • CEP 70258-030
               </p>
             </div>
+          ) : (
+            <div className="space-y-5">
+              {bioNotice && (
+                <div className="rounded-xl bg-emerald-500/15 border border-emerald-500/30 p-4 text-xs text-emerald-200 flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  <span>{bioNotice}</span>
+                </div>
+              )}
+
+              {bioError && (
+                <div className="rounded-xl bg-amber-500/15 border border-amber-500/35 p-4 text-xs text-amber-200 flex items-start gap-2.5">
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
+                  <span>{bioError}</span>
+                </div>
+              )}
+
+              <div className="rounded-2xl bg-[#141418] border border-white/10 p-6 space-y-5">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div className="flex items-start gap-3">
+                    <div className="w-11 h-11 rounded-2xl bg-violet-600/20 text-violet-400 flex items-center justify-center shrink-0">
+                      <ScanFace className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <h2 className="text-base font-bold text-white">
+                        Biometria Facial Própria MOOVA (Acesso Express 1:1)
+                      </h2>
+                      <p className="text-xs text-zinc-400 mt-1 max-w-xl">
+                        Cadastre 3 ângulos + Prova de Vida para entrar em menos de 1 segundo nos
+                        eventos. Guardamos apenas vetores matemáticos (128d) — nenhuma foto crua é
+                        armazenada.
+                      </p>
+                    </div>
+                  </div>
+                  <span
+                    className={`rounded-full px-3 py-1 text-xs font-bold ${
+                      biometrics
+                        ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
+                        : "bg-zinc-800 text-zinc-400 border border-white/10"
+                    }`}
+                  >
+                    {biometrics ? "Ativa · 3 Ângulos + Liveness" : "Não cadastrada"}
+                  </span>
+                </div>
+
+                {biometrics ? (
+                  <div className="rounded-xl bg-black/40 border border-white/10 p-4 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                    <div>
+                      <p className="text-zinc-500">Consentimento LGPD</p>
+                      <p className="font-bold text-emerald-400 mt-0.5">
+                        v{biometrics.consentVersion} ·{" "}
+                        {new Date(biometrics.consentAt).toLocaleDateString("pt-BR")}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-zinc-500">Vetor Matemático</p>
+                      <p className="font-mono font-bold text-white mt-0.5">
+                        {biometrics.embeddingAverage.length}d L2-Normalizado
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-zinc-500">Validação na Portaria</p>
+                      <p className="font-bold text-amber-300 mt-0.5">
+                        1:1 com QR Code (Custo Zero)
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="rounded-xl bg-violet-600/10 border border-violet-500/25 p-4 text-xs text-violet-200 flex items-center gap-2.5">
+                    <ShieldCheck className="w-4 h-4 shrink-0 text-violet-400" />
+                    <span>
+                      Opcional pela LGPD: você sempre pode optar por entrar apenas com QR Code +
+                      Documento com foto na portaria.
+                    </span>
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBioNotice(null);
+                      setBioModalOpen(true);
+                    }}
+                    className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-black uppercase tracking-wider text-white cursor-pointer"
+                  >
+                    <ScanFace className="w-4 h-4" />
+                    {biometrics ? "Atualizar Biometria Facial" : "Cadastrar Biometria Facial"}
+                  </button>
+
+                  {biometrics && (
+                    <button
+                      type="button"
+                      onClick={() => void handleDeleteBiometrics()}
+                      className={`inline-flex items-center gap-2 px-5 py-3 rounded-xl border text-xs font-bold cursor-pointer transition ${
+                        canDeleteBiometrics
+                          ? "bg-red-500/15 hover:bg-red-500/25 border-red-500/30 text-red-300"
+                          : "bg-zinc-800/70 border-amber-500/30 text-amber-300/90 hover:bg-zinc-800"
+                      }`}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                      {canDeleteBiometrics
+                        ? "Excluir Minha Biometria Agora (LGPD)"
+                        : "Exclusão Bloqueada (Ingresso/Saldo)"}
+                    </button>
+                  )}
+
+                  <Link
+                    href="/portaria"
+                    className="ml-auto text-xs font-bold text-emerald-400 hover:underline"
+                  >
+                    Testar na Portaria (PIN 1111) →
+                  </Link>
+                </div>
+
+                {/* Regra Antifraude de Remoção */}
+                {biometrics && (
+                  <div className="rounded-xl border border-white/10 bg-black/35 p-4 space-y-2.5 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="font-bold text-zinc-200">
+                        Regra Antifraude para Remoção da Biometria Facial
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBioError(null);
+                          if (canDeleteBiometrics) {
+                            setActiveTicketsCount(2);
+                            setWalletBalanceCents(2500);
+                          } else {
+                            setActiveTicketsCount(0);
+                            setWalletBalanceCents(450);
+                          }
+                        }}
+                        className="text-[11px] font-semibold text-violet-400 hover:underline cursor-pointer"
+                      >
+                        {canDeleteBiometrics
+                          ? "Simular com ingresso/saldo ativo"
+                          : "Simular sem ingressos e saldo < R$ 10,00"}
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[11px]">
+                      <div
+                        className={`rounded-lg px-3 py-2 border ${
+                          activeTicketsCount === 0
+                            ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                            : "border-amber-500/30 bg-amber-500/10 text-amber-200"
+                        }`}
+                      >
+                        Ingressos ativos: <strong>{activeTicketsCount}</strong>{" "}
+                        {activeTicketsCount === 0 ? "(OK · Nenhum ativo)" : "(Precisa ser 0)"}
+                      </div>
+                      <div
+                        className={`rounded-lg px-3 py-2 border ${
+                          walletBalanceCents < 1000
+                            ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                            : "border-amber-500/30 bg-amber-500/10 text-amber-200"
+                        }`}
+                      >
+                        Saldo Cashless/Moovs:{" "}
+                        <strong>
+                          {(walletBalanceCents / 100).toLocaleString("pt-BR", {
+                            style: "currency",
+                            currency: "BRL",
+                          })}
+                        </strong>{" "}
+                        {walletBalanceCents < 1000 ? "(OK · Abaixo de R$ 10,00)" : "(Precisa ser < R$ 10,00)"}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
           )}
         </main>
       </div>
+
+      <BiometricCaptureModal
+        isOpen={bioModalOpen}
+        userId="usr-ana-clara"
+        userName="Ana Clara Silva"
+        onClose={() => setBioModalOpen(false)}
+        onComplete={(profile) => {
+          setBiometrics(profile);
+          setBioNotice("Biometria facial cadastrada com sucesso! Já pronta para validação 1:1 na portaria.");
+        }}
+      />
     </div>
   );
 }

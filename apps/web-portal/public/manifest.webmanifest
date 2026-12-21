@@ -1,0 +1,68 @@
+{
+  "name": "MOOVA Pro — Portaria, PDV & Produtor",
+  "short_name": "MOOVA Pro",
+  "description": "App operacional unificado MOOVA para Check-in Offline de Portaria, PDV / Bar Digital & Retirada de Merch, e gestão do Produtor em tempo real.",
+  "start_url": "/portaria",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#090A0F",
+  "theme_color": "#7C3AED",
+  "lang": "pt-BR",
+  "categories": ["business", "productivity", "utilities"],
+  "icons": [
+    {
+      "src": "/brand/Favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/brand/Favicon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Portaria & Check-in",
+      "short_name": "Portaria",
+      "description": "Abrir leitor de QR Code e listas VIP offline",
+      "url": "/portaria",
+      "icons": [
+        {
+          "src": "/brand/Favicon.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
+    },
+    {
+      "name": "Painel do Parceiro",
+      "short_name": "Parceiro",
+      "description": "Gestão completa de eventos, lotes e finanças",
+      "url": "/parceiro",
+      "icons": [
+        {
+          "src": "/brand/Favicon.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
+    },
+    {
+      "name": "Portal do Promoter",
+      "short_name": "Promoter",
+      "description": "Links rastreáveis, comissões e vendas",
+      "url": "/promoter",
+      "icons": [
+        {
+          "src": "/brand/Favicon.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
+    }
+  ]
+}

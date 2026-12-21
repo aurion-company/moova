@@ -3,10 +3,11 @@
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
+import { MagneticWrap } from "@/components/MoovaMotionPrimitives";
 import {
   Search,
   MapPin,
-  Sparkles,
+  Compass,
   Coins,
   Ticket,
   Utensils,
@@ -115,6 +116,18 @@ export function Navbar({
       href: "/squads",
       thumb: "https://images.unsplash.com/photo-1459749411175-04bf5292ceea?w=200",
     },
+    {
+      title: "Guias & Blog MOOVA",
+      subtitle: "Roteiros, rooftops e dicas da cidade",
+      href: "/guias",
+      thumb: "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=200",
+    },
+    {
+      title: "MOOVA Fotos (IA)",
+      subtitle: "Encontre suas fotos oficiais pelo rosto",
+      href: "/fotos",
+      thumb: "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=200",
+    },
   ];
 
   const results = useMemo(() => {
@@ -161,43 +174,58 @@ export function Navbar({
   const greeting = isFemale ? `Bem-vinda, ${firstName}` : `Bem-vindo, ${firstName}`;
 
   return (
-    <header
+    <motion.header
+      initial={{ opacity: 0, y: -12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
       className={`sticky top-0 z-50 transition-colors duration-500 backdrop-blur-md border-b ${
         isEditorial
           ? "bg-[#FAF9F6]/85 border-[#E7E5E0] text-[#141416]"
           : "bg-[#0A0A0C]/80 border-white/10 text-[#FAFAFC]"
       }`}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-        {/* Logo + Seletor de Cidade */}
-        <div className="flex items-center gap-4 shrink-0">
-          <button
-            onClick={() => onSelectCategory("Explorar Tudo")}
-            className="flex items-center gap-2 cursor-pointer"
-            aria-label="MOOVA Home"
-          >
-            <img
-              src={isEditorial ? "/brand/Color.svg" : "/brand/White.svg"}
-              alt="MOOVA"
-              className="h-7 w-auto object-contain"
-            />
-          </button>
+      <div className="w-full px-4 sm:px-6 lg:px-10 h-20 flex items-center justify-between gap-5">
+        {/* Logo Maior + Seletor de Cidade */}
+        <div className="flex items-center gap-5 shrink-0">
+          <MagneticWrap strength={4}>
+            <motion.button
+              type="button"
+              onClick={() => onSelectCategory("Explorar Tudo")}
+              whileHover={{ scale: 1.04 }}
+              whileTap={{ scale: 0.97 }}
+              transition={{ type: "spring", stiffness: 420, damping: 24 }}
+              className="flex items-center cursor-pointer"
+              aria-label="MOOVA Home"
+            >
+              <img
+                src={isEditorial ? "/brand/Color.svg" : "/brand/White.svg"}
+                alt="MOOVA"
+                className="h-10 sm:h-11 w-auto object-contain"
+              />
+            </motion.button>
+          </MagneticWrap>
 
           {/* Seletor de Localização (GPS + Estados/Cidades) */}
           <div className="relative hidden sm:block">
-            <button
+            <motion.button
               type="button"
               onClick={() => setCityOpen((o) => !o)}
-              className={`flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full border transition-colors cursor-pointer ${
+              whileTap={{ scale: 0.97 }}
+              transition={{ type: "spring", stiffness: 500, damping: 28 }}
+              className={`flex items-center gap-1.5 text-xs font-semibold px-3.5 py-2 rounded-full border transition-colors cursor-pointer ${
                 isEditorial
-                  ? "bg-white border-[#E7E5E0] text-[#52525B] hover:border-zinc-400"
-                  : "bg-white/5 border-white/10 text-zinc-300 hover:bg-white/10"
+                  ? "bg-white border-[#E7E5E0] text-[#3F3F46] hover:border-zinc-400"
+                  : "bg-white/5 border-white/10 text-zinc-200 hover:bg-white/10"
               }`}
             >
-              <MapPin className="w-3.5 h-3.5 text-violet-500" />
+              <MapPin className="w-4 h-4 text-violet-500" />
               <span>{selectedCity}</span>
-              <ChevronDown className="w-3 h-3 opacity-60" />
-            </button>
+              <ChevronDown
+                className={`w-3.5 h-3.5 opacity-60 transition-transform duration-200 ${
+                  cityOpen ? "rotate-180" : ""
+                }`}
+              />
+            </motion.button>
 
             <AnimatePresence>
               {cityOpen && (
@@ -243,17 +271,216 @@ export function Navbar({
               )}
             </AnimatePresence>
           </div>
+        </div>
 
-          {/* Dropdown EXPLORAR (estilo Shotgun) */}
+        {/* Busca Global com Autocomplete */}
+        <div className="relative flex-1 max-w-xl">
+          <div
+            className={`flex items-center gap-2.5 px-4 py-2.5 rounded-full border transition-all duration-300 ${
+              isSearchFocused ? "ring-2 ring-violet-500/20" : "ring-0 ring-transparent"
+            } ${
+              isEditorial
+                ? "bg-white border-[#E7E5E0] focus-within:border-violet-600 text-[#141416] shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
+                : "bg-white/5 border-white/10 focus-within:border-violet-500 text-white"
+            }`}
+          >
+            <Search className="w-4 h-4 opacity-55 shrink-0" />
+            <input
+              type="text"
+              value={query}
+              onFocus={() => setIsSearchFocused(true)}
+              onBlur={() => setTimeout(() => setIsSearchFocused(false), 180)}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Buscar shows, restaurantes, bairros..."
+              className="w-full bg-transparent text-sm outline-none placeholder:opacity-55"
+            />
+            {query ? (
+              <button
+                onClick={() => setQuery("")}
+                className="opacity-60 hover:opacity-100 cursor-pointer transition-opacity"
+                aria-label="Limpar busca"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            ) : (
+              <>
+                <span
+                  className={`h-4 w-px shrink-0 ${
+                    isEditorial ? "bg-zinc-200" : "bg-white/15"
+                  }`}
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuery("Asa Sul");
+                    setIsSearchFocused(true);
+                  }}
+                  title="Sugestões inteligentes"
+                  className="group text-violet-500 hover:text-amber-500 transition-colors cursor-pointer shrink-0"
+                  aria-label="Sugestões inteligentes"
+                >
+                  <Compass className="w-4 h-4 hover:rotate-12 hover:scale-110 transition-transform duration-200" />
+                </button>
+              </>
+            )}
+          </div>
+
+          <AnimatePresence>
+            {isSearchFocused && query.trim().length > 0 && (
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 6 }}
+                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                className={`absolute left-0 right-0 mt-2 rounded-2xl border shadow-2xl overflow-hidden p-2 ${
+                  isEditorial
+                    ? "bg-white border-[#E7E5E0] text-[#141416]"
+                    : "bg-[#141418] border-white/10 text-white"
+                }`}
+              >
+                {!hasResults ? (
+                  <p className="text-xs opacity-60 px-3 py-4 text-center">
+                    Nenhum resultado para &ldquo;{query}&rdquo; em Brasília.
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    {results.events.length > 0 && (
+                      <div>
+                        <p className="text-[10px] uppercase tracking-wider font-semibold opacity-50 px-3 py-1">
+                          Eventos
+                        </p>
+                        {results.events.map((ev, idx) => (
+                          <motion.div
+                            key={ev.id}
+                            initial={{ opacity: 0, x: -6 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            transition={{
+                              duration: 0.22,
+                              delay: idx * 0.04,
+                              ease: [0.22, 1, 0.36, 1],
+                            }}
+                            className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm cursor-pointer transition-colors ${
+                              isEditorial
+                                ? "hover:bg-zinc-100"
+                                : "hover:bg-white/5"
+                            }`}
+                          >
+                            <Ticket className="w-4 h-4 text-violet-500 shrink-0" />
+                            <div className="truncate">
+                              <p className="font-medium truncate">{ev.title}</p>
+                              <p className="text-xs opacity-60 truncate">
+                                {ev.neighborhood} • {ev.category}
+                              </p>
+                            </div>
+                          </motion.div>
+                        ))}
+                      </div>
+                    )}
+
+                    {results.venues.length > 0 && (
+                      <div>
+                        <p className="text-[10px] uppercase tracking-wider font-semibold opacity-50 px-3 py-1">
+                          Onde Comer
+                        </p>
+                        {results.venues.map((v, idx) => (
+                          <motion.div
+                            key={v.id}
+                            initial={{ opacity: 0, x: -6 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            transition={{
+                              duration: 0.22,
+                              delay: (results.events.length + idx) * 0.04,
+                              ease: [0.22, 1, 0.36, 1],
+                            }}
+                            className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm cursor-pointer transition-colors ${
+                              isEditorial
+                                ? "hover:bg-zinc-100"
+                                : "hover:bg-white/5"
+                            }`}
+                          >
+                            <Utensils className="w-4 h-4 text-amber-500 shrink-0" />
+                            <div className="truncate">
+                              <p className="font-medium truncate">{v.name}</p>
+                              <p className="text-xs opacity-60 truncate">
+                                {v.cuisineType} • {v.neighborhood}
+                              </p>
+                            </div>
+                          </motion.div>
+                        ))}
+                      </div>
+                    )}
+
+                    {results.guides.length > 0 && (
+                      <div>
+                        <p className="text-[10px] uppercase tracking-wider font-semibold opacity-50 px-3 py-1">
+                          Guias Moova
+                        </p>
+                        {results.guides.map((g, idx) => (
+                          <motion.div
+                            key={g.id}
+                            initial={{ opacity: 0, x: -6 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            transition={{
+                              duration: 0.22,
+                              delay:
+                                (results.events.length +
+                                  results.venues.length +
+                                  idx) *
+                                0.04,
+                              ease: [0.22, 1, 0.36, 1],
+                            }}
+                          >
+                            <Link
+                              href={`/guias/${g.slug}`}
+                              onClick={() => setIsSearchFocused(false)}
+                              className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm cursor-pointer transition-colors ${
+                                isEditorial
+                                  ? "hover:bg-zinc-100"
+                                  : "hover:bg-white/5"
+                              }`}
+                            >
+                              <BookOpen className="w-4 h-4 text-emerald-500 shrink-0" />
+                              <p className="font-medium truncate">{g.title}</p>
+                            </Link>
+                          </motion.div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+
+        {/* Navegação Direita (EXPLORAR, MINHA GALERA, PARA PRODUTORES | Avatar + Nome | Moova Pass) */}
+        <div className="flex items-center gap-5 shrink-0">
+          {/* Dropdown EXPLORAR */}
           <div className="relative hidden md:block">
             <button
               type="button"
               onClick={() => setExploreOpen((o) => !o)}
               onBlur={() => setTimeout(() => setExploreOpen(false), 180)}
-              className="inline-flex items-center gap-1 text-xs font-black uppercase tracking-wider opacity-85 hover:opacity-100 cursor-pointer"
+              className={`group relative py-1 inline-flex items-center gap-1 text-xs font-black uppercase tracking-wider transition-colors cursor-pointer ${
+                isEditorial
+                  ? "text-zinc-800 hover:text-black"
+                  : "text-white hover:text-zinc-300"
+              }`}
             >
-              <span>Explorar</span>
-              <ChevronDown className="w-3.5 h-3.5" />
+              <span>EXPLORAR</span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 opacity-60 transition-transform duration-200 ${
+                  exploreOpen ? "rotate-180" : ""
+                }`}
+              />
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none absolute left-0 right-0 -bottom-0.5 h-[2px] rounded-full origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-300 ease-out ${
+                  isEditorial
+                    ? "bg-violet-600"
+                    : "bg-gradient-to-r from-violet-400 via-fuchsia-400 to-amber-300"
+                }`}
+              />
             </button>
 
             <AnimatePresence>
@@ -262,7 +489,8 @@ export function Navbar({
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: 6 }}
-                  className="absolute left-0 mt-3 w-72 rounded-2xl bg-white text-[#141416] shadow-2xl border border-zinc-200 p-2 space-y-1 z-50"
+                  transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                  className="absolute right-0 mt-3 w-72 rounded-2xl bg-white text-[#141416] shadow-2xl border border-zinc-200 p-2 space-y-1 z-50"
                 >
                   {exploreItems.map((item) => (
                     <Link
@@ -298,174 +526,67 @@ export function Navbar({
               )}
             </AnimatePresence>
           </div>
-        </div>
 
-        {/* Busca Global com Autocomplete */}
-        <div className="relative flex-1 max-w-md">
-          <div
-            className={`flex items-center gap-2 px-3.5 py-2 rounded-full border transition-all ${
-              isEditorial
-                ? "bg-white border-[#E7E5E0] focus-within:border-violet-600 text-[#141416]"
-                : "bg-white/5 border-white/10 focus-within:border-violet-500 text-white"
-            }`}
-          >
-            <Search className="w-4 h-4 opacity-60 shrink-0" />
-            <input
-              type="text"
-              value={query}
-              onFocus={() => setIsSearchFocused(true)}
-              onBlur={() => setTimeout(() => setIsSearchFocused(false), 180)}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Buscar festas, restaurantes, Asa Sul, CCBB..."
-              className="w-full bg-transparent text-sm outline-none placeholder:opacity-55"
-            />
-            {query && (
-              <button
-                onClick={() => setQuery("")}
-                className="opacity-60 hover:opacity-100 cursor-pointer"
-                aria-label="Limpar busca"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            )}
-          </div>
-
-          <AnimatePresence>
-            {isSearchFocused && query.trim().length > 0 && (
-              <motion.div
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 6 }}
-                className={`absolute left-0 right-0 mt-2 rounded-2xl border shadow-2xl overflow-hidden p-2 ${
-                  isEditorial
-                    ? "bg-white border-[#E7E5E0] text-[#141416]"
-                    : "bg-[#141418] border-white/10 text-white"
-                }`}
-              >
-                {!hasResults ? (
-                  <p className="text-xs opacity-60 px-3 py-4 text-center">
-                    Nenhum resultado para &ldquo;{query}&rdquo; em Brasília.
-                  </p>
-                ) : (
-                  <div className="space-y-2">
-                    {results.events.length > 0 && (
-                      <div>
-                        <p className="text-[10px] uppercase tracking-wider font-semibold opacity-50 px-3 py-1">
-                          Eventos
-                        </p>
-                        {results.events.map((ev) => (
-                          <div
-                            key={ev.id}
-                            className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm cursor-pointer ${
-                              isEditorial
-                                ? "hover:bg-zinc-100"
-                                : "hover:bg-white/5"
-                            }`}
-                          >
-                            <Ticket className="w-4 h-4 text-violet-500 shrink-0" />
-                            <div className="truncate">
-                              <p className="font-medium truncate">{ev.title}</p>
-                              <p className="text-xs opacity-60 truncate">
-                                {ev.neighborhood} • {ev.category}
-                              </p>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-
-                    {results.venues.length > 0 && (
-                      <div>
-                        <p className="text-[10px] uppercase tracking-wider font-semibold opacity-50 px-3 py-1">
-                          Onde Comer
-                        </p>
-                        {results.venues.map((v) => (
-                          <div
-                            key={v.id}
-                            className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm cursor-pointer ${
-                              isEditorial
-                                ? "hover:bg-zinc-100"
-                                : "hover:bg-white/5"
-                            }`}
-                          >
-                            <Utensils className="w-4 h-4 text-amber-500 shrink-0" />
-                            <div className="truncate">
-                              <p className="font-medium truncate">{v.name}</p>
-                              <p className="text-xs opacity-60 truncate">
-                                {v.cuisineType} • {v.neighborhood}
-                              </p>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-
-                    {results.guides.length > 0 && (
-                      <div>
-                        <p className="text-[10px] uppercase tracking-wider font-semibold opacity-50 px-3 py-1">
-                          Guias Moova
-                        </p>
-                        {results.guides.map((g) => (
-                          <div
-                            key={g.id}
-                            className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm cursor-pointer ${
-                              isEditorial
-                                ? "hover:bg-zinc-100"
-                                : "hover:bg-white/5"
-                            }`}
-                          >
-                            <BookOpen className="w-4 h-4 text-emerald-500 shrink-0" />
-                            <p className="font-medium truncate">{g.title}</p>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-
-        {/* Navegação Direita (MINHA GALERA, SOU PRODUTOR, Menu Conta + Moova Pass) */}
-        <div className="flex items-center gap-3 shrink-0">
           <Link
             href="/squads"
-            className={`hidden lg:inline-flex items-center gap-1.5 px-2 py-1 text-[11px] font-black uppercase tracking-wider transition-colors ${
+            className={`group relative py-1 hidden lg:inline-flex items-center text-xs font-black uppercase tracking-wider transition-colors ${
               isEditorial
                 ? "text-zinc-800 hover:text-black"
                 : "text-white hover:text-zinc-300"
             }`}
           >
-            <Users className="w-3.5 h-3.5 opacity-80" />
             <span>MINHA GALERA</span>
+            <span
+              aria-hidden="true"
+              className={`pointer-events-none absolute left-0 right-0 -bottom-0.5 h-[2px] rounded-full origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-300 ease-out ${
+                isEditorial
+                  ? "bg-violet-600"
+                  : "bg-gradient-to-r from-violet-400 via-fuchsia-400 to-amber-300"
+              }`}
+            />
           </Link>
 
           <Link
             href="/para-produtores"
-            className={`hidden xl:inline-flex items-center gap-0.5 px-2 py-1 text-[11px] font-black uppercase tracking-wider transition-colors ${
+            className={`group relative py-1 hidden xl:inline-flex items-center text-xs font-black uppercase tracking-wider transition-colors ${
               isEditorial
                 ? "text-zinc-800 hover:text-black"
                 : "text-white hover:text-zinc-300"
             }`}
           >
-            <span>SOU PRODUTOR</span>
-            <ArrowUpRight className="w-3.5 h-3.5 -mt-1.5" />
+            <span>PARA PRODUTORES</span>
+            <span
+              aria-hidden="true"
+              className={`pointer-events-none absolute left-0 right-0 -bottom-0.5 h-[2px] rounded-full origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-300 ease-out ${
+                isEditorial
+                  ? "bg-violet-600"
+                  : "bg-gradient-to-r from-violet-400 via-fuchsia-400 to-amber-300"
+              }`}
+            />
           </Link>
 
-          {/* Menu da Conta no Hover (Bem-vinda/Bem-vindo) */}
+          <span
+            className={`hidden md:block h-5 w-px ${
+              isEditorial ? "bg-zinc-200" : "bg-white/15"
+            }`}
+          />
+
+          {/* Menu da Conta no Hover (Avatar circular + Primeiro Nome) */}
           <div className="relative group hidden md:block">
             <Link
               href="/wallet"
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
-                isEditorial
-                  ? "bg-white border-zinc-200 text-zinc-900 hover:border-zinc-400"
-                  : "bg-white/[0.04] border-white/10 text-zinc-200 hover:bg-white/[0.08]"
+              className={`flex items-center gap-2 py-1 text-sm font-semibold transition-opacity hover:opacity-90 ${
+                isEditorial ? "text-zinc-900" : "text-white"
               }`}
+              title={greeting}
             >
-              <User className="w-3.5 h-3.5 opacity-75" />
-              <span>{greeting}</span>
-              <ChevronDown className="w-3 h-3 opacity-60" />
+              <img
+                src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=120"
+                alt={activeUser.name}
+                className="w-8 h-8 rounded-full object-cover ring-1 ring-black/10 group-hover:scale-105 transition-transform duration-200"
+              />
+              <span>{firstName}</span>
+              <ChevronDown className="w-3.5 h-3.5 opacity-55 group-hover:rotate-180 transition-transform duration-200" />
             </Link>
 
             {/* Dropdown no Hover */}
@@ -523,18 +644,22 @@ export function Navbar({
             </div>
           </div>
 
-          <Link
-            href="/moova-pass"
-            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold tracking-tight transition-colors ${
-              isEditorial
-                ? "bg-[#141416] text-white hover:bg-zinc-800"
-                : "bg-white text-[#0A0A0C] hover:bg-zinc-200"
-            }`}
-          >
-            <span>Moova Pass</span>
-          </Link>
+          <MagneticWrap strength={4}>
+            <Link
+              href="/moova-pass"
+              className="group inline-flex p-[1.5px] rounded-xl bg-gradient-to-r from-violet-600 via-fuchsia-500 to-amber-400 moova-border-beam shadow-sm hover:shadow-md hover:shadow-violet-500/20 transition-all"
+            >
+              <span className="relative overflow-hidden px-4 py-2 rounded-[10px] bg-[#0B0B0E] text-white text-xs font-bold tracking-tight group-hover:bg-zinc-900 transition-colors">
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-white/20 to-transparent moova-shimmer-sweep"
+                />
+                <span className="relative z-10">Moova Pass</span>
+              </span>
+            </Link>
+          </MagneticWrap>
         </div>
       </div>
-    </header>
+    </motion.header>
   );
 }

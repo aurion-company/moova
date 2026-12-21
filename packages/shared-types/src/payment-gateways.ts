@@ -116,3 +116,151 @@ export function createGatewayCharge(
     webhookEndpoint: `/api/webhooks/pix?provider=${req.provider}`,
   };
 }
+
+// ============================================================================
+// SOFTPOS / TAP TO PAY (STONE, CIELO, STRIPE, PAGBANK) + HARDWARE POS + NFC-e
+// ============================================================================
+
+export type SoftPosProvider =
+  | "STONE_TAP"
+  | "CIELO_TAP"
+  | "STRIPE_TERMINAL"
+  | "PAGBANK_TAP"
+  | "ADYEN_TAP"
+  | "FISERV_TAP";
+
+export interface SoftPosProviderInfo {
+  id: SoftPosProvider;
+  name: string;
+  sdkName: string;
+  pinOnGlass: boolean;
+  requiresNativeSdk: boolean;
+  supportedOs: string;
+}
+
+export const SOFTPOS_PROVIDERS: SoftPosProviderInfo[] = [
+  {
+    id: "STONE_TAP",
+    name: "Stone TapStone",
+    sdkName: "TapStone SDK (Android NFC)",
+    pinOnGlass: true,
+    requiresNativeSdk: true,
+    supportedOs: "Android 10+ NFC",
+  },
+  {
+    id: "CIELO_TAP",
+    name: "Cielo Tap",
+    sdkName: "Cielo Tap SDK (PCI MPoC)",
+    pinOnGlass: true,
+    requiresNativeSdk: true,
+    supportedOs: "Android 10+ / iOS XS+",
+  },
+  {
+    id: "STRIPE_TERMINAL",
+    name: "Stripe Tap to Pay",
+    sdkName: "Stripe Terminal SDK",
+    pinOnGlass: true,
+    requiresNativeSdk: true,
+    supportedOs: "Android 10+ / iOS XS+",
+  },
+  {
+    id: "PAGBANK_TAP",
+    name: "PagBank Tap On",
+    sdkName: "PagBank PlugPag / Tap On",
+    pinOnGlass: true,
+    requiresNativeSdk: true,
+    supportedOs: "Android 10+ NFC",
+  },
+];
+
+export interface SoftPosChargeRequest {
+  provider: SoftPosProvider;
+  orderId: string;
+  amountCents: number;
+  cardMode: "CONTACTLESS_NFC" | "HARDWARE_CHIP_FALLBACK";
+  installments?: number;
+  paymentType?: "CREDIT" | "DEBIT";
+}
+
+export interface SoftPosChargeResult {
+  provider: SoftPosProvider;
+  txId: string;
+  nsu: string;
+  authCode: string;
+  cardBrand: "VISA" | "MASTERCARD" | "ELO";
+  last4: string;
+  cardMode: "CONTACTLESS_NFC" | "HARDWARE_CHIP_FALLBACK";
+  pinOnGlassUsed: boolean;
+  status: "APPROVED" | "DECLINED";
+  approvedAt: string;
+}
+
+/**
+ * Abstração SoftPosAdapter pronta para plugar SDK nativo (Stone / Cielo / Stripe / PagBank)
+ * ou fallback de maquininha física (Chip) para contingência no caixa central.
+ */
+export function createSoftPosCharge(req: SoftPosChargeRequest): SoftPosChargeResult {
+  const now = Date.now();
+  const nsu = String(now).slice(-6);
+  const authCode = `MVA${String(now).slice(-4)}`;
+  const brands: Array<"VISA" | "MASTERCARD" | "ELO"> = ["VISA", "MASTERCARD", "ELO"];
+  const cardBrand = brands[now % brands.length];
+
+  return {
+    provider: req.provider,
+    txId: `softpos_${req.provider.toLowerCase()}_${req.orderId.slice(0, 8)}_${now}`,
+    nsu,
+    authCode,
+    cardBrand,
+    last4: String(4100 + (now % 899)),
+    cardMode: req.cardMode,
+    pinOnGlassUsed: req.amountCents >= 20000, // Acima de R$ 200 exige PIN on Glass
+    status: "APPROVED",
+    approvedAt: new Date(now).toISOString(),
+  };
+}
+
+export type FiscalNfceProvider = "FOCUS_NFE" | "ENOTAS" | "PLUGNOTAS";
+
+export interface FiscalNfceRequest {
+  provider: FiscalNfceProvider;
+  cnpj: string;
+  orderRef: string;
+  totalCents: number;
+  environment: "HOMOLOGACAO" | "PRODUCAO";
+  itemsCount: number;
+}
+
+export interface FiscalNfceResponse {
+  provider: FiscalNfceProvider;
+  accessKey: string;
+  protocol: string;
+  series: string;
+  number: string;
+  environment: "HOMOLOGACAO" | "PRODUCAO";
+  danfeUrl: string;
+  status: "AUTHORIZED";
+  issuedAt: string;
+}
+
+/**
+ * Abstração FiscalNfceAdapter pronta para Focus NFe, eNotas ou PlugNotas.
+ */
+export function emitFiscalNfcePreview(req: FiscalNfceRequest): FiscalNfceResponse {
+  const digits = String(Date.now()).padEnd(14, "7").slice(0, 14);
+  const cleanCnpj = req.cnpj.replace(/\D/g, "").padEnd(14, "0").slice(0, 14);
+  const accessKey = `532612${cleanCnpj}65001000${digits.slice(0, 9)}1${digits.slice(0, 8)}9`;
+  const number = String(10000 + (Date.now() % 89999));
+
+  return {
+    provider: req.provider,
+    accessKey,
+    protocol: `15326${digits.slice(0, 10)}`,
+    series: "001",
+    number,
+    environment: req.environment,
+    danfeUrl: `https://nfce.fazenda.df.gov.br/consulta?chNFe=${accessKey}`,
+    status: "AUTHORIZED",
+    issuedAt: new Date().toISOString(),
+  };
+}

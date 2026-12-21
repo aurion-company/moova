@@ -179,9 +179,13 @@ export function SquadsClient({ data }: { data: SquadsPageData }) {
   const [globalTheme, setGlobalTheme] = useState<"light" | "dark">("light");
 
   useEffect(() => {
-    const saved = window.localStorage.getItem("moova-theme");
-    if (saved === "dark" || saved === "light") {
-      setGlobalTheme(saved);
+    try {
+      const saved = window.localStorage.getItem("moova-theme");
+      if (saved === "dark" || saved === "light") {
+        setGlobalTheme(saved);
+      }
+    } catch {
+      // WebView restrito (iOS/Instagram)
     }
     function onThemeChange(e: Event) {
       const next = (e as CustomEvent<"light" | "dark">).detail;

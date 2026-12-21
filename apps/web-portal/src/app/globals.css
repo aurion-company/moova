@@ -13,26 +13,154 @@ html.dark {
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-inter), var(--font-plus-jakarta), system-ui, sans-serif;
-  --font-display: var(--font-space-grotesk), var(--font-plus-jakarta), system-ui, sans-serif;
-  --font-jakarta: var(--font-plus-jakarta), system-ui, sans-serif;
+  --font-sans: var(--font-outfit), system-ui, sans-serif;
+  --font-display: var(--font-outfit), system-ui, sans-serif;
+  --font-jakarta: var(--font-outfit), system-ui, sans-serif;
 }
 
+html,
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-inter), var(--font-plus-jakarta), system-ui, sans-serif;
+  font-family: var(--font-outfit), system-ui, sans-serif;
+  /* Desbloqueio iOS Safari & Instagram / Facebook In-App WebView */
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: none;
+  overflow-x: clip;
 }
 
 h1,
 h2,
 h3,
 h4 {
-  font-family: var(--font-space-grotesk), var(--font-plus-jakarta), system-ui, sans-serif;
+  font-family: var(--font-outfit), system-ui, sans-serif;
   letter-spacing: -0.025em;
 }
 
 button,
-a {
+a,
+[role="button"] {
+  font-family: var(--font-outfit), system-ui, sans-serif;
+  touch-action: manipulation;
+}
+
+/* Mantém a tipografia original nos sistemas e painéis internos (/admin, /mestre, /parceiro, /portaria, /promoter, /totem, /kds) */
+html.moova-system-font,
+html.moova-system-font body {
+  --font-sans: var(--font-inter), var(--font-plus-jakarta), system-ui, sans-serif;
+  --font-display: var(--font-space-grotesk), var(--font-plus-jakarta), system-ui, sans-serif;
+  --font-jakarta: var(--font-plus-jakarta), system-ui, sans-serif;
+  font-family: var(--font-inter), var(--font-plus-jakarta), system-ui, sans-serif;
+}
+
+html.moova-system-font h1,
+html.moova-system-font h2,
+html.moova-system-font h3,
+html.moova-system-font h4 {
+  font-family: var(--font-space-grotesk), var(--font-plus-jakarta), system-ui, sans-serif;
+}
+
+html.moova-system-font button,
+html.moova-system-font a,
+html.moova-system-font [role="button"] {
   font-family: var(--font-space-grotesk), var(--font-inter), system-ui, sans-serif;
+}
+
+/* Evita zoom automático e travamento de layout em inputs no iOS Safari e Instagram WebView */
+@media (max-width: 768px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+@keyframes moova-loading-slide {
+  0% {
+    transform: translateX(-100%);
+  }
+  50% {
+    transform: translateX(100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+.moova-loading-bar {
+  animation: moova-loading-slide 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes moova-border-beam {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.moova-border-beam {
+  background-size: 240% 240%;
+  animation: moova-border-beam 3.6s ease infinite;
+}
+
+@keyframes moova-shimmer {
+  0% {
+    transform: translateX(-160%) skewX(-18deg);
+  }
+  55%,
+  100% {
+    transform: translateX(260%) skewX(-18deg);
+  }
+}
+
+/* Mantém o botão/badge 100% imóvel e desliza apenas o brilho interno */
+.moova-shimmer-sweep {
+  position: relative;
+  overflow: hidden;
+}
+
+.moova-shimmer-sweep::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.22),
+    transparent
+  );
+  transform: translateX(-160%) skewX(-18deg);
+  animation: moova-shimmer 3.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes moova-float-slow {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+.moova-float-slow {
+  animation: moova-float-slow 5.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .moova-loading-bar,
+  .moova-border-beam,
+  .moova-shimmer-sweep::after,
+  .moova-float-slow {
+    animation: none !important;
+  }
 }

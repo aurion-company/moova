@@ -4,6 +4,13 @@ import { useRef } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { ChevronLeft, ChevronRight, ArrowUpRight, Sparkles } from "lucide-react";
+import {
+  NumberTicker,
+  RevealSection,
+  StaggerContainer,
+  StaggerItem,
+  Tilt3DCard,
+} from "@/components/MoovaMotionPrimitives";
 
 export interface GenreCategoryItem {
   id: string;
@@ -89,7 +96,7 @@ export function GenreCategoriesGrid({
 }) {
   return (
     <section className="space-y-5">
-      <div className="flex items-end justify-between gap-4">
+      <RevealSection className="flex items-end justify-between gap-4">
         <div>
           <h2 className="text-2xl sm:text-3xl font-black tracking-tight">
             Categorias
@@ -115,52 +122,57 @@ export function GenreCategoriesGrid({
             Limpar filtro: {activeGenre} ×
           </button>
         )}
-      </div>
+      </RevealSection>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5 sm:gap-5">
+      <StaggerContainer className="grid grid-cols-2 sm:grid-cols-3 gap-3.5 sm:gap-5">
         {GENRE_CATEGORIES.map((genre) => {
           const isSelected = activeGenre === genre.id;
           return (
-            <motion.button
-              key={genre.id}
-              type="button"
-              whileHover={{ y: -3 }}
-              whileTap={{ scale: 0.99 }}
-              onClick={() => onSelectCategory(genre.id)}
-              className={`group relative overflow-hidden rounded-2xl sm:rounded-3xl aspect-[16/10] sm:aspect-[16/9] text-left cursor-pointer border transition-all ${
-                isSelected
-                  ? "ring-2 ring-violet-500 border-violet-500 shadow-lg shadow-violet-500/20"
-                  : isEditorial
-                    ? "border-[#E7E5E0] shadow-sm hover:shadow-xl"
-                    : "border-white/10 hover:border-white/25 shadow-lg"
-              }`}
-            >
-              <img
-                src={genre.image}
-                alt={genre.label}
-                loading="lazy"
-                className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/10 group-hover:from-black/80 transition-colors" />
+            <StaggerItem key={genre.id}>
+              <Tilt3DCard
+                maxTilt={4}
+                className="rounded-2xl sm:rounded-3xl"
+              >
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.99 }}
+                  onClick={() => onSelectCategory(genre.id)}
+                  className={`group relative w-full overflow-hidden rounded-2xl sm:rounded-3xl aspect-[16/10] sm:aspect-[16/9] text-left cursor-pointer border transition-all duration-300 ${
+                    isSelected
+                      ? "ring-2 ring-violet-500 border-violet-500 shadow-lg shadow-violet-500/20"
+                      : isEditorial
+                        ? "border-[#E7E5E0] shadow-sm hover:shadow-xl"
+                        : "border-white/10 hover:border-white/25 shadow-lg"
+                  }`}
+                >
+                  <img
+                    src={genre.image}
+                    alt={genre.label}
+                    loading="lazy"
+                    className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-110"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/10 group-hover:from-black/80 transition-colors" />
 
-              {isSelected && (
-                <span className="absolute top-3 right-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-violet-600 text-white shadow-md">
-                  <Sparkles className="w-3 h-3" /> Ativo
-                </span>
-              )}
+                  {isSelected && (
+                    <span className="absolute top-3 right-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-violet-600 text-white shadow-md">
+                      <Sparkles className="w-3 h-3" /> Ativo
+                    </span>
+                  )}
 
-              <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5 flex flex-col justify-end">
-                <span className="text-white font-black text-lg sm:text-2xl tracking-tight leading-none drop-shadow-sm">
-                  {genre.label}
-                </span>
-                <span className="text-[11px] sm:text-xs text-white/75 font-medium mt-1 line-clamp-1">
-                  {genre.subtitle}
-                </span>
-              </div>
-            </motion.button>
+                  <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5 flex flex-col justify-end">
+                    <span className="text-white font-black text-lg sm:text-2xl tracking-tight leading-none drop-shadow-sm">
+                      {genre.label}
+                    </span>
+                    <span className="text-[11px] sm:text-xs text-white/75 font-medium mt-1 line-clamp-1">
+                      {genre.subtitle}
+                    </span>
+                  </div>
+                </motion.button>
+              </Tilt3DCard>
+            </StaggerItem>
           );
         })}
-      </div>
+      </StaggerContainer>
     </section>
   );
 }
@@ -177,17 +189,6 @@ interface SportHighlightItem {
 }
 
 const UPCOMING_SPORTS: SportHighlightItem[] = [
-  {
-    id: "brasileirao-copa",
-    title: "Brasileirão & Copa",
-    emblemTop: "ARENA BRB",
-    emblemMain: "SÉRIE A",
-    venue: "Mané Garrincha • Brasília",
-    href: "/eventos/eclipse-open-air-bsb",
-    image:
-      "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=900&auto=format&fit=crop&q=80",
-    accent: "from-emerald-500/35 via-black/45 to-black/85",
-  },
   {
     id: "tenis-beach",
     title: "Tênis & Beach Tennis (ATP/WTA)",
@@ -248,103 +249,105 @@ export function UpcomingSportsCarousel({
   }
 
   return (
-    <section className="space-y-5">
-      <div className="flex items-end justify-between gap-4">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-widest text-emerald-500">
-            Arenas, Estádios & Torneios
-          </p>
-          <h2 className="text-2xl sm:text-3xl font-black tracking-tight mt-1">
-            Esportes que vêm aí
-          </h2>
+    <RevealSection>
+      <section className="space-y-5">
+        <div className="flex items-end justify-between gap-4">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-widest text-emerald-500">
+              Arenas, Estádios & Torneios
+            </p>
+            <h2 className="text-2xl sm:text-3xl font-black tracking-tight mt-1">
+              Esportes que vêm aí
+            </h2>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => handleScroll(-1)}
+              aria-label="Esportes anteriores"
+              className={`w-10 h-10 rounded-full border flex items-center justify-center transition-colors cursor-pointer ${
+                isEditorial
+                  ? "bg-white border-zinc-200 text-zinc-700 hover:border-zinc-400 shadow-xs"
+                  : "bg-[#141418] border-white/15 text-zinc-200 hover:border-white/35"
+              }`}
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => handleScroll(1)}
+              aria-label="Próximos esportes"
+              className={`w-10 h-10 rounded-full border flex items-center justify-center transition-colors cursor-pointer ${
+                isEditorial
+                  ? "bg-white border-zinc-200 text-zinc-700 hover:border-zinc-400 shadow-xs"
+                  : "bg-[#141418] border-white/15 text-zinc-200 hover:border-white/35"
+              }`}
+            >
+              <ChevronRight className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => handleScroll(-1)}
-            aria-label="Esportes anteriores"
-            className={`w-10 h-10 rounded-full border flex items-center justify-center transition-colors cursor-pointer ${
-              isEditorial
-                ? "bg-white border-zinc-200 text-zinc-700 hover:border-zinc-400 shadow-xs"
-                : "bg-[#141418] border-white/15 text-zinc-200 hover:border-white/35"
-            }`}
-          >
-            <ChevronLeft className="w-5 h-5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => handleScroll(1)}
-            aria-label="Próximos esportes"
-            className={`w-10 h-10 rounded-full border flex items-center justify-center transition-colors cursor-pointer ${
-              isEditorial
-                ? "bg-white border-zinc-200 text-zinc-700 hover:border-zinc-400 shadow-xs"
-                : "bg-[#141418] border-white/15 text-zinc-200 hover:border-white/35"
-            }`}
-          >
-            <ChevronRight className="w-5 h-5" />
-          </button>
+        <div
+          ref={scrollRef}
+          className="flex gap-5 overflow-x-auto scroll-smooth pb-2 pt-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {UPCOMING_SPORTS.map((sport) => (
+            <Link
+              key={sport.id}
+              href={sport.href}
+              onClick={() => onSelectSport?.(sport.title)}
+              className={`group relative shrink-0 w-[285px] sm:w-[335px] lg:w-[360px] h-[230px] sm:h-[250px] rounded-3xl overflow-hidden border hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between p-5 ${
+                isEditorial
+                  ? "border-[#E7E5E0] shadow-md hover:shadow-2xl"
+                  : "border-white/10 hover:border-white/30 shadow-xl"
+              }`}
+            >
+              <img
+                src={sport.image}
+                alt={sport.title}
+                loading="lazy"
+                className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+              />
+              <div
+                className={`absolute inset-0 bg-gradient-to-b ${sport.accent}`}
+              />
+
+              {/* Topo: Badge Eventos */}
+              <div className="relative z-10 flex items-center justify-between">
+                <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold bg-black/55 backdrop-blur-md text-white border border-white/20">
+                  Eventos
+                </span>
+                <span className="w-8 h-8 rounded-full bg-white/15 backdrop-blur-md text-white flex items-center justify-center opacity-80 group-hover:opacity-100 group-hover:bg-white group-hover:text-[#0A0A0C] transition-all">
+                  <ArrowUpRight className="w-4 h-4" />
+                </span>
+              </div>
+
+              {/* Emblema Central Forte */}
+              <div className="relative z-10 text-center select-none my-auto transition-transform duration-500 ease-out group-hover:scale-110">
+                <p className="text-[10px] font-black uppercase tracking-[0.28em] text-white/80">
+                  {sport.emblemTop}
+                </p>
+                <p className="text-3xl sm:text-4xl font-black italic tracking-tighter text-white drop-shadow-md leading-none mt-1">
+                  {sport.emblemMain}
+                </p>
+              </div>
+
+              {/* Rodapé do Card */}
+              <div className="relative z-10 space-y-0.5">
+                <h3 className="text-white font-black text-base sm:text-lg leading-tight truncate">
+                  {sport.title}
+                </h3>
+                <p className="text-[11px] text-white/75 font-medium truncate">
+                  {sport.venue}
+                </p>
+              </div>
+            </Link>
+          ))}
         </div>
-      </div>
-
-      <div
-        ref={scrollRef}
-        className="flex gap-5 overflow-x-auto scroll-smooth pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      >
-        {UPCOMING_SPORTS.map((sport) => (
-          <Link
-            key={sport.id}
-            href={sport.href}
-            onClick={() => onSelectSport?.(sport.title)}
-            className={`group relative shrink-0 w-[285px] sm:w-[335px] lg:w-[360px] h-[230px] sm:h-[250px] rounded-3xl overflow-hidden border transition-all duration-300 flex flex-col justify-between p-5 ${
-              isEditorial
-                ? "border-[#E7E5E0] shadow-md hover:shadow-xl"
-                : "border-white/10 hover:border-white/25 shadow-xl"
-            }`}
-          >
-            <img
-              src={sport.image}
-              alt={sport.title}
-              loading="lazy"
-              className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-            />
-            <div
-              className={`absolute inset-0 bg-gradient-to-b ${sport.accent}`}
-            />
-
-            {/* Topo: Badge Eventos */}
-            <div className="relative z-10 flex items-center justify-between">
-              <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold bg-black/55 backdrop-blur-md text-white border border-white/20">
-                Eventos
-              </span>
-              <span className="w-8 h-8 rounded-full bg-white/15 backdrop-blur-md text-white flex items-center justify-center opacity-80 group-hover:opacity-100 group-hover:bg-white group-hover:text-[#0A0A0C] transition-all">
-                <ArrowUpRight className="w-4 h-4" />
-              </span>
-            </div>
-
-            {/* Emblema Central Forte */}
-            <div className="relative z-10 text-center select-none my-auto">
-              <p className="text-[10px] font-black uppercase tracking-[0.28em] text-white/80">
-                {sport.emblemTop}
-              </p>
-              <p className="text-3xl sm:text-4xl font-black italic tracking-tighter text-white drop-shadow-md leading-none mt-1">
-                {sport.emblemMain}
-              </p>
-            </div>
-
-            {/* Rodapé do Card */}
-            <div className="relative z-10 space-y-0.5">
-              <h3 className="text-white font-black text-base sm:text-lg leading-tight truncate">
-                {sport.title}
-              </h3>
-              <p className="text-[11px] text-white/75 font-medium truncate">
-                {sport.venue}
-              </p>
-            </div>
-          </Link>
-        ))}
-      </div>
-    </section>
+      </section>
+    </RevealSection>
   );
 }
 
@@ -413,7 +416,7 @@ const PARTNERS_ROW_1: PartnerItem[] = [
     city: "Eixo Monumental",
     href: "/p/arena-brb",
     avatar:
-      "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=240&auto=format&fit=crop&q=80",
+      "https://images.unsplash.com/photo-1459749411175-04bf5292ceea?w=240&auto=format&fit=crop&q=80",
     monogram: "AB",
   },
   {
@@ -519,8 +522,8 @@ export function PartnersMarqueeBand({ isEditorial }: { isEditorial: boolean }) {
       <div className="px-6 sm:px-8 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-xl sm:text-2xl font-black tracking-tight">
-              Mais de 6 mil parceiros
+            <h2 className="text-xl sm:text-2xl font-black tracking-tight tabular-nums">
+              <NumberTicker value={6000} prefix="Mais de " suffix=" parceiros" />
             </h2>
             <p
               className={`text-xs sm:text-sm mt-0.5 ${
@@ -579,19 +582,19 @@ export function PartnersMarqueeBand({ isEditorial }: { isEditorial: boolean }) {
         />
 
         {/* Fileira 1 */}
-        <div className="moova-marquee-row overflow-hidden">
+        <div className="moova-marquee-row overflow-hidden py-1">
           <div className="moova-marquee-track-left flex w-max gap-3.5 sm:gap-4 px-2">
             {[...PARTNERS_ROW_1, ...PARTNERS_ROW_1].map((partner, idx) => (
               <Link
                 key={`r1-${partner.name}-${idx}`}
                 href={partner.href}
-                className={`group flex items-center gap-3 pr-4 pl-2 py-2 rounded-full border transition-all shrink-0 ${
+                className={`group flex items-center gap-3 pr-4 pl-2 py-2 rounded-full border transition-all duration-300 hover:scale-[1.03] shrink-0 ${
                   isEditorial
                     ? "bg-[#FAF9F6] border-[#E7E5E0] hover:border-violet-500 hover:bg-white shadow-xs"
                     : "bg-[#18181E] border-white/10 hover:border-violet-400/60 hover:bg-[#1E1E26]"
                 }`}
               >
-                <div className="relative w-11 h-11 rounded-full overflow-hidden shrink-0 ring-2 ring-violet-500/30 group-hover:ring-violet-500 transition-all">
+                <div className="relative w-11 h-11 rounded-full overflow-hidden shrink-0 ring-2 ring-violet-500/35 group-hover:ring-violet-400 group-hover:scale-110 group-hover:shadow-[0_0_20px_rgba(139,92,246,0.65)] transition-all duration-300">
                   <img
                     src={partner.avatar}
                     alt={partner.name}
@@ -617,19 +620,19 @@ export function PartnersMarqueeBand({ isEditorial }: { isEditorial: boolean }) {
         </div>
 
         {/* Fileira 2 */}
-        <div className="moova-marquee-row overflow-hidden">
+        <div className="moova-marquee-row overflow-hidden py-1">
           <div className="moova-marquee-track-right flex w-max gap-3.5 sm:gap-4 px-2">
             {[...PARTNERS_ROW_2, ...PARTNERS_ROW_2].map((partner, idx) => (
               <Link
                 key={`r2-${partner.name}-${idx}`}
                 href={partner.href}
-                className={`group flex items-center gap-3 pr-4 pl-2 py-2 rounded-full border transition-all shrink-0 ${
+                className={`group flex items-center gap-3 pr-4 pl-2 py-2 rounded-full border transition-all duration-300 hover:scale-[1.03] shrink-0 ${
                   isEditorial
-                    ? "bg-[#FAF9F6] border-[#E7E5E0] hover:border-violet-500 hover:bg-white shadow-xs"
-                    : "bg-[#18181E] border-white/10 hover:border-lime-400/50 hover:bg-[#1E1E26]"
+                    ? "bg-[#FAF9F6] border-[#E7E5E0] hover:border-amber-500 hover:bg-white shadow-xs"
+                    : "bg-[#18181E] border-white/10 hover:border-amber-400/60 hover:bg-[#1E1E26]"
                 }`}
               >
-                <div className="relative w-11 h-11 rounded-full overflow-hidden shrink-0 ring-2 ring-fuchsia-500/30 group-hover:ring-fuchsia-500 transition-all">
+                <div className="relative w-11 h-11 rounded-full overflow-hidden shrink-0 ring-2 ring-amber-500/35 group-hover:ring-amber-400 group-hover:scale-110 group-hover:shadow-[0_0_20px_rgba(245,158,11,0.65)] transition-all duration-300">
                   <img
                     src={partner.avatar}
                     alt={partner.name}
@@ -638,7 +641,7 @@ export function PartnersMarqueeBand({ isEditorial }: { isEditorial: boolean }) {
                   />
                 </div>
                 <div className="leading-tight">
-                  <p className="text-xs sm:text-sm font-bold whitespace-nowrap group-hover:text-violet-500 transition-colors">
+                  <p className="text-xs sm:text-sm font-bold whitespace-nowrap group-hover:text-amber-500 transition-colors">
                     {partner.name}
                   </p>
                   <p

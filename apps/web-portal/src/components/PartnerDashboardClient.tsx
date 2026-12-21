@@ -38,11 +38,29 @@ import {
   Images,
   Link2,
   Trash2,
+  Camera,
+  Upload,
+  Cloud,
+  Mail,
+  ShieldCheck,
+  ScanFace,
+  Send,
+  Gift,
+  FileText,
+  Ban,
+  Monitor,
+  ChefHat,
+  Smartphone,
+  UserCheck,
+  Clock,
 } from "lucide-react";
 import {
   calculateOrderSplit,
   simulateAnticipation,
+  emitFiscalNfcePreview,
   type FeeAbsorptionMode,
+  type FiscalNfceProvider,
+  type FiscalNfceResponse,
 } from "@moova/shared-types";
 import type { HomeDataPayload } from "@/lib/home-data";
 import {
@@ -56,7 +74,9 @@ type TopTab =
   | "EVENTS"
   | "BAR_PDV"
   | "MERCH_STORE"
+  | "MOOVA_FOTOS"
   | "COUPONS"
+  | "COURTESY_FISCAL"
   | "WHITE_LABEL"
   | "MY_PAGE"
   | "MARKETING"
@@ -80,6 +100,101 @@ interface PartnerCoupon {
   batchTarget: string;
   active: boolean;
 }
+
+interface EventBatchConfig {
+  id: string;
+  eventTitle: string;
+  batchName: string;
+  priceCents: number;
+  turnRule: "STOCK" | "DATE";
+  maxPerCpf: number;
+  soldCount: number;
+  capacity: number;
+}
+
+type CourtesyStatus = "Emitida" | "Utilizada" | "Expirada" | "Revogada";
+type CourtesySector =
+  | "Cortesia VIP"
+  | "Imprensa"
+  | "Passaporte"
+  | "Backstage / Artista";
+
+interface PartnerCourtesy {
+  id: string;
+  code: string;
+  guestName: string;
+  guestCpf: string;
+  guestEmail: string;
+  sector: CourtesySector;
+  validUntil: string;
+  status: CourtesyStatus;
+}
+
+const INITIAL_EVENT_BATCHES: EventBatchConfig[] = [
+  {
+    id: "batch-1",
+    eventTitle: "Eclipse Open Air — BSB",
+    batchName: "1º Lote Pista",
+    priceCents: 11000,
+    turnRule: "STOCK",
+    maxPerCpf: 4,
+    soldCount: 480,
+    capacity: 500,
+  },
+  {
+    id: "batch-2",
+    eventTitle: "Eclipse Open Air — BSB",
+    batchName: "Área VIP / Backstage",
+    priceCents: 24000,
+    turnRule: "STOCK",
+    maxPerCpf: 2,
+    soldCount: 162,
+    capacity: 200,
+  },
+  {
+    id: "batch-3",
+    eventTitle: "Eclipse Open Air — BSB",
+    batchName: "2º Lote Pista (Virada Programada)",
+    priceCents: 14000,
+    turnRule: "DATE",
+    maxPerCpf: 6,
+    soldCount: 95,
+    capacity: 600,
+  },
+];
+
+const INITIAL_COURTESIES: PartnerCourtesy[] = [
+  {
+    id: "cort-1",
+    code: "CORT-4829",
+    guestName: "Mariana Vasconcelos",
+    guestCpf: "041.829.310-12",
+    guestEmail: "mariana@correiodf.com.br",
+    sector: "Imprensa",
+    validUntil: "2026-08-22T23:59",
+    status: "Emitida",
+  },
+  {
+    id: "cort-2",
+    code: "CORT-7315",
+    guestName: "Thiago Albuquerque",
+    guestCpf: "098.412.771-45",
+    guestEmail: "thiago.albuquerque@gmail.com",
+    sector: "Cortesia VIP",
+    validUntil: "2026-08-22T22:00",
+    status: "Utilizada",
+  },
+  {
+    id: "cort-3",
+    code: "CORT-1904",
+    guestName: "Fernanda Rezende",
+    guestCpf: "023.510.884-09",
+    guestEmail: "fe.rezende@estudio.co",
+    sector: "Passaporte",
+    validUntil: "2026-08-10T20:00",
+    status: "Expirada",
+  },
+];
 
 interface PosSaleRecord {
   id: string;
@@ -271,7 +386,45 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
   const [newEventBatchRule, setNewEventBatchRule] = useState<"STOCK" | "DATE">(
     "STOCK"
   );
+  const [newEventCpfLimit, setNewEventCpfLimit] = useState<number>(4);
+  const [eventBatches, setEventBatches] = useState<EventBatchConfig[]>(
+    INITIAL_EVENT_BATCHES
+  );
   const [feeMode, setFeeMode] = useState<FeeAbsorptionMode>("CLIENT_PAYS");
+
+  // Estado Cortesias Nominais (Validade & Rastreamento)
+  const [courtesies, setCourtesies] =
+    useState<PartnerCourtesy[]>(INITIAL_COURTESIES);
+  const [courtesyGuestName, setCourtesyGuestName] = useState("");
+  const [courtesyGuestCpf, setCourtesyGuestCpf] = useState("");
+  const [courtesyGuestEmail, setCourtesyGuestEmail] = useState("");
+  const [courtesySector, setCourtesySector] =
+    useState<CourtesySector>("Cortesia VIP");
+  const [courtesyValidUntil, setCourtesyValidUntil] =
+    useState("2026-08-25T23:59");
+  const [copiedCourtesyCode, setCopiedCourtesyCode] = useState<string | null>(
+    null
+  );
+
+  // Estado Emissão Fiscal NFC-e (Focus NFe / eNotas / PlugNotas)
+  const [fiscalProvider, setFiscalProvider] =
+    useState<FiscalNfceProvider>("FOCUS_NFE");
+  const [fiscalCnpj, setFiscalCnpj] = useState("38.492.105/0001-84");
+  const [fiscalIe, setFiscalIe] = useState("07.842.190/001-22");
+  const [fiscalCscId, setFiscalCscId] = useState("000001");
+  const [fiscalCscToken, setFiscalCscToken] = useState(
+    "A9F4C2E1-8B7D-41E9-9C3A-MOOVA7721BSB"
+  );
+  const [fiscalEnvironment, setFiscalEnvironment] = useState<
+    "HOMOLOGACAO" | "PRODUCAO"
+  >("HOMOLOGACAO");
+  const [fiscalApiKey, setFiscalApiKey] = useState(
+    "fnfe_live_moova_bsb_9283746501"
+  );
+  const [fiscalAutoEmit, setFiscalAutoEmit] = useState(true);
+  const [fiscalSavedAt, setFiscalSavedAt] = useState<string | null>(null);
+  const [lastNfcePreview, setLastNfcePreview] =
+    useState<FiscalNfceResponse | null>(null);
   const [anticipationDays, setAnticipationDays] = useState(15);
   const [createdBanner, setCreatedBanner] = useState<string | null>(null);
 
@@ -353,6 +506,40 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
   const [newGalleryUrl, setNewGalleryUrl] = useState("");
   const [gallerySavedAt, setGallerySavedAt] = useState<string | null>(null);
 
+  // Estado MOOVA Fotos (IA Facial 128d + Cloudflare R2)
+  const [photoModel, setPhotoModel] = useState<"SPLIT_PUBLIC" | "SPONSORED_FREE">(
+    "SPLIT_PUBLIC"
+  );
+  const [photoSinglePrice, setPhotoSinglePrice] = useState("12.00");
+  const [photoCombo3Price, setPhotoCombo3Price] = useState("24.90");
+  const [photoAllPackPrice, setPhotoAllPackPrice] = useState("39.90");
+  const [photoPartnerSplitPct, setPhotoPartnerSplitPct] = useState(65);
+  const [sponsoredBrandLabel, setSponsoredBrandLabel] = useState(
+    "Eclipse Produções + Heineken"
+  );
+  const [r2IndexedPhotos, setR2IndexedPhotos] = useState(1840);
+  const [r2BatchesCount, setR2BatchesCount] = useState(4);
+  const [r2LastUploadAt, setR2LastUploadAt] = useState<string | null>("22:18");
+  const [lgpdNotifiedCount, setLgpdNotifiedCount] = useState(412);
+  const [lgpdLastDispatchAt, setLgpdLastDispatchAt] = useState<string | null>(
+    null
+  );
+
+  const singlePhotoValueCents = Math.max(
+    100,
+    Math.round((Number(photoSinglePrice.replace(",", ".")) || 12) * 100)
+  );
+  const pixFeeCents = Math.round(singlePhotoValueCents * 0.01);
+  const photoNetAfterPixCents = Math.max(0, singlePhotoValueCents - pixFeeCents);
+  const photoPartnerShareCents = Math.round(
+    (photoNetAfterPixCents * photoPartnerSplitPct) / 100
+  );
+  const photoMoovaShareCents = Math.max(
+    0,
+    photoNetAfterPixCents - photoPartnerShareCents
+  );
+  const photoMoovaSplitPct = 100 - photoPartnerSplitPct;
+
   const previewSplit = calculateOrderSplit({
     ticketNetAmountCents: Math.max(
       0,
@@ -394,12 +581,100 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
   function handleQuickCreateEvent(e: React.FormEvent) {
     e.preventDefault();
     if (!newEventTitle.trim()) return;
+    const priceCents = Math.max(
+      100,
+      Math.round(Number(newEventTierPrice || 0) * 100)
+    );
+    const createdBatch: EventBatchConfig = {
+      id: `batch-${Date.now()}`,
+      eventTitle: newEventTitle.trim(),
+      batchName: "1º Lote",
+      priceCents,
+      turnRule: newEventBatchRule,
+      maxPerCpf: newEventCpfLimit,
+      soldCount: 0,
+      capacity: 300,
+    };
+    setEventBatches((prev) => [createdBatch, ...prev]);
     setCreatedBanner(
-      `Evento "${newEventTitle}" criado com 1º Lote (R$ ${newEventTierPrice},00) e virada automática por ${
+      `Evento "${newEventTitle}" criado com 1º Lote (${formatBRL(priceCents)}), limite de ${newEventCpfLimit} ingressos por CPF e virada automática por ${
         newEventBatchRule === "STOCK" ? "Estoque" : "Data"
       }!`
     );
     setNewEventTitle("");
+  }
+
+  function handleIssueCourtesy(e: React.FormEvent) {
+    e.preventDefault();
+    if (!courtesyGuestName.trim() || !courtesyGuestCpf.trim()) return;
+    const code = `CORT-${Math.floor(1000 + Math.random() * 9000)}`;
+    const issued: PartnerCourtesy = {
+      id: `cort-${Date.now()}`,
+      code,
+      guestName: courtesyGuestName.trim(),
+      guestCpf: courtesyGuestCpf.trim(),
+      guestEmail: courtesyGuestEmail.trim() || "convidado@moovatickets.com.br",
+      sector: courtesySector,
+      validUntil: courtesyValidUntil,
+      status: "Emitida",
+    };
+    setCourtesies((prev) => [issued, ...prev]);
+    setCreatedBanner(
+      `Cortesia nominal ${issued.code} (${issued.sector}) emitida para ${issued.guestName} (CPF ${issued.guestCpf})!`
+    );
+    setCourtesyGuestName("");
+    setCourtesyGuestCpf("");
+    setCourtesyGuestEmail("");
+  }
+
+  function handleCopyCourtesyLink(code: string) {
+    const url = `https://moovatickets.com.br/cortesia/${code}`;
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      navigator.clipboard.writeText(url).catch(() => {});
+    }
+    setCopiedCourtesyCode(code);
+    setTimeout(() => setCopiedCourtesyCode(null), 1800);
+  }
+
+  function handleRevokeCourtesy(id: string) {
+    setCourtesies((prev) =>
+      prev.map((c) => (c.id === id ? { ...c, status: "Revogada" } : c))
+    );
+  }
+
+  function handleSaveFiscalConfig(e: React.FormEvent) {
+    e.preventDefault();
+    const now = new Date().toLocaleTimeString("pt-BR", {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+    setFiscalSavedAt(now);
+    const providerLabel =
+      fiscalProvider === "FOCUS_NFE"
+        ? "Focus NFe"
+        : fiscalProvider === "ENOTAS"
+          ? "eNotas"
+          : "PlugNotas";
+    setCreatedBanner(
+      `Configuração Fiscal NFC-e (${providerLabel} • ${
+        fiscalEnvironment === "HOMOLOGACAO" ? "Homologação" : "Produção"
+      }) salva com sucesso às ${now}!`
+    );
+  }
+
+  function handleEmitTestNfce() {
+    const preview = emitFiscalNfcePreview({
+      provider: fiscalProvider,
+      cnpj: fiscalCnpj,
+      orderRef: `PDV-TESTE-${Date.now().toString().slice(-4)}`,
+      totalCents: 7490,
+      environment: fiscalEnvironment,
+      itemsCount: 3,
+    });
+    setLastNfcePreview(preview);
+    setCreatedBanner(
+      `NFC-e de Teste autorizada na SEFAZ (${preview.environment})! Protocolo ${preview.protocol}.`
+    );
   }
 
   function handleAddBarItem(e: React.FormEvent) {
@@ -648,6 +923,33 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
     );
   }
 
+  function handleUploadR2Batch() {
+    const addedPhotos = 120;
+    const now = new Date().toLocaleTimeString("pt-BR", {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+    setR2IndexedPhotos((prev) => prev + addedPhotos);
+    setR2BatchesCount((prev) => prev + 1);
+    setR2LastUploadAt(now);
+    setCreatedBanner(
+      `Lote +${addedPhotos} fotos enviado para Cloudflare R2 (Egress R$ 0) às ${now}! Marca d'água Anti-IA gerada (960px WebP) + Originais 4K no R2 privado.`
+    );
+  }
+
+  function handleDispatchLgpdEmails() {
+    const dispatched = 186;
+    const now = new Date().toLocaleTimeString("pt-BR", {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+    setLgpdNotifiedCount((prev) => prev + dispatched);
+    setLgpdLastDispatchAt(now);
+    setCreatedBanner(
+      `Aurion Co. Mail disparou ${dispatched} notificações LGPD com link autenticado por token às ${now}!`
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#0A0A0C] text-[#FAFAFC] flex flex-col">
       {/* TOP NAVIGATION BAR (ESTILO SMARTBOARD) */}
@@ -674,9 +976,19 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
                 { id: "BAR_PDV", label: "Bar Digital & PDV", icon: Beer },
                 { id: "MERCH_STORE", label: "Loja & Merch", icon: ShoppingBag },
                 {
+                  id: "MOOVA_FOTOS",
+                  label: "MOOVA Fotos (IA + R2)",
+                  icon: Camera,
+                },
+                {
                   id: "COUPONS",
                   label: "Cupons & Promoters",
                   icon: TicketPercent,
+                },
+                {
+                  id: "COURTESY_FISCAL",
+                  label: "Cortesias & Fiscal (NFC-e)",
+                  icon: FileText,
                 },
                 {
                   id: "WHITE_LABEL",
@@ -745,8 +1057,12 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
                   ? "Bar Digital & PDV"
                   : topTab === "MERCH_STORE"
                     ? "Loja & Merch"
-                    : topTab === "COUPONS"
-                    ? "Cupons & Promoters"
+                    : topTab === "MOOVA_FOTOS"
+                      ? "MOOVA Fotos (IA + R2)"
+                      : topTab === "COUPONS"
+                        ? "Cupons & Promoters"
+                        : topTab === "COURTESY_FISCAL"
+                          ? "Cortesias & Fiscal (NFC-e)"
                     : topTab === "WHITE_LABEL" || topTab === "MY_PAGE"
                       ? "White Label & Pixels"
                       : topTab === "FINANCE"
@@ -834,6 +1150,17 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
               </button>
               <button
                 type="button"
+                onClick={() => setTopTab("MOOVA_FOTOS")}
+                className={`w-full text-left pl-9 pr-6 py-2.5 cursor-pointer transition-colors ${
+                  topTab === "MOOVA_FOTOS"
+                    ? "bg-violet-500/10 text-violet-300 border-r-2 border-violet-500 font-semibold"
+                    : "text-zinc-400 hover:text-zinc-200"
+                }`}
+              >
+                MOOVA Fotos (IA + R2)
+              </button>
+              <button
+                type="button"
                 onClick={() => setTopTab("COUPONS")}
                 className={`w-full text-left pl-9 pr-6 py-2.5 cursor-pointer transition-colors ${
                   topTab === "COUPONS"
@@ -842,6 +1169,17 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
                 }`}
               >
                 Cupons & Ranking Promoters
+              </button>
+              <button
+                type="button"
+                onClick={() => setTopTab("COURTESY_FISCAL")}
+                className={`w-full text-left pl-9 pr-6 py-2.5 cursor-pointer transition-colors ${
+                  topTab === "COURTESY_FISCAL"
+                    ? "bg-lime-400/10 text-lime-300 border-r-2 border-lime-400 font-semibold"
+                    : "text-zinc-400 hover:text-zinc-200"
+                }`}
+              >
+                Cortesias & Fiscal (NFC-e)
               </button>
               <button
                 type="button"
@@ -941,7 +1279,387 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
             </div>
           )}
 
-          {topTab === "BAR_PDV" ? (
+          {topTab === "MOOVA_FOTOS" ? (
+            /* ABA MOOVA FOTOS (IA FACIAL 128D + CLOUDFLARE R2 + AURION CO. MAIL) */
+            <div className="space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-violet-300 uppercase tracking-wider">
+                    <Camera className="w-3.5 h-3.5" /> Reconhecimento Facial 128d · Cloudflare R2
+                  </span>
+                  <h1 className="text-2xl font-bold tracking-tight mt-1">
+                    MOOVA Fotos (IA + R2)
+                  </h1>
+                  <p className="text-xs text-zinc-400 mt-1">
+                    Configure o modelo comercial, suba lotes em 4K com egress zero e notifique os presentes automaticamente via Aurion Co. Mail.
+                  </p>
+                </div>
+
+                <Link
+                  href="/fotos"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold transition-colors shrink-0"
+                >
+                  <span>Abrir Galeria Pública /fotos ↗</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+
+              {/* 1. SELETOR DE MODELO COMERCIAL */}
+              <div className="rounded-xl bg-[#141418] border border-white/10 p-5 sm:p-6 space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-sm font-bold text-white flex items-center gap-2">
+                      <Sparkles className="w-4 h-4 text-violet-400" />
+                      Modelo Comercial da Galeria
+                    </h2>
+                    <p className="text-xs text-zinc-400 mt-0.5">
+                      Escolha entre monetizar foto a foto com split automático ou oferecer galeria gratuita patrocinada.
+                    </p>
+                  </div>
+                  <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-violet-500/15 text-violet-300 border border-violet-500/30 w-fit">
+                    {photoModel === "SPLIT_PUBLIC"
+                      ? `Modo A ativo · Split ${photoPartnerSplitPct}/${photoMoovaSplitPct}`
+                      : "Modo B ativo · Taxa fixa R$ 199,00"}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                  <button
+                    type="button"
+                    onClick={() => setPhotoModel("SPLIT_PUBLIC")}
+                    className={`text-left rounded-xl p-4 border transition-all cursor-pointer space-y-1.5 ${
+                      photoModel === "SPLIT_PUBLIC"
+                        ? "bg-violet-600/15 border-violet-500/50 ring-1 ring-violet-500/30"
+                        : "bg-[#0E0E11] border-white/10 hover:border-white/20"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-white">
+                        Modo A — Venda ao Público (Split Fotógrafo/Produtora × MOOVA)
+                      </span>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-lime-400/15 text-lime-300 shrink-0">
+                        Receita Extra
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-zinc-400 leading-relaxed">
+                      Custo zero para a produtora. O público compra fotos avulsas ou pacotes via Pix e o repasse é dividido automaticamente.
+                    </p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setPhotoModel("SPONSORED_FREE")}
+                    className={`text-left rounded-xl p-4 border transition-all cursor-pointer space-y-1.5 ${
+                      photoModel === "SPONSORED_FREE"
+                        ? "bg-violet-600/15 border-violet-500/50 ring-1 ring-violet-500/30"
+                        : "bg-[#0E0E11] border-white/10 hover:border-white/20"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-white">
+                        Modo B — Galeria Gratuita Patrocinada (B2B Fixo)
+                      </span>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-300 shrink-0">
+                        R$ 199,00 / evento
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-zinc-400 leading-relaxed">
+                      Download gratuito em 4K para o público com branding da produtora ou patrocinador, IA facial e disparos de e-mail inclusos.
+                    </p>
+                  </button>
+                </div>
+
+                {photoModel === "SPLIT_PUBLIC" ? (
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 pt-2">
+                    {/* Preços e Slider de Split */}
+                    <div className="lg:col-span-7 space-y-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <label className="block space-y-1.5">
+                          <span className="text-[11px] font-semibold text-zinc-400">
+                            Foto Avulsa (R$)
+                          </span>
+                          <input
+                            type="text"
+                            value={photoSinglePrice}
+                            onChange={(e) => setPhotoSinglePrice(e.target.value)}
+                            className="w-full rounded-lg bg-[#0E0E11] border border-white/10 px-3 py-2 text-sm font-bold text-white outline-none focus:border-violet-500"
+                          />
+                        </label>
+                        <label className="block space-y-1.5">
+                          <span className="text-[11px] font-semibold text-zinc-400">
+                            Combo 3 Fotos (R$)
+                          </span>
+                          <input
+                            type="text"
+                            value={photoCombo3Price}
+                            onChange={(e) => setPhotoCombo3Price(e.target.value)}
+                            className="w-full rounded-lg bg-[#0E0E11] border border-white/10 px-3 py-2 text-sm font-bold text-white outline-none focus:border-violet-500"
+                          />
+                        </label>
+                        <label className="block space-y-1.5">
+                          <span className="text-[11px] font-semibold text-zinc-400">
+                            Pacote Todas (R$)
+                          </span>
+                          <input
+                            type="text"
+                            value={photoAllPackPrice}
+                            onChange={(e) => setPhotoAllPackPrice(e.target.value)}
+                            className="w-full rounded-lg bg-[#0E0E11] border border-white/10 px-3 py-2 text-sm font-bold text-white outline-none focus:border-violet-500"
+                          />
+                        </label>
+                      </div>
+
+                      <div className="rounded-xl bg-[#0E0E11] border border-white/10 p-4 space-y-3">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-semibold text-zinc-300">
+                            Split Automático (Fotógrafo/Produtora × MOOVA)
+                          </span>
+                          <span className="font-mono font-bold text-violet-300">
+                            Fotógrafo/Produtora {photoPartnerSplitPct}% / MOOVA{" "}
+                            {photoMoovaSplitPct}%
+                          </span>
+                        </div>
+                        <input
+                          type="range"
+                          min={40}
+                          max={85}
+                          step={1}
+                          value={photoPartnerSplitPct}
+                          onChange={(e) =>
+                            setPhotoPartnerSplitPct(Number(e.target.value))
+                          }
+                          className="w-full accent-violet-500 cursor-pointer"
+                        />
+                        <div className="flex items-center justify-between text-[11px] text-zinc-500">
+                          <span>40% Parceiro</span>
+                          <span>Padrão recomendado: 65% / 35%</span>
+                          <span>85% Parceiro</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Simulação em Tempo Real via Pix */}
+                    <div className="lg:col-span-5 rounded-xl bg-gradient-to-br from-violet-600/15 via-[#0E0E11] to-[#0E0E11] border border-violet-500/30 p-4 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-white">
+                          Simulação em Tempo Real (Pix)
+                        </span>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300">
+                          Split Instantâneo
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-zinc-400">
+                        Cálculo transparente para 1 foto avulsa paga via Pix:
+                      </p>
+                      <div className="space-y-2 text-xs pt-1">
+                        <div className="flex items-center justify-between py-1.5 border-b border-white/5">
+                          <span className="text-zinc-400">Valor da foto avulsa</span>
+                          <span className="font-mono font-bold text-white">
+                            {formatBRL(singlePhotoValueCents)}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between py-1.5 border-b border-white/5">
+                          <span className="text-zinc-400">Taxa Pix (~1%)</span>
+                          <span className="font-mono text-amber-300">
+                            - {formatBRL(pixFeeCents)}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between py-1.5 border-b border-white/5">
+                          <span className="text-zinc-200 font-semibold">
+                            Repasse Fotógrafo/Produtora ({photoPartnerSplitPct}%)
+                          </span>
+                          <span className="font-mono font-black text-lime-300">
+                            {formatBRL(photoPartnerShareCents)}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between py-1.5">
+                          <span className="text-zinc-300">
+                            Receita Bruta MOOVA ({photoMoovaSplitPct}%)
+                          </span>
+                          <span className="font-mono font-bold text-violet-300">
+                            {formatBRL(photoMoovaShareCents)}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="rounded-xl bg-[#0E0E11] border border-violet-500/30 p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+                    <div className="lg:col-span-7 space-y-2.5">
+                      <div className="inline-flex items-center gap-2 text-xs font-bold text-lime-300">
+                        <CheckCircle2 className="w-4 h-4" />
+                        <span>Taxa Fixa Única: R$ 199,00 por evento</span>
+                      </div>
+                      <p className="text-xs text-zinc-300 leading-relaxed">
+                        Ideal para festivais patrocinados e ativações de marca. Inclui{" "}
+                        <strong className="text-white">
+                          hospedagem Cloudflare R2 com egress zero
+                        </strong>
+                        , indexação por{" "}
+                        <strong className="text-white">IA facial (128d)</strong>,
+                        disparos de e-mail via Aurion Co. Mail e{" "}
+                        <strong className="text-white">
+                          branding completo da produtora/patrocinador
+                        </strong>{" "}
+                        em cada página e download.
+                      </p>
+                      <label className="block pt-1 space-y-1.5 max-w-md">
+                        <span className="text-[11px] font-semibold text-zinc-400">
+                          Assinatura / Patrocinador exibido na galeria gratuita
+                        </span>
+                        <input
+                          type="text"
+                          value={sponsoredBrandLabel}
+                          onChange={(e) => setSponsoredBrandLabel(e.target.value)}
+                          className="w-full rounded-lg bg-[#141418] border border-white/10 px-3 py-2 text-xs font-semibold text-white outline-none focus:border-violet-500"
+                        />
+                      </label>
+                    </div>
+                    <div className="lg:col-span-5 rounded-xl bg-[#141418] border border-white/10 p-4 space-y-2 text-xs">
+                      <p className="text-zinc-400">Resumo B2B Fixo</p>
+                      <p className="text-2xl font-black text-white">R$ 199,00</p>
+                      <p className="text-[11px] text-emerald-400 font-semibold">
+                        Download 4K liberado grátis para 100% do público
+                      </p>
+                      <p className="text-[11px] text-zinc-400">
+                        Marca exibida: <span className="text-zinc-200 font-semibold">{sponsoredBrandLabel}</span>
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* 2. UPLOAD CLOUDFLARE R2 & IA FACIAL 128D + 3. DISPARO AURION CO. MAIL LGPD */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                {/* Card Cloudflare R2 + IA Facial */}
+                <div className="rounded-xl bg-[#141418] border border-white/10 p-5 sm:p-6 space-y-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h2 className="text-sm font-bold text-white flex items-center gap-2">
+                        <Cloud className="w-4 h-4 text-cyan-400" />
+                        Upload Cloudflare R2 &amp; IA Facial (128d)
+                      </h2>
+                      <p className="text-xs text-zinc-400 mt-1">
+                        Indexação vetorial 128d automática com proteção anti-print e armazenamento de originais em bucket privado.
+                      </p>
+                    </div>
+                    <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 shrink-0">
+                      Egress R$ 0
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2.5">
+                    <div className="rounded-lg bg-[#0E0E11] border border-white/5 p-3">
+                      <p className="text-[10px] text-zinc-400">Fotos Indexadas</p>
+                      <p className="text-lg font-black text-white mt-0.5">
+                        {r2IndexedPhotos.toLocaleString("pt-BR")}
+                      </p>
+                    </div>
+                    <div className="rounded-lg bg-[#0E0E11] border border-white/5 p-3">
+                      <p className="text-[10px] text-zinc-400">Lotes no R2</p>
+                      <p className="text-lg font-black text-violet-300 mt-0.5">
+                        {r2BatchesCount}
+                      </p>
+                    </div>
+                    <div className="rounded-lg bg-[#0E0E11] border border-white/5 p-3">
+                      <p className="text-[10px] text-zinc-400">Vetores IA</p>
+                      <p className="text-lg font-black text-lime-300 mt-0.5">
+                        128d
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/25 p-3.5 flex items-start gap-2.5">
+                    <ScanFace className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                    <div className="space-y-0.5">
+                      <p className="text-xs font-bold text-emerald-300">
+                        Marca d&apos;água Anti-IA gerada (960px WebP) + Originais 4K no R2 privado
+                      </p>
+                      <p className="text-[11px] text-zinc-400">
+                        Última sincronização com bucket R2:{" "}
+                        <span className="text-zinc-200 font-semibold">
+                          {r2LastUploadAt ?? "Aguardando"}
+                        </span>{" "}
+                        · Originais liberados via Signed URL temporária após Pix.
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleUploadR2Batch}
+                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-lime-400 hover:bg-lime-300 text-zinc-950 text-xs font-black transition-colors cursor-pointer"
+                  >
+                    <Upload className="w-4 h-4" />
+                    <span>Subir Lote de Fotos para Cloudflare R2 (Egress R$ 0)</span>
+                  </button>
+                </div>
+
+                {/* Card Disparo Automático via Aurion Co. Mail (LGPD) */}
+                <div className="rounded-xl bg-[#141418] border border-white/10 p-5 sm:p-6 space-y-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h2 className="text-sm font-bold text-white flex items-center gap-2">
+                        <Mail className="w-4 h-4 text-violet-400" />
+                        Disparo Automático via Aurion Co. Mail (LGPD)
+                      </h2>
+                      <p className="text-xs text-zinc-400 mt-1">
+                        Envie avisos segmentados apenas para compradores com check-in confirmado e match facial.
+                      </p>
+                    </div>
+                    <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0">
+                      <ShieldCheck className="w-3 h-3" />
+                      LGPD Ready
+                    </span>
+                  </div>
+
+                  {/* Preview do E-mail LGPD */}
+                  <div className="rounded-xl bg-[#0E0E11] border border-white/10 p-4 space-y-3">
+                    <div className="flex items-center justify-between text-[10px] text-zinc-500 border-b border-white/5 pb-2">
+                      <span>Preview do E-mail LGPD · Aurion Co. Mail</span>
+                      <span>
+                        {lgpdNotifiedCount.toLocaleString("pt-BR")} notificados
+                        {lgpdLastDispatchAt ? ` · último às ${lgpdLastDispatchAt}` : ""}
+                      </span>
+                    </div>
+
+                    <div className="space-y-2">
+                      <p className="text-xs font-bold text-white leading-snug">
+                        &ldquo;Encontramos 6 fotos suas no Eclipse Open Air — toque aqui para ver&rdquo;
+                      </p>
+                      <p className="text-[11px] text-zinc-400 leading-relaxed">
+                        Olá! Nosso sistema de reconhecimento facial 128d encontrou 6 registros oficiais da sua noite. Acesse sua galeria privada com link autenticado por token:
+                      </p>
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <Link
+                          href="/fotos"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-[11px] font-bold transition-colors"
+                        >
+                          <span>Ver minhas 6 fotos (Link com Token)</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </Link>
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 text-[11px] text-zinc-300">
+                          Não sou eu / Remover esta foto
+                        </span>
+                      </div>
+                      <p className="text-[10px] text-zinc-500 pt-1">
+                        Token expira em 7 dias · Remoção biométrica imediata conforme LGPD (Art. 18).
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleDispatchLgpdEmails}
+                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold transition-colors cursor-pointer"
+                  >
+                    <Send className="w-4 h-4" />
+                    <span>Notificar Presentes com Fotos Encontradas</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : topTab === "BAR_PDV" ? (
             /* ABA 1: BAR DIGITAL & PDV (CARDÁPIO, ESTOQUE E SMART POS) */
             <div className="space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -2432,7 +3150,7 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
                   />
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div className="space-y-1.5">
                     <label className="text-xs font-semibold text-zinc-400">
                       Preço 1º Lote (R$)
@@ -2457,6 +3175,25 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
                     >
                       <option value="STOCK">Automática por Estoque</option>
                       <option value="DATE">Automática por Data</option>
+                    </select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-zinc-400">
+                      Limite por CPF
+                    </label>
+                    <select
+                      value={newEventCpfLimit}
+                      onChange={(e) =>
+                        setNewEventCpfLimit(Number(e.target.value))
+                      }
+                      className="w-full px-3.5 py-2.5 rounded-lg bg-[#0A0A0C] border border-white/10 text-sm outline-none focus:border-violet-500"
+                    >
+                      {[1, 2, 4, 6, 8].map((qty) => (
+                        <option key={qty} value={qty}>
+                          Máx. {qty} {qty === 1 ? "ingresso" : "ingressos"} por
+                          CPF
+                        </option>
+                      ))}
                     </select>
                   </div>
                 </div>
@@ -2537,6 +3274,627 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
                   </Link>
                 </div>
               </form>
+
+              {/* Lista de Lotes Ativos com Badges de Limite por CPF */}
+              <div className="rounded-xl bg-[#141418] border border-white/5 p-6 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-sm font-bold text-white flex items-center gap-2">
+                      <Ticket className="w-4 h-4 text-violet-400" />
+                      Lotes Configurados &amp; Travas Anti-Cambista
+                    </h2>
+                    <p className="text-xs text-zinc-400 mt-0.5">
+                      Cada lote aplica limite rígido por CPF no checkout e
+                      virada automática.
+                    </p>
+                  </div>
+                  <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-violet-500/15 text-violet-300 border border-violet-500/30 w-fit">
+                    {eventBatches.length} lotes ativos
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  {eventBatches.map((batch) => (
+                    <div
+                      key={batch.id}
+                      className="rounded-xl bg-[#0A0A0C] border border-white/10 p-4 space-y-2.5"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-[11px] text-zinc-500 truncate">
+                            {batch.eventTitle}
+                          </p>
+                          <p className="text-sm font-bold text-white truncate">
+                            {batch.batchName}
+                          </p>
+                        </div>
+                        <span className="text-xs font-black text-lime-300 shrink-0">
+                          {formatBRL(batch.priceCents)}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/30">
+                          <UserCheck className="w-3 h-3" />
+                          Limite: {batch.maxPerCpf} por CPF
+                        </span>
+                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-violet-500/15 text-violet-300 border border-violet-500/25">
+                          Virada:{" "}
+                          {batch.turnRule === "STOCK" ? "Estoque" : "Data"}
+                        </span>
+                      </div>
+
+                      <div className="text-[11px] text-zinc-400 flex items-center justify-between pt-1 border-t border-white/5">
+                        <span>Vendidos</span>
+                        <span className="font-mono text-zinc-200 font-semibold">
+                          {batch.soldCount}/{batch.capacity}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          ) : topTab === "COURTESY_FISCAL" ? (
+            /* ABA: CORTESIAS NOMINAIS, EMISSÃO FISCAL NFC-e & OPERAÇÃO PRESENCIAL */
+            <div className="space-y-6">
+              <div>
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-lime-300 uppercase tracking-wider">
+                  <ShieldCheck className="w-3.5 h-3.5" /> Governança, SEFAZ &amp;
+                  Operação no Local
+                </span>
+                <h1 className="text-xl font-bold mt-0.5">
+                  Cortesias &amp; Fiscal (NFC-e)
+                </h1>
+                <p className="text-xs text-zinc-400 mt-0.5">
+                  Emita cortesias nominais rastreáveis por CPF, configure a API
+                  Fiscal NFC-e do PDV/Bar/Totem e acesse os terminais
+                  presenciais.
+                </p>
+              </div>
+
+              {/* BLOCO 1 — GESTÃO DE CORTESIAS COM VALIDADE & RASTREAMENTO */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <form
+                  onSubmit={handleIssueCourtesy}
+                  className="lg:col-span-5 rounded-xl bg-[#141418] border border-white/10 p-5 space-y-4 h-fit"
+                >
+                  <div>
+                    <h2 className="text-sm font-bold text-white flex items-center gap-2">
+                      <Gift className="w-4 h-4 text-violet-400" />
+                      Emitir Cortesia Nominal
+                    </h2>
+                    <p className="text-xs text-zinc-400 mt-0.5">
+                      Gera QR Code rastreável vinculado ao CPF com validade e
+                      revogação instantânea.
+                    </p>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-zinc-400">
+                      Nome do Convidado
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={courtesyGuestName}
+                      onChange={(e) => setCourtesyGuestName(e.target.value)}
+                      placeholder="Ex: Juliana Martins"
+                      className="w-full px-3 py-2 rounded-lg bg-[#0A0A0C] border border-white/10 text-xs text-white outline-none focus:border-violet-500"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-zinc-400">
+                        CPF
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={courtesyGuestCpf}
+                        onChange={(e) => setCourtesyGuestCpf(e.target.value)}
+                        placeholder="000.000.000-00"
+                        className="w-full px-3 py-2 rounded-lg bg-[#0A0A0C] border border-white/10 text-xs text-white outline-none focus:border-violet-500"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-zinc-400">
+                        Setor / Tipo
+                      </label>
+                      <select
+                        value={courtesySector}
+                        onChange={(e) =>
+                          setCourtesySector(e.target.value as CourtesySector)
+                        }
+                        className="w-full px-3 py-2 rounded-lg bg-[#0A0A0C] border border-white/10 text-xs text-white outline-none focus:border-violet-500"
+                      >
+                        <option value="Cortesia VIP">Cortesia VIP</option>
+                        <option value="Imprensa">Imprensa</option>
+                        <option value="Passaporte">Passaporte</option>
+                        <option value="Backstage / Artista">
+                          Backstage / Artista
+                        </option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-zinc-400">
+                      E-mail do Convidado
+                    </label>
+                    <input
+                      type="email"
+                      value={courtesyGuestEmail}
+                      onChange={(e) => setCourtesyGuestEmail(e.target.value)}
+                      placeholder="convidado@email.com"
+                      className="w-full px-3 py-2 rounded-lg bg-[#0A0A0C] border border-white/10 text-xs text-white outline-none focus:border-violet-500"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-zinc-400 flex items-center gap-1.5">
+                      <Clock className="w-3.5 h-3.5 text-zinc-500" />
+                      Data / Hora de Validade (Check-in até)
+                    </label>
+                    <input
+                      type="datetime-local"
+                      value={courtesyValidUntil}
+                      onChange={(e) => setCourtesyValidUntil(e.target.value)}
+                      className="w-full px-3 py-2 rounded-lg bg-[#0A0A0C] border border-white/10 text-xs text-white outline-none focus:border-violet-500"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold cursor-pointer transition-colors"
+                  >
+                    <Gift className="w-4 h-4" />
+                    <span>Emitir Cortesia Nominal</span>
+                  </button>
+                </form>
+
+                {/* Tabela de Cortesias Emitidas */}
+                <div className="lg:col-span-7 rounded-xl bg-[#141418] border border-white/10 overflow-hidden flex flex-col">
+                  <div className="px-5 py-3.5 border-b border-white/5 flex items-center justify-between">
+                    <div>
+                      <h2 className="text-sm font-bold text-white">
+                        Cortesias Emitidas ({courtesies.length})
+                      </h2>
+                      <p className="text-[11px] text-zinc-400">
+                        Rastreamento por código único, validade e status em
+                        tempo real.
+                      </p>
+                    </div>
+                    <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                      {courtesies.filter((c) => c.status === "Emitida").length}{" "}
+                      ativas
+                    </span>
+                  </div>
+
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead className="bg-[#0E0E11] text-[11px] text-zinc-400 border-b border-white/5">
+                        <tr>
+                          <th className="px-4 py-2.5 font-semibold">Código</th>
+                          <th className="px-4 py-2.5 font-semibold">
+                            Convidado / CPF
+                          </th>
+                          <th className="px-4 py-2.5 font-semibold">
+                            Setor &amp; Validade
+                          </th>
+                          <th className="px-4 py-2.5 font-semibold">Status</th>
+                          <th className="px-4 py-2.5 font-semibold text-right">
+                            Ações
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-white/5">
+                        {courtesies.map((c) => {
+                          const statusClass =
+                            c.status === "Emitida"
+                              ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
+                              : c.status === "Utilizada"
+                                ? "bg-violet-500/15 text-violet-300 border-violet-500/30"
+                                : c.status === "Expirada"
+                                  ? "bg-amber-500/15 text-amber-300 border-amber-500/30"
+                                  : "bg-red-500/15 text-red-300 border-red-500/30";
+                          return (
+                            <tr key={c.id} className="hover:bg-white/[0.02]">
+                              <td className="px-4 py-3 font-mono font-bold text-lime-300 whitespace-nowrap">
+                                {c.code}
+                              </td>
+                              <td className="px-4 py-3">
+                                <p className="font-semibold text-white">
+                                  {c.guestName}
+                                </p>
+                                <p className="text-[11px] text-zinc-400">
+                                  {c.guestCpf} • {c.guestEmail}
+                                </p>
+                              </td>
+                              <td className="px-4 py-3 whitespace-nowrap">
+                                <p className="font-semibold text-zinc-200">
+                                  {c.sector}
+                                </p>
+                                <p className="text-[11px] text-zinc-500">
+                                  Até {c.validUntil.replace("T", " ")}
+                                </p>
+                              </td>
+                              <td className="px-4 py-3 whitespace-nowrap">
+                                <span
+                                  className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${statusClass}`}
+                                >
+                                  {c.status}
+                                </span>
+                              </td>
+                              <td className="px-4 py-3 text-right whitespace-nowrap">
+                                <div className="inline-flex items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleCopyCourtesyLink(c.code)
+                                    }
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-semibold text-zinc-200 cursor-pointer"
+                                  >
+                                    <Copy className="w-3 h-3" />
+                                    <span>
+                                      {copiedCourtesyCode === c.code
+                                        ? "Copiado!"
+                                        : "Copiar Link"}
+                                    </span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={c.status !== "Emitida"}
+                                    onClick={() => handleRevokeCourtesy(c.id)}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-red-500/10 hover:bg-red-500/20 border border-red-500/25 text-[11px] font-semibold text-red-300 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                                  >
+                                    <Ban className="w-3 h-3" />
+                                    <span>Revogar</span>
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              {/* BLOCO 2 — EMISSÃO FISCAL NFC-e (FOCUS NFe / eNotas / PlugNotas) */}
+              <div className="rounded-xl bg-[#141418] border border-white/10 p-5 sm:p-6 space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-sm font-bold text-white flex items-center gap-2">
+                      <FileText className="w-4 h-4 text-lime-400" />
+                      Emissão Fiscal NFC-e (Focus NFe / eNotas / PlugNotas)
+                    </h2>
+                    <p className="text-xs text-zinc-400 mt-0.5">
+                      Integração fiscal direta com a SEFAZ para emissão de
+                      cupom fiscal eletrônico (NFC-e) em vendas do Bar Digital,
+                      Smart POS e Totem.
+                    </p>
+                  </div>
+                  {fiscalSavedAt && (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 w-fit">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      Salvo às {fiscalSavedAt}
+                    </span>
+                  )}
+                </div>
+
+                <form onSubmit={handleSaveFiscalConfig} className="space-y-4">
+                  {/* Seletor de API Fiscal */}
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-zinc-400">
+                      Integradora / API Fiscal NFC-e
+                    </label>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                      {(
+                        [
+                          {
+                            id: "FOCUS_NFE",
+                            name: "Focus NFe",
+                            desc: "API REST direta + contingência offline",
+                          },
+                          {
+                            id: "ENOTAS",
+                            name: "eNotas",
+                            desc: "Emissão automatizada + mensageria SEFAZ",
+                          },
+                          {
+                            id: "PLUGNOTAS",
+                            name: "PlugNotas",
+                            desc: "TecnoSpeed high-throughput para eventos",
+                          },
+                        ] as const
+                      ).map((prov) => (
+                        <button
+                          key={prov.id}
+                          type="button"
+                          onClick={() => setFiscalProvider(prov.id)}
+                          className={`text-left p-3 rounded-xl border transition-colors cursor-pointer ${
+                            fiscalProvider === prov.id
+                              ? "bg-violet-600/15 border-violet-500 text-white"
+                              : "bg-[#0A0A0C] border-white/10 text-zinc-400 hover:border-white/25"
+                          }`}
+                        >
+                          <p className="text-xs font-bold text-white">
+                            {prov.name}
+                          </p>
+                          <p className="text-[11px] text-zinc-400 mt-0.5">
+                            {prov.desc}
+                          </p>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-zinc-400">
+                        CNPJ Emissor
+                      </label>
+                      <input
+                        type="text"
+                        value={fiscalCnpj}
+                        onChange={(e) => setFiscalCnpj(e.target.value)}
+                        className="w-full px-3 py-2 rounded-lg bg-[#0A0A0C] border border-white/10 text-xs text-white font-mono outline-none focus:border-violet-500"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-zinc-400">
+                        Inscrição Estadual (IE)
+                      </label>
+                      <input
+                        type="text"
+                        value={fiscalIe}
+                        onChange={(e) => setFiscalIe(e.target.value)}
+                        className="w-full px-3 py-2 rounded-lg bg-[#0A0A0C] border border-white/10 text-xs text-white font-mono outline-none focus:border-violet-500"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-zinc-400">
+                        Ambiente SEFAZ
+                      </label>
+                      <select
+                        value={fiscalEnvironment}
+                        onChange={(e) =>
+                          setFiscalEnvironment(
+                            e.target.value as "HOMOLOGACAO" | "PRODUCAO"
+                          )
+                        }
+                        className="w-full px-3 py-2 rounded-lg bg-[#0A0A0C] border border-white/10 text-xs text-white outline-none focus:border-violet-500"
+                      >
+                        <option value="HOMOLOGACAO">
+                          Homologação (Testes SEFAZ)
+                        </option>
+                        <option value="PRODUCAO">
+                          Produção (Validade Fiscal)
+                        </option>
+                      </select>
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-zinc-400">
+                        CSC ID (IdToken)
+                      </label>
+                      <input
+                        type="text"
+                        value={fiscalCscId}
+                        onChange={(e) => setFiscalCscId(e.target.value)}
+                        className="w-full px-3 py-2 rounded-lg bg-[#0A0A0C] border border-white/10 text-xs text-white font-mono outline-none focus:border-violet-500"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-zinc-400">
+                        CSC Token (Código de Segurança)
+                      </label>
+                      <input
+                        type="text"
+                        value={fiscalCscToken}
+                        onChange={(e) => setFiscalCscToken(e.target.value)}
+                        className="w-full px-3 py-2 rounded-lg bg-[#0A0A0C] border border-white/10 text-xs text-white font-mono outline-none focus:border-violet-500"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-zinc-400">
+                        API Key da Integradora
+                      </label>
+                      <input
+                        type="password"
+                        value={fiscalApiKey}
+                        onChange={(e) => setFiscalApiKey(e.target.value)}
+                        className="w-full px-3 py-2 rounded-lg bg-[#0A0A0C] border border-white/10 text-xs text-white font-mono outline-none focus:border-violet-500"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Toggle Emissão Automática */}
+                  <div className="rounded-xl bg-[#0A0A0C] border border-white/10 p-4 flex items-center justify-between gap-4">
+                    <div>
+                      <p className="text-xs font-bold text-white">
+                        Emissão Automática ao concluir venda no PDV / Bar /
+                        Totem
+                      </p>
+                      <p className="text-[11px] text-zinc-400 mt-0.5">
+                        Transmite a NFC-e automaticamente para a SEFAZ e anexa o
+                        QR Code DANFE ao comprovante do cliente.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={fiscalAutoEmit}
+                      onClick={() => setFiscalAutoEmit((prev) => !prev)}
+                      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
+                        fiscalAutoEmit ? "bg-lime-400" : "bg-zinc-700"
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-4 w-4 transform rounded-full bg-zinc-950 transition-transform ${
+                          fiscalAutoEmit ? "translate-x-6" : "translate-x-1"
+                        }`}
+                      />
+                    </button>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button
+                      type="submit"
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold cursor-pointer transition-colors"
+                    >
+                      <Save className="w-4 h-4" />
+                      <span>Salvar Configuração Fiscal</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleEmitTestNfce}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-lime-400 hover:bg-lime-300 text-zinc-950 text-xs font-black cursor-pointer transition-colors"
+                    >
+                      <Zap className="w-4 h-4" />
+                      <span>Emitir NFC-e de Teste</span>
+                    </button>
+                  </div>
+                </form>
+
+                {/* Resultado da Emissão NFC-e de Teste */}
+                {lastNfcePreview && (
+                  <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-4 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                        <span className="text-xs font-black text-emerald-300">
+                          NFC-e AUTORIZADA ({lastNfcePreview.status}) • Série{" "}
+                          {lastNfcePreview.series} Nº {lastNfcePreview.number}
+                        </span>
+                      </div>
+                      <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-500/30">
+                        {lastNfcePreview.provider} •{" "}
+                        {lastNfcePreview.environment}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                      <div className="rounded-lg bg-[#0A0A0C] border border-white/10 p-3">
+                        <p className="text-[10px] text-zinc-400 uppercase tracking-wider">
+                          Chave de Acesso (44 dígitos)
+                        </p>
+                        <p className="font-mono font-bold text-white text-[11px] break-all mt-1">
+                          {lastNfcePreview.accessKey}
+                        </p>
+                      </div>
+                      <div className="rounded-lg bg-[#0A0A0C] border border-white/10 p-3 flex items-center justify-between gap-3">
+                        <div>
+                          <p className="text-[10px] text-zinc-400 uppercase tracking-wider">
+                            Protocolo SEFAZ
+                          </p>
+                          <p className="font-mono font-bold text-lime-300 text-xs mt-1">
+                            {lastNfcePreview.protocol}
+                          </p>
+                        </div>
+                        <a
+                          href={lastNfcePreview.danfeUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-200 text-[11px] font-bold shrink-0"
+                        >
+                          <span>Abrir DANFE</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* BLOCO 3 — LANÇADORES DA OPERAÇÃO PRESENCIAL */}
+              <div className="space-y-3">
+                <div>
+                  <h2 className="text-sm font-bold text-white">
+                    Lançadores da Operação Presencial
+                  </h2>
+                  <p className="text-xs text-zinc-400 mt-0.5">
+                    Abra rapidamente os terminais conectados ao seu estoque,
+                    split financeiro e emissão NFC-e.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <Link
+                    href="/totem/eclipse-open-air-bsb"
+                    className="group rounded-xl bg-[#141418] border border-white/10 hover:border-lime-400/50 p-5 space-y-3 transition-colors"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="w-10 h-10 rounded-xl bg-lime-400/15 border border-lime-400/30 flex items-center justify-center text-lime-300">
+                        <Monitor className="w-5 h-5" />
+                      </span>
+                      <ExternalLink className="w-4 h-4 text-zinc-500 group-hover:text-lime-300 transition-colors" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-bold text-white">
+                        Totem de Autoatendimento
+                      </h3>
+                      <p className="text-xs text-zinc-400 mt-1">
+                        Quiosque touch para compra rápida de fichas, combos de
+                        bar e emissão automática de NFC-e.
+                      </p>
+                    </div>
+                    <p className="text-[11px] font-mono text-lime-300">
+                      /totem/eclipse-open-air-bsb →
+                    </p>
+                  </Link>
+
+                  <Link
+                    href="/kds/eclipse-open-air-bsb"
+                    className="group rounded-xl bg-[#141418] border border-white/10 hover:border-violet-500/50 p-5 space-y-3 transition-colors"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="w-10 h-10 rounded-xl bg-violet-500/15 border border-violet-500/30 flex items-center justify-center text-violet-300">
+                        <ChefHat className="w-5 h-5" />
+                      </span>
+                      <ExternalLink className="w-4 h-4 text-zinc-500 group-hover:text-violet-300 transition-colors" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-bold text-white">
+                        KDS Cozinha &amp; Bar
+                      </h3>
+                      <p className="text-xs text-zinc-400 mt-1">
+                        Fila de preparo em tempo real por praça com alerta de
+                        retirada e baixa automática.
+                      </p>
+                    </div>
+                    <p className="text-[11px] font-mono text-violet-300">
+                      /kds/eclipse-open-air-bsb →
+                    </p>
+                  </Link>
+
+                  <Link
+                    href="/portaria"
+                    className="group rounded-xl bg-[#141418] border border-white/10 hover:border-amber-400/50 p-5 space-y-3 transition-colors"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="w-10 h-10 rounded-xl bg-amber-400/15 border border-amber-400/30 flex items-center justify-center text-amber-300">
+                        <Smartphone className="w-5 h-5" />
+                      </span>
+                      <ExternalLink className="w-4 h-4 text-zinc-500 group-hover:text-amber-300 transition-colors" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-bold text-white">
+                        MOOVA Pro SoftPOS &amp; Comandas
+                      </h3>
+                      <p className="text-xs text-zinc-400 mt-1">
+                        Check-in offline-first, leitura de cortesias, Tap to Pay
+                        NFC e gestão de comandas no salão.
+                      </p>
+                    </div>
+                    <p className="text-[11px] font-mono text-amber-300">
+                      /portaria →
+                    </p>
+                  </Link>
+                </div>
+              </div>
             </div>
           ) : topTab === "FINANCE" ? (
             /* FINANCEIRO, SPLIT & ANTECIPAÇÃO DE RECEBÍVEIS */

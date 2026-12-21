@@ -28,6 +28,7 @@ import {
   testEmailDispatchAction,
 } from "@/app/actions/email-connector-actions";
 import type { EmailProviderType } from "@/lib/email-service";
+import { EmailHygienePanel } from "@/components/EmailHygienePanel";
 
 interface PartnerRow {
   id: string;
@@ -732,6 +733,9 @@ export function AdminDashboardClient() {
                 </div>
               </div>
             </div>
+
+            {/* Higienizador, Auto-Correção de Provedores & Exportação Separada */}
+            <EmailHygienePanel />
           </div>
         )}
       </main>

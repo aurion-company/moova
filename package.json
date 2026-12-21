@@ -4,7 +4,7 @@
   "private": true,
   "description": "Moova (moovatickets.com.br) — Monorepo do Ecossistema",
   "workspaces": [
-    "apps/*",
+    "apps/web-portal",
     "packages/*"
   ],
   "scripts": {

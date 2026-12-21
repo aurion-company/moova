@@ -1,4 +1,5 @@
 import { prisma } from "@moova/database";
+import { canQueryDb, markDbOffline, withDbTimeout } from "./db-guard";
 
 export interface HomeEventDTO {
   id: string;
@@ -80,7 +81,7 @@ const DEFAULT_GUIDES: HomeGuideDTO[] = [
     summary:
       "Do techno no Setor de Clubes ao brunch artesanal no Sudoeste: o roteiro curado pela equipe Moova.",
     coverUrl:
-      "https://images.unsplash.com/photo-1519671482749-fd09be7ccebf?w=1200",
+      "https://images.unsplash.com/photo-1519671482749-fd09be7ccebf?w=800&q=75&auto=format",
     tag: "Roteiro da Semana",
     readTime: "4 min de leitura",
   },
@@ -91,7 +92,7 @@ const DEFAULT_GUIDES: HomeGuideDTO[] = [
     summary:
       "Drinks autorais, vista panorâmica do Lago Paranoá e benefícios exclusivos para assinantes Moova Pass.",
     coverUrl:
-      "https://images.unsplash.com/photo-1514933651103-005eec06c04b?w=1200",
+      "https://images.unsplash.com/photo-1514933651103-005eec06c04b?w=800&q=75&auto=format",
     tag: "Gastronomia & Drinks",
     readTime: "5 min de leitura",
   },
@@ -102,7 +103,7 @@ const DEFAULT_GUIDES: HomeGuideDTO[] = [
     summary:
       "Restaurantes e bares na 405 e 409 Sul onde você usa seu saldo de Moovs direto na conta.",
     coverUrl:
-      "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=1200",
+      "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=800&q=75&auto=format",
     tag: "Guia Moova",
     readTime: "3 min de leitura",
   },
@@ -123,8 +124,13 @@ function getInitials(name: string): string {
  */
 export async function getHomeData(): Promise<HomeDataPayload> {
   try {
+    if (!canQueryDb()) {
+      throw new Error("DB_OFFLINE");
+    }
+
     const [activeUserRow, eventRows, venueRows, squadRows, guideRows] =
-      await Promise.all([
+      await withDbTimeout(
+        Promise.all([
         prisma.user.findUnique({
           where: { email: "ana.clara@moova.app" },
           include: { walletEntries: true },
@@ -167,7 +173,8 @@ export async function getHomeData(): Promise<HomeDataPayload> {
           orderBy: { publishedAt: "desc" },
           take: 6,
         }),
-      ]);
+      ])
+      );
 
     const moovsBalanceCents = (activeUserRow?.walletEntries ?? []).reduce(
       (acc, entry) =>
@@ -241,7 +248,7 @@ export async function getHomeData(): Promise<HomeDataPayload> {
         neighborhood: v.neighborhood,
         coverImageUrl:
           gallery[0] ??
-          "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=1200",
+          "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=800&q=75&auto=format",
         tags,
         avgRating: Number(v.avgRating),
         verifiedReviewsCount: v.verifiedReviewsCount,
@@ -283,7 +290,7 @@ export async function getHomeData(): Promise<HomeDataPayload> {
             summary: g.summary ?? "",
             coverUrl:
               g.coverUrl ??
-              "https://images.unsplash.com/photo-1519671482749-fd09be7ccebf?w=1200",
+              "https://images.unsplash.com/photo-1519671482749-fd09be7ccebf?w=800&q=75&auto=format",
             tag: "Guia Moova",
             readTime: "4 min de leitura",
           }))
@@ -298,8 +305,9 @@ export async function getHomeData(): Promise<HomeDataPayload> {
       guides,
     };
   } catch {
+    markDbOffline();
     // Fallback espelhado do packages/database/prisma/seed.ts quando Docker/Postgres está offline
-    const now = Date.now();
+    const now = Date.parse("2026-12-22T22:00:00-03:00");
     return {
       dbConnected: false,
       activeUser: {
@@ -321,7 +329,7 @@ export async function getHomeData(): Promise<HomeDataPayload> {
           neighborhood: "Setor de Clubes Sul",
           startAt: new Date(now + 2 * 24 * 60 * 60 * 1000).toISOString(),
           coverImageUrl:
-            "https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=1200",
+            "https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=800&q=75&auto=format",
           coverVideoUrl: null,
           minPriceCents: 10000,
           batchBadge: "Últimos 55 do 1º Lote",
@@ -343,7 +351,7 @@ export async function getHomeData(): Promise<HomeDataPayload> {
           neighborhood: "Lago Sul",
           startAt: new Date(now + 3 * 24 * 60 * 60 * 1000).toISOString(),
           coverImageUrl:
-            "https://images.unsplash.com/photo-1459749411175-04bf5292ceea?w=1200",
+            "https://images.unsplash.com/photo-1459749411175-04bf5292ceea?w=800&q=75&auto=format",
           coverVideoUrl: null,
           minPriceCents: 12000,
           batchBadge: "Frente Palco — 2º Lote",
@@ -364,7 +372,7 @@ export async function getHomeData(): Promise<HomeDataPayload> {
           neighborhood: "Setor de Clubes Sul",
           startAt: new Date(now + 4 * 24 * 60 * 60 * 1000).toISOString(),
           coverImageUrl:
-            "https://images.unsplash.com/photo-1507676184212-d03ab07a01bf?w=1200",
+            "https://images.unsplash.com/photo-1507676184212-d03ab07a01bf?w=800&q=75&auto=format",
           coverVideoUrl: null,
           minPriceCents: 4500,
           batchBadge: "Plateia — Meia-Entrada",
@@ -382,7 +390,7 @@ export async function getHomeData(): Promise<HomeDataPayload> {
           neighborhood: "Asa Sul",
           startAt: new Date(now + 1 * 24 * 60 * 60 * 1000).toISOString(),
           coverImageUrl:
-            "https://images.unsplash.com/photo-1585699324551-f6c309eedeca?w=1200",
+            "https://images.unsplash.com/photo-1585699324551-f6c309eedeca?w=800&q=75&auto=format",
           coverVideoUrl: null,
           minPriceCents: 7500,
           batchBadge: "Lote Promocional",
@@ -391,6 +399,125 @@ export async function getHomeData(): Promise<HomeDataPayload> {
             { name: "Diego Nunes", initials: "DN" },
             { name: "Ana Clara", initials: "AC" },
           ],
+        },
+        {
+          id: "seed-ev-afonso",
+          title: "Afonso Padilha — Como Nossos Pais",
+          slug: "afonso-padilha-como-nossos-pais",
+          description:
+            "Novo solo de stand-up comedy de Afonso Padilha em Brasília com histórias hilárias sobre família e gerações.",
+          category: "Stand-up",
+          venueName: "Teatro Royal Tulip Brasília Alvorada",
+          neighborhood: "Setor de Hotéis e Turismo Norte",
+          startAt: new Date(now + 5 * 24 * 60 * 60 * 1000).toISOString(),
+          coverImageUrl: "/events/afonso-padilha-como-nossos-pais.jpg",
+          coverVideoUrl: null,
+          minPriceCents: 6000,
+          batchBadge: "Últimos do 1º Lote",
+          cashbackPercent: 5,
+          goingAvatars: [
+            { name: "Ana Clara", initials: "AC" },
+            { name: "Lucas Mendes", initials: "LM" },
+            { name: "Carla Ribeiro", initials: "CR" },
+          ],
+        },
+        {
+          id: "seed-ev-albani",
+          title: "Renato Albani — Salve-se Quem Puder",
+          slug: "renato-albani-salve-se-quem-puder",
+          description:
+            "Renato Albani traz seu espetáculo inédito com humor afiado sobre o cotidiano, viagens e absurdos modernos.",
+          category: "Stand-up",
+          venueName: "Centro de Convenções Ulysses Guimarães",
+          neighborhood: "Asa Sul",
+          startAt: new Date(now + 7 * 24 * 60 * 60 * 1000).toISOString(),
+          coverImageUrl: "/events/renato-albani-salve-se-quem-puder.jpg",
+          coverVideoUrl: null,
+          minPriceCents: 7000,
+          batchBadge: "Plateia A — 2º Lote",
+          cashbackPercent: 5,
+          goingAvatars: [
+            { name: "Bruno Costa", initials: "BC" },
+            { name: "Diego Nunes", initials: "DN" },
+          ],
+        },
+        {
+          id: "seed-ev-starlight",
+          title: "Starlight Concert — Clássicos à Luz de Velas",
+          slug: "starlight-concert-brasilia",
+          description:
+            "Uma experiência sensorial única com quarteto de cordas cercado por centenas de velas em Brasília.",
+          category: "Teatro",
+          venueName: "Teatro Brasília Shopping",
+          neighborhood: "Asa Norte",
+          startAt: new Date(now + 6 * 24 * 60 * 60 * 1000).toISOString(),
+          coverImageUrl: "/events/starlight-concert.jpg",
+          coverVideoUrl: null,
+          minPriceCents: 4900,
+          batchBadge: "Exclusivo MOOVA",
+          cashbackPercent: 4,
+          goingAvatars: [
+            { name: "Carla Ribeiro", initials: "CR" },
+            { name: "Ana Clara", initials: "AC" },
+          ],
+        },
+        {
+          id: "seed-ev-whindersson",
+          title: "Whindersson Nunes — Isso Definitivamente Não É Um Culto",
+          slug: "whindersson-nunes-nao-e-um-culto",
+          description:
+            "A nova turnê nacional de Whindersson Nunes em apresentação única na capital federal. Classificação 16 anos.",
+          category: "Stand-up",
+          venueName: "Arena BRB Nilson Nelson",
+          neighborhood: "Eixo Monumental",
+          startAt: new Date(now + 9 * 24 * 60 * 60 * 1000).toISOString(),
+          coverImageUrl: "/events/whindersson-nunes-nao-e-um-culto.jpg",
+          coverVideoUrl: null,
+          minPriceCents: 8000,
+          batchBadge: "Alta Procura",
+          cashbackPercent: 5,
+          goingAvatars: [
+            { name: "Diego Nunes", initials: "DN" },
+            { name: "Bruno Costa", initials: "BC" },
+            { name: "Ana Clara", initials: "AC" },
+          ],
+        },
+        {
+          id: "seed-ev-rodrigo",
+          title: "Rodrigo Marques — Novo Show de Stand-up Comedy",
+          slug: "rodrigo-marques-standup-brasilia",
+          description:
+            "Rodrigo Marques estreia seu novo show solo repleto de observações ácidas e muito improviso com a plateia.",
+          category: "Stand-up",
+          venueName: "Teatro dos Bancários",
+          neighborhood: "Asa Sul",
+          startAt: new Date(now + 8 * 24 * 60 * 60 * 1000).toISOString(),
+          coverImageUrl: "/events/rodrigo-marques-standup.jpg",
+          coverVideoUrl: null,
+          minPriceCents: 5500,
+          batchBadge: "Lote Promocional",
+          cashbackPercent: 3,
+          goingAvatars: [
+            { name: "Lucas Mendes", initials: "LM" },
+            { name: "Carla Ribeiro", initials: "CR" },
+          ],
+        },
+        {
+          id: "seed-ev-ivangelica",
+          title: "Stand-up Comedy com Ivangélica",
+          slug: "ivangelica-standup-brasilia",
+          description:
+            "Noite de muitas risadas com o humor autêntico e irreverente de Ivangélica em única sessão em Brasília.",
+          category: "Stand-up",
+          venueName: "Beco Comedy Club",
+          neighborhood: "Asa Sul",
+          startAt: new Date(now + 4 * 24 * 60 * 60 * 1000).toISOString(),
+          coverImageUrl: "/events/ivangelica-standup.jpg",
+          coverVideoUrl: null,
+          minPriceCents: 4500,
+          batchBadge: "1º Lote Disponível",
+          cashbackPercent: 3,
+          goingAvatars: [{ name: "Ana Clara", initials: "AC" }],
         },
       ],
       venues: [
@@ -402,7 +529,7 @@ export async function getHomeData(): Promise<HomeDataPayload> {
           priceRange: 4,
           neighborhood: "Asa Sul",
           coverImageUrl:
-            "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=1200",
+            "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=800&q=75&auto=format",
           tags: ["Jantar Romântico", "Carta de Vinhos", "Moova Pass"],
           avgRating: 4.9,
           verifiedReviewsCount: 142,
@@ -418,7 +545,7 @@ export async function getHomeData(): Promise<HomeDataPayload> {
           priceRange: 3,
           neighborhood: "Setor Hoteleiro Norte",
           coverImageUrl:
-            "https://images.unsplash.com/photo-1514933651103-005eec06c04b?w=1200",
+            "https://images.unsplash.com/photo-1514933651103-005eec06c04b?w=800&q=75&auto=format",
           tags: ["Rooftop", "DJ Sunset", "Drinks Autorais"],
           avgRating: 4.8,
           verifiedReviewsCount: 98,
@@ -434,7 +561,7 @@ export async function getHomeData(): Promise<HomeDataPayload> {
           priceRange: 3,
           neighborhood: "Asa Norte",
           coverImageUrl:
-            "https://images.unsplash.com/photo-1579871494447-9811cf80d66c?w=1200",
+            "https://images.unsplash.com/photo-1579871494447-9811cf80d66c?w=800&q=75&auto=format",
           tags: ["Ramen Artesanal", "Omakase", "Saquês"],
           avgRating: 4.7,
           verifiedReviewsCount: 64,
@@ -450,7 +577,7 @@ export async function getHomeData(): Promise<HomeDataPayload> {
           priceRange: 2,
           neighborhood: "Sudoeste",
           coverImageUrl:
-            "https://images.unsplash.com/photo-1504754524776-8f4f37790ca0?w=1200",
+            "https://images.unsplash.com/photo-1504754524776-8f4f37790ca0?w=800&q=75&auto=format",
           tags: ["Brunch", "Pet Friendly", "Café Especial"],
           avgRating: 4.8,
           verifiedReviewsCount: 81,

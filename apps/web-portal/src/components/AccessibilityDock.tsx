@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
 import {
   Accessibility,
   Hand,
@@ -25,7 +26,14 @@ declare global {
   }
 }
 
+const HIDDEN_PREFIXES = ["/admin", "/mestre", "/parceiro", "/portaria", "/promoter"];
+
 export function AccessibilityDock() {
+  const pathname = usePathname() || "";
+  const isHiddenRoute = HIDDEN_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+  );
+
   const [panelOpen, setPanelOpen] = useState(false);
   const [librasActive, setLibrasActive] = useState(false);
   const [librasLoaded, setLibrasLoaded] = useState(false);
@@ -35,17 +43,25 @@ export function AccessibilityDock() {
   const [highContrast, setHighContrast] = useState(false);
   const [themeMode, setThemeMode] = useState<"light" | "dark">("light");
 
-  // Sincroniza Light Mode como padrão global
+  // Sincroniza Light Mode como padrão global (protegido contra SecurityError no iOS/Instagram WebView)
   useEffect(() => {
-    const saved = window.localStorage.getItem("moova-theme");
-    if (saved === "dark" || saved === "light") {
-      setThemeMode(saved);
+    try {
+      const saved = window.localStorage.getItem("moova-theme");
+      if (saved === "dark" || saved === "light") {
+        setThemeMode(saved);
+      }
+    } catch {
+      // WebView restrito (Instagram/iOS Private) — mantém padrão light
     }
   }, []);
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", themeMode === "dark");
-    window.localStorage.setItem("moova-theme", themeMode);
+    try {
+      window.localStorage.setItem("moova-theme", themeMode);
+    } catch {
+      // WebView restrito
+    }
     window.dispatchEvent(
       new CustomEvent("moova-theme-change", { detail: themeMode })
     );
@@ -160,6 +176,8 @@ export function AccessibilityDock() {
     setFaceNavActive(false);
   }
 
+  if (isHiddenRoute) return null;
+
   return (
     <>
       {/* Container Oficial do VLibras */}
@@ -174,7 +192,7 @@ export function AccessibilityDock() {
         </div>
       </div>
 
-      {/* Dock Flutuante Esquerdo */}
+      {/* Dock Flutuante Esquerdo (Paleta MOOVA: Obsidian / Violet / Amber) */}
       <div
         aria-label="Recursos de Acessibilidade"
         className="fixed left-3 top-1/2 -translate-y-1/2 z-50 flex flex-col items-start gap-2.5"
@@ -186,10 +204,18 @@ export function AccessibilityDock() {
           className="group flex items-center cursor-pointer focus:outline-none"
           title="Acessibilidade (Alt+P)"
         >
-          <span className="relative z-10 w-10 h-10 rounded-full bg-[#005A7A] text-white flex items-center justify-center shadow-lg ring-2 ring-white/15 group-hover:scale-105 transition-transform">
+          <span
+            className={`relative z-10 w-10 h-10 rounded-full flex items-center justify-center shadow-lg ring-1 backdrop-blur-md transition-all group-hover:scale-105 ${
+              panelOpen
+                ? "bg-violet-600 text-white ring-violet-400/60"
+                : themeMode === "light"
+                  ? "bg-white/95 text-[#141416] ring-zinc-200 hover:bg-[#141416] hover:text-white"
+                  : "bg-[#141416]/90 text-zinc-200 ring-white/15 hover:bg-violet-600 hover:text-white"
+            }`}
+          >
             <Accessibility className="w-5 h-5" />
           </span>
-          <span className="-ml-3 pl-5 pr-4 py-1.5 rounded-r-full bg-[#B8C4CC]/95 text-[#004B66] text-xs font-bold shadow-md max-w-0 opacity-0 overflow-hidden whitespace-nowrap group-hover:max-w-[200px] group-hover:opacity-100 transition-all duration-300">
+          <span className="-ml-3 pl-5 pr-4 py-1.5 rounded-r-full bg-[#141416]/95 text-white text-xs font-bold shadow-md max-w-0 opacity-0 overflow-hidden whitespace-nowrap group-hover:max-w-[200px] group-hover:opacity-100 transition-all duration-300">
             Acessibilidade (Alt+P)
           </span>
         </button>
@@ -202,15 +228,17 @@ export function AccessibilityDock() {
           title="Intérprete de Libras (VLibras)"
         >
           <span
-            className={`relative z-10 w-10 h-10 rounded-full text-white flex items-center justify-center shadow-lg ring-2 transition-transform group-hover:scale-105 ${
+            className={`relative z-10 w-10 h-10 rounded-full flex items-center justify-center shadow-lg ring-1 backdrop-blur-md transition-all group-hover:scale-105 ${
               librasActive
-                ? "bg-[#0088B8] ring-lime-300"
-                : "bg-[#005A7A] ring-white/15"
+                ? "bg-violet-600 text-white ring-violet-400/60"
+                : themeMode === "light"
+                  ? "bg-white/95 text-[#141416] ring-zinc-200 hover:bg-[#141416] hover:text-white"
+                  : "bg-[#141416]/90 text-zinc-200 ring-white/15 hover:bg-violet-600 hover:text-white"
             }`}
           >
             <Hand className="w-5 h-5" />
           </span>
-          <span className="-ml-3 pl-5 pr-4 py-1.5 rounded-r-full bg-[#B8C4CC]/95 text-[#004B66] text-xs font-bold shadow-md max-w-0 opacity-0 overflow-hidden whitespace-nowrap group-hover:max-w-[160px] group-hover:opacity-100 transition-all duration-300">
+          <span className="-ml-3 pl-5 pr-4 py-1.5 rounded-r-full bg-[#141416]/95 text-white text-xs font-bold shadow-md max-w-0 opacity-0 overflow-hidden whitespace-nowrap group-hover:max-w-[160px] group-hover:opacity-100 transition-all duration-300">
             Libras {librasActive ? "• VLibras" : ""}
           </span>
         </button>
@@ -223,20 +251,22 @@ export function AccessibilityDock() {
           title="Navegação por face"
         >
           <span
-            className={`relative z-10 w-10 h-10 rounded-full text-white flex items-center justify-center shadow-lg ring-2 transition-transform group-hover:scale-105 ${
+            className={`relative z-10 w-10 h-10 rounded-full flex items-center justify-center shadow-lg ring-1 backdrop-blur-md transition-all group-hover:scale-105 ${
               faceNavActive
-                ? "bg-[#0088B8] ring-lime-300"
-                : "bg-[#005A7A] ring-white/15"
+                ? "bg-violet-600 text-white ring-violet-400/60"
+                : themeMode === "light"
+                  ? "bg-white/95 text-[#141416] ring-zinc-200 hover:bg-[#141416] hover:text-white"
+                  : "bg-[#141416]/90 text-zinc-200 ring-white/15 hover:bg-violet-600 hover:text-white"
             }`}
           >
             <ScanFace className="w-5 h-5" />
           </span>
-          <span className="-ml-3 pl-5 pr-4 py-1.5 rounded-r-full bg-[#B8C4CC]/95 text-[#004B66] text-xs font-bold shadow-md max-w-0 opacity-0 overflow-hidden whitespace-nowrap group-hover:max-w-[190px] group-hover:opacity-100 transition-all duration-300">
+          <span className="-ml-3 pl-5 pr-4 py-1.5 rounded-r-full bg-[#141416]/95 text-white text-xs font-bold shadow-md max-w-0 opacity-0 overflow-hidden whitespace-nowrap group-hover:max-w-[190px] group-hover:opacity-100 transition-all duration-300">
             Navegação por face {faceNavActive ? "• Ativa" : ""}
           </span>
         </button>
 
-        {/* 4. Light / Dark Mode (Light Mode é o padrão principal) */}
+        {/* 4. Light / Dark Mode (Paleta MOOVA com borda gradiente roxo/âmbar) */}
         <button
           type="button"
           onClick={() =>
@@ -249,21 +279,23 @@ export function AccessibilityDock() {
               : "Ativar Light Mode"
           }
         >
-          <span
-            className={`relative z-10 w-10 h-10 rounded-full flex items-center justify-center shadow-lg ring-2 transition-transform group-hover:scale-105 ${
-              themeMode === "light"
-                ? "bg-amber-400 text-zinc-950 ring-amber-200"
-                : "bg-zinc-900 text-amber-300 ring-white/20"
-            }`}
-          >
-            {themeMode === "light" ? (
-              <Sun className="w-5 h-5" />
-            ) : (
-              <Moon className="w-5 h-5" />
-            )}
+          <span className="relative z-10 p-[1.5px] rounded-full bg-gradient-to-tr from-violet-600 via-fuchsia-500 to-amber-400 shadow-lg transition-transform group-hover:scale-105">
+            <span
+              className={`w-9 h-9 rounded-full flex items-center justify-center ${
+                themeMode === "light"
+                  ? "bg-[#141416] text-amber-300"
+                  : "bg-white text-violet-600"
+              }`}
+            >
+              {themeMode === "light" ? (
+                <Moon className="w-4 h-4" />
+              ) : (
+                <Sun className="w-4 h-4" />
+              )}
+            </span>
           </span>
-          <span className="-ml-3 pl-5 pr-4 py-1.5 rounded-r-full bg-[#B8C4CC]/95 text-[#004B66] text-xs font-bold shadow-md max-w-0 opacity-0 overflow-hidden whitespace-nowrap group-hover:max-w-[160px] group-hover:opacity-100 transition-all duration-300">
-            {themeMode === "light" ? "Light Mode" : "Dark Mode"}
+          <span className="-ml-3 pl-5 pr-4 py-1.5 rounded-r-full bg-[#141416]/95 text-white text-xs font-bold shadow-md max-w-0 opacity-0 overflow-hidden whitespace-nowrap group-hover:max-w-[160px] group-hover:opacity-100 transition-all duration-300">
+            {themeMode === "light" ? "Modo Escuro" : "Light Mode"}
           </span>
         </button>
       </div>

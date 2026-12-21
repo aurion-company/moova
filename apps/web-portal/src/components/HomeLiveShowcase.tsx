@@ -13,6 +13,12 @@ import {
   Ticket,
 } from "lucide-react";
 import type { HomeEventDTO } from "@/lib/home-data";
+import {
+  RevealSection,
+  StaggerContainer,
+  StaggerItem,
+  Tilt3DCard,
+} from "@/components/MoovaMotionPrimitives";
 
 const FALLBACK_LIVE_IMAGE =
   "https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=1200&auto=format&fit=crop&q=80";
@@ -213,14 +219,13 @@ export function LiveBentoShowcase({
   return (
     <section className="space-y-5">
       {/* Cabeçalho da Seção */}
-      <div className="flex items-end justify-between gap-4">
+      <RevealSection className="flex items-end justify-between gap-4">
         <div>
           <p
             className={`text-xs font-extrabold uppercase tracking-[0.2em] inline-flex items-center gap-1.5 ${
               isEditorial ? "text-amber-600" : "text-lime-400"
             }`}
           >
-            <Sparkles className="w-3.5 h-3.5" />
             EM DESTAQUE
           </p>
           <h2 className="text-2xl sm:text-4xl font-black tracking-tight mt-1 leading-tight">
@@ -232,114 +237,107 @@ export function LiveBentoShowcase({
           <button
             type="button"
             onClick={onViewAll}
-            className={`inline-flex items-center gap-1.5 text-xs sm:text-sm font-black transition-colors shrink-0 cursor-pointer ${
+            className={`group inline-flex items-center gap-1.5 text-xs sm:text-sm font-black transition-colors shrink-0 cursor-pointer ${
               isEditorial
                 ? "text-violet-600 hover:text-violet-800"
                 : "text-lime-300 hover:text-lime-200"
             }`}
           >
             <span>Ver todos</span>
-            <ArrowRight className="w-4 h-4" />
+            <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
           </button>
         ) : (
           <Link
             href="/cidades/brasilia"
-            className={`inline-flex items-center gap-1.5 text-xs sm:text-sm font-black transition-colors shrink-0 ${
+            className={`group inline-flex items-center gap-1.5 text-xs sm:text-sm font-black transition-colors shrink-0 ${
               isEditorial
                 ? "text-violet-600 hover:text-violet-800"
                 : "text-lime-300 hover:text-lime-200"
             }`}
           >
             <span>Ver todos</span>
-            <ArrowRight className="w-4 h-4" />
+            <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
           </Link>
         )}
-      </div>
+      </RevealSection>
 
       {/* Grid Assimétrico 12 Colunas (5 Esquerda + 7 Direita 2x2) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         {/* Card Vertical Principal (100% altura) */}
-        <motion.div
-          whileHover={{ y: -3 }}
-          transition={{ duration: 0.25 }}
-          className="lg:col-span-5 flex"
-        >
-          <Link
-            href={`/eventos/${heroItem.slug}`}
-            className={`group relative w-full h-full min-h-[420px] rounded-[2rem] overflow-hidden border flex flex-col justify-between p-6 sm:p-7 ${
-              isEditorial
-                ? "border-[#E7E5E0] shadow-lg hover:shadow-2xl"
-                : "border-white/10 shadow-2xl hover:border-violet-400/40"
-            } transition-all duration-300`}
-          >
-            {/* Imagem Full-Bleed */}
-            <img
-              src={heroItem.image}
-              alt={heroItem.title}
-              className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-            />
-            {/* Gradiente Escuro na Base */}
-            <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0C] via-[#0A0A0C]/55 to-black/15" />
+        <RevealSection className="lg:col-span-5 flex" delay={0.05}>
+          <Tilt3DCard maxTilt={4} className="w-full flex rounded-[2rem]">
+            <Link
+              href={`/eventos/${heroItem.slug}`}
+              className={`group relative w-full h-full min-h-[420px] rounded-[2rem] overflow-hidden border flex flex-col justify-between p-6 sm:p-7 ${
+                isEditorial
+                  ? "border-[#E7E5E0] shadow-lg hover:shadow-2xl"
+                  : "border-white/10 shadow-2xl hover:border-violet-400/40"
+              } transition-all duration-300`}
+            >
+              {/* Imagem Full-Bleed */}
+              <img
+                src={heroItem.image}
+                alt={heroItem.title}
+                className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.06]"
+              />
+              {/* Gradiente Escuro na Base */}
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0C] via-[#0A0A0C]/55 to-black/15" />
 
-            {/* Badges no Topo */}
-            <div className="relative z-10 flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-black/55 backdrop-blur-md text-white border border-white/20">
-                <Ticket className="w-3.5 h-3.5 text-lime-300" />
-                {heroItem.category}
-              </span>
-              <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-violet-600/90 backdrop-blur-md text-white shadow-md">
-                {heroItem.badge}
-              </span>
-            </div>
-
-            {/* Conteúdo Inferior */}
-            <div className="relative z-10 space-y-4 mt-auto pt-24 text-white">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-bold text-amber-300">
-                <span className="inline-flex items-center gap-1.5">
-                  <Calendar className="w-3.5 h-3.5" />
-                  {heroItem.dateLabel} • {heroItem.timeLabel}
+              {/* Badges no Topo */}
+              <div className="relative z-10 flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-black/55 backdrop-blur-md text-white border border-white/20">
+                  <Ticket className="w-3.5 h-3.5 text-lime-300" />
+                  {heroItem.category}
                 </span>
-                <span className="text-white/40">•</span>
-                <span className="inline-flex items-center gap-1 text-zinc-200">
-                  <MapPin className="w-3.5 h-3.5 text-violet-400" />
-                  {heroItem.cityLabel}
+                <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-violet-600/90 backdrop-blur-md text-white shadow-md">
+                  {heroItem.badge}
                 </span>
               </div>
 
-              <div className="space-y-1.5">
-                <h3 className="text-2xl sm:text-3xl font-black tracking-tight leading-[1.08] drop-shadow-sm">
-                  {heroItem.title}
-                </h3>
-                <p className="text-xs sm:text-sm text-zinc-300 font-medium line-clamp-1">
-                  {heroItem.venueLabel}
-                </p>
-              </div>
+              {/* Conteúdo Inferior */}
+              <div className="relative z-10 space-y-4 mt-auto pt-24 text-white">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-bold text-amber-300">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5" />
+                    {heroItem.dateLabel} • {heroItem.timeLabel}
+                  </span>
+                  <span className="text-white/40">•</span>
+                  <span className="inline-flex items-center gap-1 text-zinc-200">
+                    <MapPin className="w-3.5 h-3.5 text-violet-400" />
+                    {heroItem.cityLabel}
+                  </span>
+                </div>
 
-              <div className="flex items-center justify-between gap-3 pt-1">
-                <span className="text-xs font-bold text-zinc-200">
-                  {heroItem.priceLabel}
-                </span>
-                <span className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-xs sm:text-sm font-black bg-gradient-to-r from-violet-600 via-fuchsia-600 to-amber-500 text-white shadow-lg shadow-violet-600/30 group-hover:brightness-110 transition-all">
-                  <span>Comprar</span>
-                  <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
-                </span>
+                <div className="space-y-1.5">
+                  <h3 className="text-2xl sm:text-3xl font-black tracking-tight leading-[1.08] drop-shadow-sm">
+                    {heroItem.title}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-zinc-300 font-medium line-clamp-1">
+                    {heroItem.venueLabel}
+                  </p>
+                </div>
+
+                <div className="flex items-center justify-between gap-3 pt-1">
+                  <span className="text-xs font-bold text-zinc-200">
+                    {heroItem.priceLabel}
+                  </span>
+                  <span className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-xs sm:text-sm font-black bg-gradient-to-r from-violet-600 via-fuchsia-600 to-amber-500 text-white shadow-lg shadow-violet-600/30 group-hover:brightness-110 transition-all">
+                    <span>Comprar</span>
+                    <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
+                  </span>
+                </div>
               </div>
-            </div>
-          </Link>
-        </motion.div>
+            </Link>
+          </Tilt3DCard>
+        </RevealSection>
 
         {/* Grid 2x2 à Direita */}
-        <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <StaggerContainer className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-5">
           {secondaryItems.map((item) => (
-            <motion.div
-              key={item.id}
-              whileHover={{ y: -3 }}
-              transition={{ duration: 0.2 }}
-              className="flex"
-            >
+            <StaggerItem key={item.id} className="flex">
               <Link
                 href={`/eventos/${item.slug}`}
-                className={`group w-full rounded-3xl overflow-hidden border flex flex-col transition-all duration-300 ${
+                className={`group w-full rounded-3xl overflow-hidden border flex flex-col hover:-translate-y-1 transition-all duration-300 ${
                   isEditorial
                     ? "bg-white border-[#E7E5E0] shadow-sm hover:shadow-xl hover:border-violet-300"
                     : "bg-[#141418] border-white/10 hover:border-violet-500/40 shadow-lg"
@@ -401,9 +399,9 @@ export function LiveBentoShowcase({
                   </div>
                 </div>
               </Link>
-            </motion.div>
+            </StaggerItem>
           ))}
-        </div>
+        </StaggerContainer>
       </div>
     </section>
   );
@@ -553,8 +551,8 @@ export function FeaturedPostersCarousel({
   }
 
   return (
-    <section className="space-y-5">
-      {/* Cabeçalho com Eyebrow e Tracinho Colorido */}
+    <RevealSection>
+      <section className="space-y-5">
       <div className="flex items-end justify-between gap-4">
         <div>
           <p className="inline-flex items-center gap-2.5 text-xs font-black uppercase tracking-[0.22em]">
@@ -638,73 +636,76 @@ export function FeaturedPostersCarousel({
               transition={{ duration: 0.25 }}
               className="shrink-0"
             >
-              <Link
-                href={`/eventos/${poster.slug}`}
-                className={`group relative block w-[240px] sm:w-[252px] aspect-[2/3] rounded-3xl overflow-hidden border transition-all duration-300 ${
-                  isEditorial
-                    ? "border-[#E7E5E0] shadow-md hover:shadow-2xl"
-                    : "border-white/10 hover:border-violet-400/50 shadow-2xl"
-                }`}
-              >
-                {/* Arte Fotográfica do Cartaz */}
-                <img
-                  src={poster.image}
-                  alt={poster.headline}
-                  loading="lazy"
-                  className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                />
+              <Tilt3DCard maxTilt={6} className="rounded-3xl">
+                <Link
+                  href={`/eventos/${poster.slug}`}
+                  className={`group relative block w-[240px] sm:w-[252px] aspect-[2/3] rounded-3xl overflow-hidden border transition-all duration-300 ${
+                    isEditorial
+                      ? "border-[#E7E5E0] shadow-md hover:shadow-2xl"
+                      : "border-white/10 hover:border-violet-400/50 shadow-2xl"
+                  }`}
+                >
+                  {/* Arte Fotográfica do Cartaz */}
+                  <img
+                    src={poster.image}
+                    alt={poster.headline}
+                    loading="lazy"
+                    className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  />
 
-                {/* Overlay Editorial de Cartaz */}
-                <div
-                  className={`absolute inset-0 bg-gradient-to-b ${poster.accentClass}`}
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/30 to-black/25" />
+                  {/* Overlay Editorial de Cartaz */}
+                  <div
+                    className={`absolute inset-0 bg-gradient-to-b ${poster.accentClass}`}
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/30 to-black/25" />
 
-                {/* Estrutura Interna do Cartaz */}
-                <div className="relative z-10 h-full p-5 flex flex-col justify-between text-white">
-                  {/* Topo: Kicker de Turnê */}
-                  <div className="space-y-1">
-                    <span
-                      className={`inline-block text-[10px] font-black uppercase tracking-[0.22em] ${poster.tagColor}`}
-                    >
-                      {poster.kicker}
-                    </span>
-                    <div className="w-8 h-[2px] bg-white/40 rounded-full" />
-                  </div>
-
-                  {/* Base: Tipografia Forte de Turnê + Data/Local + Botão */}
-                  <div className="space-y-3">
+                  {/* Estrutura Interna do Cartaz */}
+                  <div className="relative z-10 h-full p-5 flex flex-col justify-between text-white">
+                    {/* Topo: Kicker de Turnê */}
                     <div className="space-y-1">
-                      <h3 className="text-xl sm:text-2xl font-black uppercase tracking-tight leading-[1.02] line-clamp-3 drop-shadow-md">
-                        {poster.headline}
-                      </h3>
-                      <p className="text-[11px] font-semibold text-white/75 line-clamp-1">
-                        {poster.subline}
-                      </p>
-                    </div>
-
-                    <div className="space-y-0.5 text-[11px] font-bold text-zinc-200 border-t border-white/15 pt-2.5">
-                      <p className={`tracking-wider ${poster.tagColor}`}>
-                        {poster.dateLabel}
-                      </p>
-                      <p className="truncate text-white/80 font-medium">
-                        {poster.venueLabel}
-                      </p>
-                    </div>
-
-                    <div className="pt-0.5">
-                      <span className="inline-flex items-center justify-between w-full px-3.5 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-[0.14em] bg-white/15 backdrop-blur-md border border-white/25 text-white group-hover:bg-white group-hover:text-[#0A0A0C] transition-all">
-                        <span>PRÓXIMOS SHOWS</span>
-                        <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+                      <span
+                        className={`inline-block text-[10px] font-black uppercase tracking-[0.22em] ${poster.tagColor}`}
+                      >
+                        {poster.kicker}
                       </span>
+                      <div className="w-8 h-[2px] bg-white/40 rounded-full" />
+                    </div>
+
+                    {/* Base: Tipografia Forte de Turnê + Data/Local + Botão */}
+                    <div className="space-y-3">
+                      <div className="space-y-1">
+                        <h3 className="text-xl sm:text-2xl font-black uppercase tracking-tight leading-[1.02] line-clamp-3 drop-shadow-md">
+                          {poster.headline}
+                        </h3>
+                        <p className="text-[11px] font-semibold text-white/75 line-clamp-1">
+                          {poster.subline}
+                        </p>
+                      </div>
+
+                      <div className="space-y-0.5 text-[11px] font-bold text-zinc-200 border-t border-white/15 pt-2.5">
+                        <p className={`tracking-wider ${poster.tagColor}`}>
+                          {poster.dateLabel}
+                        </p>
+                        <p className="truncate text-white/80 font-medium">
+                          {poster.venueLabel}
+                        </p>
+                      </div>
+
+                      <div className="pt-0.5">
+                        <span className="inline-flex items-center justify-between w-full px-3.5 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-[0.14em] bg-white/15 backdrop-blur-md border border-white/25 text-white group-hover:bg-white group-hover:text-[#0A0A0C] transition-all">
+                          <span>PRÓXIMOS SHOWS</span>
+                          <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+                        </span>
+                      </div>
                     </div>
                   </div>
-                </div>
-              </Link>
+                </Link>
+              </Tilt3DCard>
             </motion.div>
           ))}
         </div>
       </div>
     </section>
+    </RevealSection>
   );
 }

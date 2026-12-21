@@ -1,0 +1,33 @@
+{
+  "expo": {
+    "name": "MOOVA",
+    "slug": "moova-tickets",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "moova",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0A0A0C",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "br.com.moovatickets.app",
+      "backgroundColor": "#0A0A0C"
+    },
+    "android": {
+      "package": "br.com.moovatickets.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#0A0A0C"
+      }
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "static"
+    },
+    "plugins": [
+      "expo-router"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

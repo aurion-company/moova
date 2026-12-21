@@ -1,4 +1,5 @@
 import { prisma } from "@moova/database";
+import { canQueryDb, withDbTimeout } from "./db-guard";
 import { getHomeData, type ActiveUserDTO } from "./home-data";
 
 export interface EventTierDTO {
@@ -72,16 +73,22 @@ export async function getEventDetailBySlug(
   const home = await getHomeData();
 
   try {
-    const ev = await prisma.event.findUnique({
-      where: { slug },
-      include: {
-        organization: true,
-        ticketTiers: {
-          where: { isActive: true },
-          orderBy: { sortOrder: "asc" },
+    if (!home.dbConnected || !canQueryDb()) {
+      throw new Error("DB_OFFLINE");
+    }
+
+    const ev = await withDbTimeout(
+      prisma.event.findUnique({
+        where: { slug },
+        include: {
+          organization: true,
+          ticketTiers: {
+            where: { isActive: true },
+            orderBy: { sortOrder: "asc" },
+          },
         },
-      },
-    });
+      })
+    );
 
     if (ev) {
       const lineup = Array.isArray(ev.lineupJson)
@@ -217,17 +224,23 @@ export async function getVenueDetailBySlug(
   const home = await getHomeData();
 
   try {
-    const v = await prisma.venue.findUnique({
-      where: { slug },
-      include: {
-        benefits: { where: { isActive: true }, take: 1 },
-        reviews: {
-          include: { user: true },
-          orderBy: { createdAt: "desc" },
-          take: 10,
+    if (!home.dbConnected || !canQueryDb()) {
+      throw new Error("DB_OFFLINE");
+    }
+
+    const v = await withDbTimeout(
+      prisma.venue.findUnique({
+        where: { slug },
+        include: {
+          benefits: { where: { isActive: true }, take: 1 },
+          reviews: {
+            include: { user: true },
+            orderBy: { createdAt: "desc" },
+            take: 10,
+          },
         },
-      },
-    });
+      })
+    );
 
     if (v) {
       const gallery = Array.isArray(v.galleryJson)
@@ -301,7 +314,7 @@ export async function getVenueDetailBySlug(
         comment:
           "Experiência impecável! Fiz a reserva pelo Moova e ainda abati R$ 20,00 com meus Moovs no fechamento da conta.",
         isVerified: true,
-        createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
+        createdAt: new Date(Date.parse("2026-12-22T22:00:00-03:00") - 2 * 24 * 60 * 60 * 1000).toISOString(),
       },
       {
         id: "rev-2",
@@ -312,7 +325,7 @@ export async function getVenueDetailBySlug(
         comment:
           "Ambiente incrível para esquenta antes dos eventos do fim de semana. Atendimento muito ágil.",
         isVerified: true,
-        createdAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(),
+        createdAt: new Date(Date.parse("2026-12-22T22:00:00-03:00") - 5 * 24 * 60 * 60 * 1000).toISOString(),
       },
     ],
     activeUser: home.activeUser,

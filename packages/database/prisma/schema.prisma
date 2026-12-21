@@ -153,6 +153,7 @@ model User {
   squadSplitShares  SquadSplitShare[]
   orders            Order[]
   resaleListings    ResaleListing[]
+  biometrics        UserBiometrics?
 
   @@map("users")
 }
@@ -287,6 +288,7 @@ model TicketTier {
   isVip         Boolean       @default(false) @map("is_vip")
   isHalfPrice   Boolean       @default(false) @map("is_half_price")
   isActive      Boolean       @default(true) @map("is_active")
+  maxPerCpf     Int           @default(4) @map("max_per_cpf")
   sortOrder     Int           @default(0) @map("sort_order")
 
   event      Event       @relation(fields: [eventId], references: [id], onDelete: Cascade)
@@ -420,6 +422,9 @@ model VenueReservation {
   userId      String            @map("user_id")
   partySize   Int               @map("party_size")
   reservedFor DateTime          @map("reserved_for")
+  depositCents Int              @default(0) @map("deposit_cents")
+  depositPaid Boolean           @default(false) @map("deposit_paid")
+  noShowFeeCents Int            @default(0) @map("no_show_fee_cents")
   status      ReservationStatus @default(CONFIRMED)
   checkedInAt DateTime?         @map("checked_in_at")
   createdAt   DateTime          @default(now()) @map("created_at")
@@ -872,4 +877,193 @@ model EventMerchOrder {
 
   @@index([eventSlug, status])
   @@map("event_merch_orders")
+}
+
+// ============================================================================
+// 13. BIOMETRIA FACIAL PRÓPRIA (EMBEDDINGS 1:1 + CONSENTIMENTO LGPD)
+// ============================================================================
+
+model UserBiometrics {
+  id             String   @id @default(cuid())
+  userId         String   @unique @map("user_id")
+  embeddingFront Json     @map("embedding_front") // Vetor numérico 128d
+  embeddingLeft  Json?    @map("embedding_left")  // Ângulo esquerdo
+  embeddingRight Json?    @map("embedding_right") // Ângulo direito
+  livenessPassed Boolean  @default(true) @map("liveness_passed")
+  documentPhoto  String?  @map("document_photo")  // Opcional para conferência visual
+  consentAt      DateTime @map("consent_at")      // Obrigatório pela LGPD
+  consentVersion String   @default("1.0") @map("consent_version")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_biometrics")
+}
+
+// ============================================================================
+// 14. MOOVA FOTOS (GALERIA IA FACIAL + CLOUDFLARE R2 + SPLIT FOTÓGRAFO/PRODUTOR)
+// ============================================================================
+
+model EventPhotoAlbum {
+  id                    String   @id @default(cuid())
+  eventSlug             String   @map("event_slug")
+  orgId                 String   @map("org_id")
+  photographerName      String   @map("photographer_name")
+  pricingMode           String   @default("PAY_PER_PHOTO") @map("pricing_mode") // PAY_PER_PHOTO, FREE_BRANDED_B2B
+  singlePhotoPriceCents Int      @default(1200) @map("single_photo_price_cents")
+  combo3PriceCents      Int      @default(2490) @map("combo3_price_cents")
+  allPhotosPriceCents   Int      @default(3990) @map("all_photos_price_cents")
+  creatorSplitPercent   Decimal  @default(65.00) @map("creator_split_percent") @db.Decimal(5, 2)
+  moovaSplitPercent     Decimal  @default(35.00) @map("moova_split_percent") @db.Decimal(5, 2)
+  b2bFlatFeeCents       Int      @default(19900) @map("b2b_flat_fee_cents")
+  r2BucketPrefix        String   @map("r2_bucket_prefix")
+  totalPhotos           Int      @default(0) @map("total_photos")
+  emailNotifiedCount    Int      @default(0) @map("email_notified_count")
+  createdAt             DateTime @default(now()) @map("created_at")
+
+  photos EventPhoto[]
+  orders PhotoOrder[]
+
+  @@index([eventSlug])
+  @@map("event_photo_albums")
+}
+
+model EventPhoto {
+  id                 String   @id @default(cuid())
+  albumId            String   @map("album_id")
+  r2OriginalKey      String   @map("r2_original_key") // Privado no Cloudflare R2 (alta resolução)
+  previewUrl         String   @map("preview_url")     // Comprimido 960px + marca d'água anti-IA
+  faceEmbeddingsJson Json     @default("[]") @map("face_embeddings_json")
+  matchedUserIdsJson Json     @default("[]") @map("matched_user_ids_json")
+  dismissedByJson    Json     @default("[]") @map("dismissed_by_json") // LGPD "Não sou eu"
+  takenAt            DateTime @default(now()) @map("taken_at")
+
+  album EventPhotoAlbum @relation(fields: [albumId], references: [id], onDelete: Cascade)
+
+  @@index([albumId])
+  @@map("event_photos")
+}
+
+model PhotoOrder {
+  id                String   @id @default(cuid())
+  albumId           String   @map("album_id")
+  userId            String   @map("user_id")
+  packageType       String   @map("package_type") // SINGLE, COMBO_3, ALL_PHOTOS, FREE_PASS_PERK
+  photoIdsJson      Json     @map("photo_ids_json")
+  grossCents        Int      @map("gross_cents")
+  passDiscountCents Int      @default(0) @map("pass_discount_cents")
+  moovsUsedCents    Int      @default(0) @map("moovs_used_cents")
+  netPaidCents      Int      @map("net_paid_cents")
+  gatewayFeeCents   Int      @default(0) @map("gateway_fee_cents")
+  creatorNetCents   Int      @default(0) @map("creator_net_cents")
+  moovaNetCents     Int      @default(0) @map("moova_net_cents")
+  paymentMethod     String   @default("PIX") @map("payment_method")
+  status            String   @default("PAID")
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  album EventPhotoAlbum @relation(fields: [albumId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@map("photo_orders")
+}
+
+// ============================================================================
+// 15. CORTESIAS, PULSEIRAS NFC, COMANDAS/MESAS, KDS COZINHA & NFC-e FISCAL
+// ============================================================================
+
+model CourtesyTicket {
+  id         String   @id @default(cuid())
+  eventSlug  String   @map("event_slug")
+  orgId      String   @map("org_id")
+  code       String   @unique
+  guestName  String   @map("guest_name")
+  guestCpf   String?  @map("guest_cpf")
+  guestEmail String?  @map("guest_email")
+  tierName   String   @default("Cortesia VIP") @map("tier_name")
+  validUntil DateTime @map("valid_until")
+  status     String   @default("ISSUED") // ISSUED, USED, EXPIRED, REVOKED
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([eventSlug, status])
+  @@map("courtesy_tickets")
+}
+
+model NfcCashlessTag {
+  id           String   @id @default(cuid())
+  uid          String   @unique // Ex: NFC-04A8F29C
+  userId       String?  @map("user_id")
+  holderName   String?  @map("holder_name")
+  eventSlug    String   @map("event_slug")
+  balanceCents Int      @default(0) @map("balance_cents")
+  status       String   @default("ACTIVE") // ACTIVE, BLOCKED, RETURNED
+  linkedAt     DateTime @default(now()) @map("linked_at")
+
+  @@index([eventSlug, status])
+  @@map("nfc_cashless_tags")
+}
+
+model TableTab {
+  id           String    @id @default(cuid())
+  eventSlug    String    @map("event_slug")
+  orgId        String    @map("org_id")
+  tableNumber  String    @map("table_number") // Ex: Mesa 12 ou Comanda #045
+  customerName String    @map("customer_name")
+  nfcTagUid    String?   @map("nfc_tag_uid")
+  itemsJson    Json      @default("[]") @map("items_json")
+  totalCents   Int       @default(0) @map("total_cents")
+  status       String    @default("OPEN") // OPEN, CLOSED, PAID
+  openedAt     DateTime  @default(now()) @map("opened_at")
+  closedAt     DateTime? @map("closed_at")
+
+  @@index([eventSlug, status])
+  @@map("table_tabs")
+}
+
+model KdsOrder {
+  id          String   @id @default(cuid())
+  eventSlug   String   @map("event_slug")
+  orderNumber String   @map("order_number") // Ex: #KDS-104
+  station     String   @default("COZINHA") // COZINHA, BAR
+  origin      String   @default("TOTEM") // TOTEM, PDV, BAR_DIGITAL, COMANDA
+  customer    String?
+  itemsJson   Json     @default("[]") @map("items_json")
+  status      String   @default("NEW") // NEW, PREPARING, READY, DELIVERED
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@index([eventSlug, station, status])
+  @@map("kds_orders")
+}
+
+model FiscalConfig {
+  id                String   @id @default(cuid())
+  orgId             String   @unique @map("org_id")
+  provider          String   @default("FOCUS_NFE") // FOCUS_NFE, ENOTAS, PLUGNOTAS
+  cnpj              String
+  inscricaoEstadual String?  @map("inscricao_estadual")
+  cscId             String?  @map("csc_id")
+  cscToken          String?  @map("csc_token")
+  environment       String   @default("HOMOLOGACAO") // HOMOLOGACAO, PRODUCAO
+  apiKey            String   @default("") @map("api_key")
+  autoEmitOnSale    Boolean  @default(true) @map("auto_emit_on_sale")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  @@map("fiscal_configs")
+}
+
+model FiscalInvoice {
+  id         String   @id @default(cuid())
+  orgId      String   @map("org_id")
+  orderRef   String   @map("order_ref")
+  type       String   @default("NFCE")
+  provider   String   @default("FOCUS_NFE")
+  accessKey  String   @unique @map("access_key")
+  danfeUrl   String?  @map("danfe_url")
+  totalCents Int      @map("total_cents")
+  status     String   @default("AUTHORIZED") // AUTHORIZED, PENDING, REJECTED
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([orgId, status])
+  @@map("fiscal_invoices")
 }

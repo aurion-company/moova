@@ -1,4 +1,5 @@
 import { prisma } from "@moova/database";
+import { canQueryDb, withDbTimeout } from "./db-guard";
 import { getHomeData, type ActiveUserDTO, type HomeEventDTO, type HomeVenueDTO } from "./home-data";
 
 export interface WalletTicketDTO {
@@ -84,7 +85,12 @@ export async function getWalletPageData(): Promise<WalletPageData> {
   const home = await getHomeData();
 
   try {
-    const [ticketRows, resRows, ledgerRows] = await Promise.all([
+    if (!home.dbConnected || !canQueryDb()) {
+      throw new Error("DB_OFFLINE");
+    }
+
+    const [ticketRows, resRows, ledgerRows] = await withDbTimeout(
+      Promise.all([
       prisma.ticket.findMany({
         where: { ownerUserId: home.activeUser.id },
         include: {
@@ -102,7 +108,8 @@ export async function getWalletPageData(): Promise<WalletPageData> {
         orderBy: { createdAt: "desc" },
         take: 20,
       }),
-    ]);
+    ])
+    );
 
     return {
       activeUser: home.activeUser,
@@ -143,7 +150,7 @@ export async function getWalletPageData(): Promise<WalletPageData> {
       ],
     };
   } catch {
-    const now = Date.now();
+    const now = Date.parse("2026-12-22T22:00:00-03:00");
     return {
       activeUser: home.activeUser,
       tickets: [
@@ -216,20 +223,26 @@ export async function getSquadsPageData(): Promise<SquadsPageData> {
   const home = await getHomeData();
 
   try {
-    const squadRows = await prisma.squad.findMany({
-      include: {
-        members: { include: { user: true } },
-        polls: {
-          include: { event: true, venue: true, votes: true },
-          orderBy: { createdAt: "desc" },
+    if (!home.dbConnected || !canQueryDb()) {
+      throw new Error("DB_OFFLINE");
+    }
+
+    const squadRows = await withDbTimeout(
+      prisma.squad.findMany({
+        include: {
+          members: { include: { user: true } },
+          polls: {
+            include: { event: true, venue: true, votes: true },
+            orderBy: { createdAt: "desc" },
+          },
+          splitOrders: {
+            include: { shares: true },
+            orderBy: { createdAt: "desc" },
+          },
         },
-        splitOrders: {
-          include: { shares: true },
-          orderBy: { createdAt: "desc" },
-        },
-      },
-      orderBy: { createdAt: "desc" },
-    });
+        orderBy: { createdAt: "desc" },
+      })
+    );
 
     return {
       activeUser: home.activeUser,
@@ -305,7 +318,7 @@ export async function getSquadsPageData(): Promise<SquadsPageData> {
               totalGrossCents: 40000,
               shareCount: 4,
               paidCount: 2,
-              expiresAt: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(),
+              expiresAt: new Date(Date.parse("2026-12-22T22:00:00-03:00") + 2 * 60 * 60 * 1000).toISOString(),
             },
           ],
         },

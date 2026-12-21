@@ -13,6 +13,9 @@ import {
   Users,
   Clock,
   CheckCircle2,
+  QrCode,
+  CreditCard,
+  AlertTriangle,
 } from "lucide-react";
 import type { VenueDetailDTO } from "@/lib/detail-data";
 import {
@@ -23,6 +26,14 @@ import { CompanionWidget } from "./CompanionWidget";
 import { LocationMapSection } from "./LocationMapSection";
 
 const TIME_SLOTS = ["18:30", "19:30", "20:30", "21:30", "22:00"];
+const DEPOSIT_PER_PERSON_CENTS = 2500; // R$ 25,00 por pessoa
+
+function formatCurrencyBRL(cents: number) {
+  return (cents / 100).toLocaleString("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+  });
+}
 
 export function VenueDetailClient({ venue }: { venue: VenueDetailDTO }) {
   const [partySize, setPartySize] = useState(2);
@@ -30,10 +41,17 @@ export function VenueDetailClient({ venue }: { venue: VenueDetailDTO }) {
     new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
   );
   const [timeSlot, setTimeSlot] = useState("20:30");
+  const [depositMethod, setDepositMethod] = useState<"PIX" | "CARD_PREAUTH">(
+    "PIX"
+  );
   const [reservationResult, setReservationResult] =
     useState<CreateReservationResult | null>(null);
   const [voucherCode, setVoucherCode] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  const totalDepositCents = DEPOSIT_PER_PERSON_CENTS * partySize;
+  const totalDepositBRL = formatCurrencyBRL(totalDepositCents);
+  const depositPerPersonBRL = formatCurrencyBRL(DEPOSIT_PER_PERSON_CENTS);
 
   const priceSymbols = "$".repeat(Math.max(1, Math.min(4, venue.priceRange)));
   const maxDiscountBRL = (venue.maxMoovsDiscountCents / 100).toLocaleString(
@@ -265,27 +283,62 @@ export function VenueDetailClient({ venue }: { venue: VenueDetailDTO }) {
               <h2 className="text-xl font-black">Reservar Mesa</h2>
 
               {reservationResult ? (
-                <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-5 text-center space-y-3">
-                  <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto" />
-                  <h3 className="font-black text-lg text-emerald-950">
-                    Mesa Confirmada!
-                  </h3>
-                  <p className="text-xs text-emerald-800">
-                    Código de check-in:{" "}
-                    <span className="font-mono font-black text-sm">
+                <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-5 space-y-4">
+                  <div className="text-center space-y-2">
+                    <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto" />
+                    <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[11px] font-black tracking-wider">
+                      STATUS: CONFIRMED
+                    </div>
+                    <h3 className="font-black text-lg text-emerald-950">
+                      Mesa Confirmada!
+                    </h3>
+                  </div>
+
+                  <div className="rounded-xl bg-white border border-emerald-200 p-3.5 text-center space-y-1">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+                      Código de Check-in da Mesa
+                    </p>
+                    <p className="font-mono font-black text-xl tracking-widest text-emerald-900">
                       {reservationResult.confirmationCode}
-                    </span>
-                  </p>
-                  <p className="text-xs text-zinc-600">
-                    {partySize} pessoas • {dateIso} às {timeSlot}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setReservationResult(null)}
-                    className="text-xs font-bold text-violet-700 hover:underline cursor-pointer"
-                  >
-                    Fazer outra reserva
-                  </button>
+                    </p>
+                    <p className="text-xs text-zinc-600">
+                      {partySize} {partySize === 1 ? "pessoa" : "pessoas"} •{" "}
+                      {dateIso} às {timeSlot}
+                    </p>
+                  </div>
+
+                  <div className="rounded-xl bg-white/80 border border-emerald-200/80 p-3.5 space-y-1.5 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="text-zinc-600 font-medium">
+                        {depositMethod === "PIX"
+                          ? "Sinal pago via Pix Instantâneo"
+                          : "Sinal pré-autorizado no Cartão"}
+                      </span>
+                      <span className="font-black text-emerald-800">
+                        {totalDepositBRL}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] text-zinc-500">
+                      <span>Crédito integral na mesa</span>
+                      <span className="font-semibold text-emerald-700">
+                        100% em consumação
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 mt-1">
+                      Política Anti No-Show: cancelamento gratuito até 3h antes
+                      do horário reservado.
+                    </p>
+                  </div>
+
+                  <div className="text-center">
+                    <button
+                      type="button"
+                      onClick={() => setReservationResult(null)}
+                      className="text-xs font-bold text-violet-700 hover:underline cursor-pointer"
+                    >
+                      Fazer outra reserva
+                    </button>
+                  </div>
                 </div>
               ) : (
                 <>
@@ -340,6 +393,65 @@ export function VenueDetailClient({ venue }: { venue: VenueDetailDTO }) {
                         ))}
                       </div>
                     </div>
+
+                    {/* Cobrança de Sinal Antecipado (100% Consumação) */}
+                    <div className="rounded-2xl bg-[#FAF9F6] border border-[#E7E5E0] p-4 space-y-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="text-xs font-black text-zinc-900">
+                            Sinal Antecipado ({depositPerPersonBRL} por pessoa)
+                          </p>
+                          <p className="text-[11px] text-emerald-700 font-semibold mt-0.5">
+                            100% convertido em consumação na mesa
+                          </p>
+                        </div>
+                        <span className="text-base font-black text-zinc-900">
+                          {totalDepositBRL}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setDepositMethod("PIX")}
+                          className={`flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
+                            depositMethod === "PIX"
+                              ? "bg-zinc-900 text-white border-zinc-900"
+                              : "bg-white text-zinc-700 border-[#E7E5E0] hover:border-zinc-400"
+                          }`}
+                        >
+                          <QrCode className="w-3.5 h-3.5 shrink-0" />
+                          <span>Pix Instantâneo</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDepositMethod("CARD_PREAUTH")}
+                          className={`flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
+                            depositMethod === "CARD_PREAUTH"
+                              ? "bg-zinc-900 text-white border-zinc-900"
+                              : "bg-white text-zinc-700 border-[#E7E5E0] hover:border-zinc-400"
+                          }`}
+                        >
+                          <CreditCard className="w-3.5 h-3.5 shrink-0" />
+                          <span>Cartão (Pré-aut.)</span>
+                        </button>
+                      </div>
+
+                      {/* Política Anti No-Show */}
+                      <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 flex items-start gap-2">
+                        <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                        <div className="space-y-0.5">
+                          <p className="text-[11px] font-black text-amber-900 uppercase tracking-wide">
+                            Política Anti No-Show
+                          </p>
+                          <p className="text-[11px] text-amber-800 leading-relaxed">
+                            Cancelamento gratuito até 3h antes; em caso de não
+                            comparecimento (No-Show), o sinal é retido pelo
+                            estabelecimento.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
                   </div>
 
                   <button
@@ -349,8 +461,10 @@ export function VenueDetailClient({ venue }: { venue: VenueDetailDTO }) {
                     className="w-full py-3.5 rounded-2xl bg-zinc-900 hover:bg-violet-700 text-white font-black text-sm transition-colors cursor-pointer disabled:opacity-50"
                   >
                     {isPending
-                      ? "Confirmando reserva..."
-                      : `Confirmar Reserva (${partySize}p • ${timeSlot})`}
+                      ? "Confirmando reserva e sinal..."
+                      : depositMethod === "PIX"
+                        ? `Confirmar Reserva & Sinal Pix (${totalDepositBRL})`
+                        : `Pré-autorizar ${totalDepositBRL} e Confirmar`}
                   </button>
                 </>
               )}
