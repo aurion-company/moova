@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Wand2,
   Download,
@@ -12,6 +12,11 @@ import {
   Filter,
   Sparkles,
   Trash2,
+  History,
+  Clock,
+  FolderOpen,
+  Save,
+  RotateCcw,
 } from "lucide-react";
 import {
   analyzeEmailBatch,
@@ -20,6 +25,23 @@ import {
 } from "@/lib/email-hygiene";
 
 type FilterTab = "ALL" | "FIXED" | "VALID" | "INVALID" | "DUPLICATE";
+
+interface SavedHygieneRun {
+  id: string;
+  createdAt: string;
+  listName: string;
+  fileName: string;
+  rawInput: string;
+  total: number;
+  readyCount: number;
+  corporateCount: number;
+  fixedCount: number;
+  invalidCount: number;
+  duplicateCount: number;
+  recoveryPct: number;
+}
+
+const HISTORY_STORAGE_KEY = "moova_email_hygiene_history_v1";
 
 function downloadTextFile(filename: string, content: string, mime = "text/csv;charset=utf-8;") {
   const blob = new Blob(["\uFEFF" + content], { type: mime });
@@ -42,9 +64,159 @@ function escapeCsv(value: string): string {
 
 export function EmailHygienePanel() {
   const [rawInput, setRawInput] = useState(SAMPLE_EMAIL_BATCH);
+  const [listName, setListName] = useState("base-leads-moova-exemplo");
+  const [fileName, setFileName] = useState("base-leads-moova-exemplo.csv");
   const [activeFilter, setActiveFilter] = useState<FilterTab>("ALL");
   const [selectedProvider, setSelectedProvider] = useState<string>("ALL");
   const [copiedToast, setCopiedToast] = useState<string | null>(null);
+  const [history, setHistory] = useState<SavedHygieneRun[]>([]);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(HISTORY_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved) as SavedHygieneRun[];
+        if (Array.isArray(parsed)) {
+          setHistory(parsed);
+          return;
+        }
+      }
+      // Semente inicial para demonstrar o histórico pronto para download imediato
+      const initialReport = analyzeEmailBatch(SAMPLE_EMAIL_BATCH);
+      const corpCount = initialReport.readyToSend.filter(
+        (r) => r.provider === "corporativo / outro"
+      ).length;
+      const seedRun: SavedHygieneRun = {
+        id: "hygiene-seed-1",
+        createdAt: new Date().toLocaleString("pt-BR"),
+        listName: "base-leads-moova-exemplo",
+        fileName: "base-leads-moova-exemplo.csv",
+        rawInput: SAMPLE_EMAIL_BATCH,
+        total: initialReport.total,
+        readyCount: initialReport.readyToSend.length,
+        corporateCount: corpCount,
+        fixedCount: initialReport.fixed.length,
+        invalidCount: initialReport.invalid.length,
+        duplicateCount: initialReport.duplicates.length,
+        recoveryPct:
+          initialReport.total > 0
+            ? Math.round((initialReport.readyToSend.length / initialReport.total) * 100)
+            : 0,
+      };
+      setHistory([seedRun]);
+    } catch {
+      // Fallback seguro caso localStorage esteja indisponível
+    }
+  }, []);
+
+  function persistHistory(next: SavedHygieneRun[]) {
+    setHistory(next);
+    try {
+      window.localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(next.slice(0, 30)));
+    } catch {
+      // Ignora erro de quota do navegador
+    }
+  }
+
+  function saveRunToHistory(
+    inputText: string,
+    customListName?: string,
+    customFileName?: string
+  ) {
+    const analyzed = analyzeEmailBatch(inputText);
+    if (analyzed.total === 0) return;
+
+    const corpCount = analyzed.readyToSend.filter(
+      (r) => r.provider === "corporativo / outro"
+    ).length;
+    const name = (customListName ?? listName).trim() || "lista-higienizada";
+    const file = (customFileName ?? fileName).trim() || `${name}.csv`;
+
+    const entry: SavedHygieneRun = {
+      id: `hygiene-${Date.now()}`,
+      createdAt: new Date().toLocaleString("pt-BR"),
+      listName: name,
+      fileName: file,
+      rawInput: inputText,
+      total: analyzed.total,
+      readyCount: analyzed.readyToSend.length,
+      corporateCount: corpCount,
+      fixedCount: analyzed.fixed.length,
+      invalidCount: analyzed.invalid.length,
+      duplicateCount: analyzed.duplicates.length,
+      recoveryPct:
+        analyzed.total > 0
+          ? Math.round((analyzed.readyToSend.length / analyzed.total) * 100)
+          : 0,
+    };
+
+    persistHistory([entry, ...history]);
+    setCopiedToast(`Higienização "${name}" salva no histórico!`);
+    setTimeout(() => setCopiedToast(null), 2600);
+  }
+
+  function handleReopenRun(run: SavedHygieneRun) {
+    setRawInput(run.rawInput);
+    setListName(run.listName);
+    setFileName(run.fileName);
+    setActiveFilter("ALL");
+    setSelectedProvider("ALL");
+    setCopiedToast(`Lista "${run.listName}" carregada no painel!`);
+    setTimeout(() => setCopiedToast(null), 2600);
+  }
+
+  function handleDeleteRun(id: string) {
+    persistHistory(history.filter((item) => item.id !== id));
+  }
+
+  function downloadRunCsv(
+    run: SavedHygieneRun,
+    mode: "READY" | "FIXED" | "INVALID"
+  ) {
+    const rep = analyzeEmailBatch(run.rawInput);
+    const safePrefix = run.listName.replace(/[^a-z0-9-_]/gi, "_") || "lista";
+
+    if (mode === "READY") {
+      const rows = [
+        "email,status,provedor,email_original,motivo",
+        ...rep.readyToSend.map((r) =>
+          [
+            escapeCsv(r.normalized),
+            r.status === "FIXED" ? "CORRIGIDO" : "VALIDO",
+            escapeCsv(r.provider),
+            escapeCsv(r.original),
+            escapeCsv(r.reason),
+          ].join(",")
+        ),
+      ];
+      downloadTextFile(`${safePrefix}_prontos.csv`, rows.join("\n"));
+      return;
+    }
+
+    if (mode === "FIXED") {
+      const rows = [
+        "email_original,email_corrigido,provedor,correcao_aplicada",
+        ...rep.fixed.map((r) =>
+          [
+            escapeCsv(r.original),
+            escapeCsv(r.normalized),
+            escapeCsv(r.provider),
+            escapeCsv(r.reason),
+          ].join(",")
+        ),
+      ];
+      downloadTextFile(`${safePrefix}_corrigidos.csv`, rows.join("\n"));
+      return;
+    }
+
+    const rows = [
+      "email_original,motivo",
+      ...rep.invalid.map((r) =>
+        [escapeCsv(r.original), escapeCsv(r.reason)].join(",")
+      ),
+    ];
+    downloadTextFile(`${safePrefix}_invalidos.csv`, rows.join("\n"));
+  }
 
   const report = useMemo(() => analyzeEmailBatch(rawInput), [rawInput]);
 
@@ -82,10 +254,14 @@ export function EmailHygienePanel() {
   function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
+    const baseName = file.name.replace(/\.(csv|txt)$/i, "");
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === "string") {
         setRawInput(reader.result);
+        setListName(baseName);
+        setFileName(file.name);
+        saveRunToHistory(reader.result, baseName, file.name);
       }
     };
     reader.readAsText(file, "UTF-8");
@@ -218,8 +394,34 @@ export function EmailHygienePanel() {
       </div>
 
       {/* Área de Entrada */}
-      <div className="space-y-1.5">
-        <label className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+      <div className="space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex-1 min-w-[220px] flex items-center gap-2">
+            <label className="text-[11px] font-bold uppercase tracking-wider text-zinc-400 shrink-0">
+              Nome da Lista:
+            </label>
+            <input
+              type="text"
+              value={listName}
+              onChange={(e) => {
+                setListName(e.target.value);
+                setFileName(`${e.target.value.trim() || "lista"}.csv`);
+              }}
+              placeholder="ex: leads-festival-brasilia"
+              className="flex-1 max-w-sm rounded-lg bg-[#0A0A0C] border border-white/10 px-3 py-1.5 text-xs text-white outline-none focus:border-violet-500"
+            />
+          </div>
+          <button
+            type="button"
+            disabled={report.total === 0}
+            onClick={() => saveRunToHistory(rawInput)}
+            className="px-3.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 disabled:opacity-40 border border-emerald-500/30 text-emerald-200 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <Save className="w-3.5 h-3.5" />
+            Salvar no Histórico
+          </button>
+        </div>
+        <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-400">
           Lista de E-mails (1 por linha, separados por vírgula ou ponto-e-vírgula)
         </label>
         <textarea
@@ -483,6 +685,126 @@ export function EmailHygienePanel() {
               </tbody>
             </table>
           </div>
+        </div>
+      </div>
+
+      {/* Histórico de Higienizações Salvas (acesso rápido para reabrir e baixar novamente) */}
+      <div className="rounded-2xl bg-[#0A0A0C] border border-white/10 p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h4 className="text-sm font-black text-white flex items-center gap-2">
+              <History className="w-4 h-4 text-violet-400" />
+              Histórico de Higienizações Salvas
+            </h4>
+            <p className="text-[11px] text-zinc-400 mt-0.5">
+              Relatórios de listas já processadas — clique para reabrir ou baixar novamente os CSVs separados.
+            </p>
+          </div>
+          <span className="text-[11px] font-bold text-zinc-400 px-2.5 py-1 rounded-full bg-white/5 border border-white/10">
+            {history.length} {history.length === 1 ? "relatório salvo" : "relatórios salvos"}
+          </span>
+        </div>
+
+        <div className="rounded-xl border border-white/10 overflow-x-auto">
+          <table className="w-full text-left text-xs min-w-[760px]">
+            <thead className="bg-white/5 text-[10px] uppercase tracking-wider text-zinc-400">
+              <tr>
+                <th className="px-3.5 py-2.5">Data</th>
+                <th className="px-3.5 py-2.5">Lista / Arquivo</th>
+                <th className="px-3.5 py-2.5">Importados</th>
+                <th className="px-3.5 py-2.5">Prontos</th>
+                <th className="px-3.5 py-2.5">Corrigidos</th>
+                <th className="px-3.5 py-2.5">Inválidos</th>
+                <th className="px-3.5 py-2.5">Aproveitamento</th>
+                <th className="px-3.5 py-2.5 text-right">Baixar Novamente / Ações</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/5">
+              {history.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="px-4 py-6 text-center text-zinc-500">
+                    Nenhuma higienização salva ainda. Importe um CSV ou clique em &ldquo;Salvar no Histórico&rdquo;.
+                  </td>
+                </tr>
+              ) : (
+                history.map((run) => (
+                  <tr key={run.id} className="hover:bg-white/[0.03]">
+                    <td className="px-3.5 py-3 text-[11px] text-zinc-400 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Clock className="w-3.5 h-3.5 text-zinc-500" />
+                        {run.createdAt}
+                      </span>
+                    </td>
+                    <td className="px-3.5 py-3">
+                      <p className="font-bold text-white leading-tight">{run.listName}</p>
+                      <p className="text-[11px] text-zinc-500 font-mono">{run.fileName}</p>
+                    </td>
+                    <td className="px-3.5 py-3 font-bold text-zinc-200">{run.total}</td>
+                    <td className="px-3.5 py-3">
+                      <span className="font-black text-emerald-400">{run.readyCount}</span>
+                      <span className="text-[10px] text-zinc-500 ml-1">
+                        ({run.corporateCount} corp)
+                      </span>
+                    </td>
+                    <td className="px-3.5 py-3 font-bold text-violet-300">{run.fixedCount}</td>
+                    <td className="px-3.5 py-3 font-bold text-red-400">{run.invalidCount}</td>
+                    <td className="px-3.5 py-3 font-black text-white">{run.recoveryPct}%</td>
+                    <td className="px-3.5 py-3">
+                      <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                        <button
+                          type="button"
+                          onClick={() => handleReopenRun(run)}
+                          title="Reabrir esta lista no editor"
+                          className="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-[11px] font-bold text-white inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <FolderOpen className="w-3 h-3 text-violet-300" />
+                          Abrir
+                        </button>
+                        <button
+                          type="button"
+                          disabled={run.readyCount === 0}
+                          onClick={() => downloadRunCsv(run, "READY")}
+                          title="Baixar CSV com e-mails prontos para envio"
+                          className="px-2.5 py-1.5 rounded-lg bg-lime-400/20 hover:bg-lime-400/30 disabled:opacity-30 border border-lime-400/30 text-[11px] font-bold text-lime-300 inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <Download className="w-3 h-3" />
+                          Prontos
+                        </button>
+                        <button
+                          type="button"
+                          disabled={run.fixedCount === 0}
+                          onClick={() => downloadRunCsv(run, "FIXED")}
+                          title="Baixar CSV somente dos corrigidos (De -> Para)"
+                          className="px-2.5 py-1.5 rounded-lg bg-violet-500/20 hover:bg-violet-500/30 disabled:opacity-30 border border-violet-500/30 text-[11px] font-bold text-violet-200 inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <RotateCcw className="w-3 h-3" />
+                          Corrigidos
+                        </button>
+                        <button
+                          type="button"
+                          disabled={run.invalidCount === 0}
+                          onClick={() => downloadRunCsv(run, "INVALID")}
+                          title="Baixar CSV somente dos inválidos"
+                          className="px-2.5 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 disabled:opacity-30 border border-red-500/30 text-[11px] font-bold text-red-300 inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <Download className="w-3 h-3" />
+                          Inválidos
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteRun(run.id)}
+                          title="Remover do histórico"
+                          className="p-1.5 rounded-lg bg-white/5 hover:bg-red-500/20 text-zinc-400 hover:text-red-300 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
       </div>
     </div>
