@@ -9,8 +9,11 @@ import {
   loadLocalBiometrics,
   type BiometricProfile,
 } from "@/lib/biometrics";
+import { USER_AREA_I18N, useMoovaLang } from "@/lib/i18n";
 
 export default function ContaPage() {
+  const activeLang = useMoovaLang();
+  const ut = USER_AREA_I18N[activeLang];
   const [subTab, setSubTab] = useState<"DADOS" | "ENDERECO" | "BIOMETRIA">("DADOS");
   const [requestSent, setRequestSent] = useState<string | null>(null);
   const [biometrics, setBiometrics] = useState<BiometricProfile | null>(null);
@@ -74,7 +77,7 @@ export default function ContaPage() {
           href="/"
           className="inline-flex items-center gap-2 text-xs font-bold text-zinc-400 hover:text-white"
         >
-          <ArrowLeft className="w-4 h-4" /> Voltar para Home
+          <ArrowLeft className="w-4 h-4" /> {ut.backHome}
         </Link>
         <img
           src="/brand/White.svg"
@@ -94,13 +97,13 @@ export default function ContaPage() {
               href="/conta"
               className="flex items-center gap-2.5 py-2 text-white font-bold"
             >
-              <User className="w-4 h-4" /> Dados pessoais
+              <User className="w-4 h-4" /> {ut.conta.personalData}
             </Link>
             <Link
               href="/wallet"
               className="flex items-center gap-2.5 py-2 text-zinc-400 hover:text-white"
             >
-              <Ticket className="w-4 h-4" /> Meus Ingressos
+              <Ticket className="w-4 h-4" /> {ut.conta.myOrders}
             </Link>
           </div>
 

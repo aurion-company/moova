@@ -9,6 +9,15 @@ export interface MultiCardAllocation {
   amountCents: number;
 }
 
+export interface EvidencePackDTO {
+  buyerIp: string;
+  buyerUserAgent: string;
+  termsAcceptedAt: string;
+  deviceFingerprint?: string;
+  threeDsAuthenticated: boolean;
+  biometricVerified?: boolean;
+}
+
 export interface GatewayChargeRequest {
   provider: PaymentGatewayProvider;
   orderId: string;
@@ -17,13 +26,16 @@ export interface GatewayChargeRequest {
   platformSplitCents: number;
   producerRecipientId: string;
   method: "PIX" | "MULTI_CARD";
+  requireThreeDSecure?: boolean;
+  evidencePack?: EvidencePackDTO;
   cards?: MultiCardAllocation[];
 }
 
 export interface GatewayChargeResponse {
   provider: PaymentGatewayProvider;
   gatewayTxId: string;
-  status: "PENDING_PIX" | "PAID";
+  status: "PENDING_PIX" | "PAID" | "THREE_DS_CHALLENGE";
+  threeDsRedirectUrl?: string;
   pixQrPayload?: string;
   webhookEndpoint: string;
 }

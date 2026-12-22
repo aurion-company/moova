@@ -12,78 +12,7 @@ import {
   Tilt3DCard,
 } from "@/components/MoovaMotionPrimitives";
 
-export interface GenreCategoryItem {
-  id: string;
-  label: string;
-  image: string;
-  subtitle: string;
-}
-
-const GENRE_CATEGORIES: GenreCategoryItem[] = [
-  {
-    id: "Rock",
-    label: "Rock",
-    subtitle: "Shows, festivais e bandas ao vivo",
-    image:
-      "https://images.unsplash.com/photo-1498038432885-c6f3f1b912ee?w=800&auto=format&fit=crop&q=80",
-  },
-  {
-    id: "Pop",
-    label: "Pop",
-    subtitle: "Turnês nacionais e internacionais",
-    image:
-      "https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?w=800&auto=format&fit=crop&q=80",
-  },
-  {
-    id: "Sertanejo",
-    label: "Sertanejo",
-    subtitle: "Sunset, arenas e modão",
-    image:
-      "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=800&auto=format&fit=crop&q=80",
-  },
-  {
-    id: "Funk",
-    label: "Funk",
-    subtitle: "Bailes, MCs e pista cheia",
-    image:
-      "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=800&auto=format&fit=crop&q=80",
-  },
-  {
-    id: "MPB",
-    label: "MPB",
-    subtitle: "Acústicos, teatros e clássicos",
-    image:
-      "https://images.unsplash.com/photo-1511192336575-5a79af67a629?w=800&auto=format&fit=crop&q=80",
-  },
-  {
-    id: "Eletrônica",
-    label: "Eletrônica",
-    subtitle: "Open air, clubs e melodic techno",
-    image:
-      "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=800&auto=format&fit=crop&q=80",
-  },
-  {
-    id: "Clássica",
-    label: "Clássica",
-    subtitle: "Orquestras, concertos e ópera",
-    image:
-      "https://images.unsplash.com/photo-1465847899084-d164df4dedc6?w=800&auto=format&fit=crop&q=80",
-  },
-  {
-    id: "Carnaval",
-    label: "Carnaval",
-    subtitle: "Blocos, camarotes e ensaios",
-    image:
-      "https://images.unsplash.com/photo-1533174072545-7a4b6ad7a6c3?w=800&auto=format&fit=crop&q=80",
-  },
-  {
-    id: "Futebol",
-    label: "Futebol",
-    subtitle: "Grandes jogos e arenas lotadas",
-    image:
-      "https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=800&auto=format&fit=crop&q=80",
-  },
-];
+import { GENRE_CATEGORIES } from "@/lib/genres-data";
 
 export function GenreCategoriesGrid({
   isEditorial,
@@ -124,20 +53,18 @@ export function GenreCategoriesGrid({
         )}
       </RevealSection>
 
-      <StaggerContainer className="grid grid-cols-2 sm:grid-cols-3 gap-3.5 sm:gap-5">
+      <StaggerContainer className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         {GENRE_CATEGORIES.map((genre) => {
           const isSelected = activeGenre === genre.id;
           return (
             <StaggerItem key={genre.id}>
               <Tilt3DCard
                 maxTilt={4}
-                className="rounded-2xl sm:rounded-3xl"
+                className="rounded-2xl"
               >
-                <motion.button
-                  type="button"
-                  whileTap={{ scale: 0.99 }}
-                  onClick={() => onSelectCategory(genre.id)}
-                  className={`group relative w-full overflow-hidden rounded-2xl sm:rounded-3xl aspect-[16/10] sm:aspect-[16/9] text-left cursor-pointer border transition-all duration-300 ${
+                <Link
+                  href={`/temas/${genre.slug}`}
+                  className={`group relative block w-full overflow-hidden rounded-2xl h-24 sm:h-28 text-left cursor-pointer border transition-all duration-300 ${
                     isSelected
                       ? "ring-2 ring-violet-500 border-violet-500 shadow-lg shadow-violet-500/20"
                       : isEditorial
@@ -159,15 +86,15 @@ export function GenreCategoriesGrid({
                     </span>
                   )}
 
-                  <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5 flex flex-col justify-end">
-                    <span className="text-white font-black text-lg sm:text-2xl tracking-tight leading-none drop-shadow-sm">
+                  <div className="absolute inset-x-0 bottom-0 p-3 sm:p-3.5 flex flex-col justify-end">
+                    <span className="text-white font-black text-base sm:text-lg tracking-tight leading-none drop-shadow-sm">
                       {genre.label}
                     </span>
-                    <span className="text-[11px] sm:text-xs text-white/75 font-medium mt-1 line-clamp-1">
+                    <span className="text-[10.5px] text-white/75 font-medium mt-1 line-clamp-1">
                       {genre.subtitle}
                     </span>
                   </div>
-                </motion.button>
+                </Link>
               </Tilt3DCard>
             </StaggerItem>
           );
@@ -488,7 +415,14 @@ const PARTNERS_ROW_2: PartnerItem[] = [
   },
 ];
 
-export function PartnersMarqueeBand({ isEditorial }: { isEditorial: boolean }) {
+export function PartnersMarqueeBand({
+  isEditorial,
+  totalProducers = 127,
+}: {
+  isEditorial: boolean;
+  totalProducers?: number;
+}) {
+  const showExactCount = totalProducers > 127;
   return (
     <section
       className={`rounded-[2rem] border overflow-hidden py-8 sm:py-10 space-y-7 transition-colors ${
@@ -523,14 +457,18 @@ export function PartnersMarqueeBand({ isEditorial }: { isEditorial: boolean }) {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-xl sm:text-2xl font-black tracking-tight tabular-nums">
-              <NumberTicker value={6000} prefix="Mais de " suffix=" parceiros" />
+              {showExactCount ? (
+                <NumberTicker value={totalProducers} suffix=" parceiros" />
+              ) : (
+                <NumberTicker value={127} prefix="Mais de " suffix=" parceiros" />
+              )}
             </h2>
             <p
               className={`text-xs sm:text-sm mt-0.5 ${
                 isEditorial ? "text-zinc-500" : "text-zinc-400"
               }`}
             >
-              Clique no card e conheça a página oficial do parceiro
+              Produtores, casas de shows e festivais que confiam na MOOVA
             </p>
           </div>
           <Link
@@ -585,9 +523,8 @@ export function PartnersMarqueeBand({ isEditorial }: { isEditorial: boolean }) {
         <div className="moova-marquee-row overflow-hidden py-1">
           <div className="moova-marquee-track-left flex w-max gap-3.5 sm:gap-4 px-2">
             {[...PARTNERS_ROW_1, ...PARTNERS_ROW_1].map((partner, idx) => (
-              <Link
+              <div
                 key={`r1-${partner.name}-${idx}`}
-                href={partner.href}
                 className={`group flex items-center gap-3 pr-4 pl-2 py-2 rounded-full border transition-all duration-300 hover:scale-[1.03] shrink-0 ${
                   isEditorial
                     ? "bg-[#FAF9F6] border-[#E7E5E0] hover:border-violet-500 hover:bg-white shadow-xs"
@@ -614,7 +551,7 @@ export function PartnersMarqueeBand({ isEditorial }: { isEditorial: boolean }) {
                     {partner.city}
                   </p>
                 </div>
-              </Link>
+              </div>
             ))}
           </div>
         </div>
@@ -623,9 +560,8 @@ export function PartnersMarqueeBand({ isEditorial }: { isEditorial: boolean }) {
         <div className="moova-marquee-row overflow-hidden py-1">
           <div className="moova-marquee-track-right flex w-max gap-3.5 sm:gap-4 px-2">
             {[...PARTNERS_ROW_2, ...PARTNERS_ROW_2].map((partner, idx) => (
-              <Link
+              <div
                 key={`r2-${partner.name}-${idx}`}
-                href={partner.href}
                 className={`group flex items-center gap-3 pr-4 pl-2 py-2 rounded-full border transition-all duration-300 hover:scale-[1.03] shrink-0 ${
                   isEditorial
                     ? "bg-[#FAF9F6] border-[#E7E5E0] hover:border-amber-500 hover:bg-white shadow-xs"
@@ -652,7 +588,7 @@ export function PartnersMarqueeBand({ isEditorial }: { isEditorial: boolean }) {
                     {partner.city}
                   </p>
                 </div>
-              </Link>
+              </div>
             ))}
           </div>
         </div>

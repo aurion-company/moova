@@ -142,6 +142,21 @@ html.moova-system-font [role="button"] {
   animation: moova-shimmer 3.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
+@keyframes moova-fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.moova-fade-up {
+  animation: moova-fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @keyframes moova-float-slow {
   0%,
   100% {

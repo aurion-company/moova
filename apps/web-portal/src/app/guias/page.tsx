@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, BookOpen, Calendar, Clock, MapPin } from "lucide-react";
 import { EDITORIAL_ARTICLES } from "@/lib/editorial-blog-data";
+import { ApprovedAgentBlogSection } from "@/components/ApprovedAgentBlogSection";
 
 export const metadata: Metadata = {
   title: "Guias Editoriais & Blog MOOVA — O que fazer em Brasília e no Brasil",
@@ -129,6 +130,9 @@ export default function GuiasBlogPage() {
             </div>
           </Link>
         )}
+
+        {/* Artigos aprovados pelo Agente de Conteúdo */}
+        <ApprovedAgentBlogSection />
 
         {/* Grade de Artigos do Blog */}
         <section className="space-y-6">

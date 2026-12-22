@@ -22,6 +22,7 @@ import {
   ArrowDownToLine,
 } from "lucide-react";
 import type { WalletPageData, WalletTicketDTO } from "@/lib/wallet-squad-data";
+import { USER_AREA_I18N, useMoovaLang } from "@/lib/i18n";
 import {
   transferTicketAction,
   listTicketResaleAction,
@@ -86,6 +87,8 @@ function DynamicQrSvg({ payload }: { payload: string }) {
 }
 
 export function WalletClient({ data }: { data: WalletPageData }) {
+  const activeLang = useMoovaLang();
+  const ut = USER_AREA_I18N[activeLang];
   const [tickets, setTickets] = useState<WalletTicketDTO[]>(data.tickets);
   const [activeQrTicket, setActiveQrTicket] = useState<WalletTicketDTO | null>(null);
   const [transferTicket, setTransferTicket] = useState<WalletTicketDTO | null>(null);
@@ -93,7 +96,8 @@ export function WalletClient({ data }: { data: WalletPageData }) {
   const [feedback, setFeedback] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [isPending, startTransition] = useTransition();
-  const [balanceCents, setBalanceCents] = useState(
+  const [cashlessCents, setCashlessCents] = useState(3500); // R$ 35,00 recarga em Reais
+  const [moovsCents, setMoovsCents] = useState(
     data.activeUser.moovsBalanceCents
   );
   const [topUpOpen, setTopUpOpen] = useState(false);
@@ -101,17 +105,28 @@ export function WalletClient({ data }: { data: WalletPageData }) {
   const [topUpMethod, setTopUpMethod] = useState<"PIX" | "APPLE_PAY" | "CARD">("PIX");
 
   function handleConfirmTopUp() {
-    setBalanceCents((b) => b + topUpAmountCents);
+    setCashlessCents((b) => b + topUpAmountCents);
     setFeedback(
-      `Recarga de ${formatBRL(topUpAmountCents)} adicionada com sucesso via ${
+      `Recarga Cashless de ${formatBRL(topUpAmountCents)} adicionada com sucesso via ${
         topUpMethod === "PIX"
           ? "PIX"
           : topUpMethod === "APPLE_PAY"
             ? "Apple Pay"
             : "Cartão"
-      }! Agora é só pagar usando o QR-Code.`
+      }! Disponível para ingressos, bar, merch, restaurantes e fotos.`
     );
     setTopUpOpen(false);
+  }
+
+  function handleConvertCashlessToMoovs() {
+    if (cashlessCents <= 0) return;
+    const bonusCents = Math.round(cashlessCents * 0.1);
+    const totalAddedMoovs = cashlessCents + bonusCents;
+    setMoovsCents((m) => m + totalAddedMoovs);
+    setCashlessCents(0);
+    setFeedback(
+      `Conversão concluída! Você recebeu ${formatBRL(totalAddedMoovs)} em Moovs (+${formatBRL(bonusCents)} de bônus de 10%) para usar em descontos na plataforma.`
+    );
   }
 
   useEffect(() => {
@@ -176,14 +191,14 @@ export function WalletClient({ data }: { data: WalletPageData }) {
             href="/"
             className="inline-flex items-center gap-2 text-xs font-bold text-zinc-300 hover:text-white"
           >
-            <ArrowLeft className="w-4 h-4" /> Voltar para Home
+            <ArrowLeft className="w-4 h-4" /> {ut.backHome}
           </Link>
           <div className="flex items-center gap-3">
             <Link
               href="/squads"
               className="text-xs font-bold px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10"
             >
-              Minha Galera
+              {ut.wallet.mySquad}
             </Link>
             <span className="text-xs font-black bg-gradient-to-r from-violet-500 to-fuchsia-500 bg-clip-text text-transparent">
               MOOVA WALLET
@@ -227,32 +242,56 @@ export function WalletClient({ data }: { data: WalletPageData }) {
               </span>
             </div>
 
-            <div className="pt-6 flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <p className="text-[11px] uppercase tracking-wider text-violet-200">
-                  Saldo Disponível (Cashless + Moovs)
+            <div className="pt-6 grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+              <div className="rounded-2xl bg-black/30 border border-white/15 p-3.5">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-300">
+                  Saldo em Reais (Cashless)
                 </p>
-                <p className="text-3xl sm:text-4xl font-black text-lime-300 flex items-center gap-2">
-                  <Coins className="w-7 h-7" />
-                  {formatBRL(balanceCents)}
+                <p className="text-2xl sm:text-3xl font-black text-white mt-0.5">
+                  {formatBRL(cashlessCents)}
+                </p>
+                <p className="text-[10px] text-zinc-300 mt-1">
+                  Recarga livre p/ ingressos, bar, merch &amp; restaurantes
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setTopUpOpen(true)}
-                className="px-4 py-2.5 rounded-xl bg-white text-zinc-950 hover:bg-zinc-200 text-xs font-black inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-              >
-                <Plus className="w-4 h-4" /> Adicionar Saldo
-              </button>
+              <div className="rounded-2xl bg-black/30 border border-lime-400/30 p-3.5">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-lime-300 flex items-center gap-1">
+                  <Coins className="w-3.5 h-3.5" /> Saldo em Moovs (Cashback)
+                </p>
+                <p className="text-2xl sm:text-3xl font-black text-lime-300 mt-0.5">
+                  {formatBRL(moovsCents)}
+                </p>
+                <p className="text-[10px] text-lime-200/80 mt-1">
+                  Crédito de fidelidade não sacável (desconto automático)
+                </p>
+              </div>
             </div>
+
+            {cashlessCents > 0 && (
+              <div className="mt-4 rounded-2xl bg-white/10 backdrop-blur-md border border-lime-300/40 p-3.5 flex flex-wrap items-center justify-between gap-3">
+                <p className="text-xs text-white leading-snug max-w-md">
+                  Sobraram <strong>{formatBRL(cashlessCents)}</strong> no seu
+                  Cashless! Use em restaurantes parceiros, no próximo ingresso
+                  ou ganhe <strong className="text-lime-300">+10%</strong>{" "}
+                  convertendo em Moovs.
+                </p>
+                <button
+                  type="button"
+                  onClick={handleConvertCashlessToMoovs}
+                  className="px-3.5 py-2 rounded-xl bg-lime-400 hover:bg-lime-300 text-zinc-950 text-[11px] font-black cursor-pointer shrink-0 transition-colors"
+                >
+                  Converter em Moovs (+10%)
+                </button>
+              </div>
+            )}
           </motion.div>
 
-          {/* Ações Rápidas da Carteira (Estilo R2 / Zig Cashless) */}
+          {/* Ações Rápidas da Carteira (Arranjo Fechado + Solicitação de Devolução) */}
           <div className="lg:col-span-5 rounded-[2rem] bg-[#141418] border border-white/10 p-6 flex flex-col justify-between gap-4">
             <div>
-              <h2 className="font-bold text-base">Carteira Cashless</h2>
+              <h2 className="font-bold text-base">{ut.wallet.cashlessTitle}</h2>
               <p className="text-xs text-zinc-400 mt-0.5">
-                Abasteça com Pix e pague bebidas, comida e ingressos sem fila.
+                {ut.wallet.cashlessSub}
               </p>
               <div className="grid grid-cols-3 gap-2.5 mt-4">
                 <button
@@ -271,24 +310,27 @@ export function WalletClient({ data }: { data: WalletPageData }) {
                 >
                   <ReceiptText className="w-4 h-4 text-violet-300" />
                   <p className="text-[11px] font-bold leading-tight">
-                    Histórico de Gastos
+                    Extrato Segregado
                   </p>
                 </a>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setFeedback(
-                      `Solicitação de resgate via Pix de ${formatBRL(balanceCents)} registrada!`
-                    )
-                  }
-                  className="rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 p-3 text-left space-y-2 cursor-pointer transition-colors"
+                <Link
+                  href="/contato"
+                  className="rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 p-3 text-left space-y-2 transition-colors"
                 >
                   <ArrowDownToLine className="w-4 h-4 text-amber-300" />
                   <p className="text-[11px] font-bold leading-tight">
-                    Resgatar Saldo
+                    Solicitar Devolução
                   </p>
-                </button>
+                </Link>
               </div>
+              <p className="text-[10.5px] text-zinc-500 mt-3 leading-relaxed">
+                Arranjo fechado MOOVA: Moovs não são sacáveis. Devolução de
+                recarga Cashless não utilizada pode ser solicitada ao{" "}
+                <Link href="/legal/termos" className="underline hover:text-zinc-300">
+                  suporte (mesmo CPF)
+                </Link>
+                .
+              </p>
             </div>
             <button
               type="button"

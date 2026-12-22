@@ -5,6 +5,7 @@ import "./globals.css";
 import { Footer } from "@/components/Footer";
 import { AccessibilityDock } from "@/components/AccessibilityDock";
 import { FontScopeController } from "@/components/FontScopeController";
+import { GlobalNavbar } from "@/components/GlobalNavbar";
 
 const outfit = Outfit({
   variable: "--font-outfit",
@@ -69,6 +70,7 @@ export default function RootLayout({
         <Suspense fallback={null}>
           <FontScopeController />
           <AccessibilityDock />
+          <GlobalNavbar />
         </Suspense>
         <div className="flex-1">{children}</div>
         <Footer />

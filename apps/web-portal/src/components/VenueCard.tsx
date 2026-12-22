@@ -15,7 +15,7 @@ export function VenueCard({ venue, isEditorial }: VenueCardProps) {
   const priceSymbols = "$".repeat(Math.max(1, Math.min(4, venue.priceRange)));
 
   return (
-    <Link href={`/lugares/${venue.slug}`} className="block h-full">
+    <Link href={`/brasilia-df/gastro/${venue.slug}`} className="block h-full">
       <Tilt3DCard maxTilt={4} className="h-full rounded-3xl">
         <motion.article
           whileHover={{ y: -5 }}
@@ -33,6 +33,7 @@ export function VenueCard({ venue, isEditorial }: VenueCardProps) {
               alt={venue.name}
               className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
             />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
 
             {/* Nota + Selo Avaliação Verificada */}
             <motion.div
@@ -51,11 +52,21 @@ export function VenueCard({ venue, isEditorial }: VenueCardProps) {
               </span>
             </motion.div>
 
-            {/* Benefício Moova Pass */}
+            {/* Selo Parceiro Cadastrado */}
             {venue.benefitTitle && (
-              <div className="moova-shimmer-sweep absolute bottom-3 left-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow-md">
-                <Sparkles className="w-3 h-3" />
-                <span>{venue.benefitTitle}</span>
+              <span className="absolute top-3 right-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-600/95 backdrop-blur-md text-white text-[10px] font-black uppercase tracking-wider shadow-md">
+                <ShieldCheck className="w-3 h-3" />
+                Parceiro
+              </span>
+            )}
+
+            {/* Benefício Moova Pass (100% visível dentro da foto) */}
+            {venue.benefitTitle && (
+              <div className="absolute bottom-2.5 left-3 right-3 flex">
+                <span className="inline-flex items-center gap-1.5 max-w-full px-3 py-1 rounded-full text-[11px] font-bold bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow-lg">
+                  <Sparkles className="w-3 h-3 shrink-0" />
+                  <span className="truncate">{venue.benefitTitle}</span>
+                </span>
               </div>
             )}
           </div>

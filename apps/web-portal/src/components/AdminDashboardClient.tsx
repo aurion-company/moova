@@ -16,7 +16,11 @@ import {
   Mail,
   Send,
   KeyRound,
+  Bot,
+  BellRing,
 } from "lucide-react";
+import { ContentAgentAdminPanel } from "@/components/ContentAgentAdminPanel";
+import { ThemeAlertAdminPanel } from "@/components/ThemeAlertAdminPanel";
 import { COMMERCIAL_PLANS } from "@moova/shared-types";
 import {
   updateOrgFeesAction,
@@ -79,7 +83,7 @@ const INITIAL_PARTNERS: PartnerRow[] = [
 ];
 
 export function AdminDashboardClient() {
-  const [tab, setTab] = useState<"OVERVIEW" | "FEES" | "PARTNERS" | "CMS" | "EMAIL">("OVERVIEW");
+  const [tab, setTab] = useState<"OVERVIEW" | "FEES" | "PARTNERS" | "CMS" | "EMAIL" | "CONTENT_AGENT" | "AI_ALERTS">("OVERVIEW");
   const [partners, setPartners] = useState<PartnerRow[]>(INITIAL_PARTNERS);
   const [guideTitle, setGuideTitle] = useState("");
   const [guideSummary, setGuideSummary] = useState("");
@@ -238,6 +242,8 @@ export function AdminDashboardClient() {
               { id: "FEES", label: "Planos & Taxas", icon: Percent },
               { id: "PARTNERS", label: "Aprovação de Parceiros", icon: Users },
               { id: "CMS", label: "CMS Editorial & Ads", icon: BookOpen },
+              { id: "CONTENT_AGENT", label: "Agente de Conteúdo (1x/dia)", icon: Bot },
+              { id: "AI_ALERTS", label: "Alertas IA (Temas)", icon: BellRing },
               { id: "EMAIL", label: "Conectores de E-mail & API", icon: Mail },
             ] as const
           ).map((item) => {
@@ -738,6 +744,9 @@ export function AdminDashboardClient() {
             <EmailHygienePanel />
           </div>
         )}
+
+        {tab === "CONTENT_AGENT" && <ContentAgentAdminPanel />}
+        {tab === "AI_ALERTS" && <ThemeAlertAdminPanel />}
       </main>
     </div>
   );

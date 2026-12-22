@@ -26,6 +26,7 @@ import {
   Compass,
 } from "lucide-react";
 import type { SquadsPageData, SquadFullDTO } from "@/lib/wallet-squad-data";
+import { USER_AREA_I18N, useMoovaLang } from "@/lib/i18n";
 import {
   createSquadAction,
   voteSquadPollExtended,
@@ -211,6 +212,8 @@ export function SquadsClient({ data }: { data: SquadsPageData }) {
   const [viewMode, setViewMode] = useState<"SQUADS" | "COMPANION">("SQUADS");
 
   // Estados do Match no Rolê (Companhia de Rolê)
+  const activeLang = useMoovaLang();
+  const ut = USER_AREA_I18N[activeLang];
   const [matchScope, setMatchScope] = useState<MatchScope>("EVENT");
   const [selectedEventId, setSelectedEventId] = useState<string>(
     data.events[0]?.id ?? "all"
@@ -521,7 +524,7 @@ export function SquadsClient({ data }: { data: SquadsPageData }) {
                   : "bg-white/5 text-zinc-400 hover:text-white"
             }`}
           >
-            <Users className="w-3.5 h-3.5" /> Minha Galera (Grupos)
+            <Users className="w-3.5 h-3.5" /> {ut.squads.groupsTab}
           </button>
           <button
             type="button"
@@ -534,7 +537,7 @@ export function SquadsClient({ data }: { data: SquadsPageData }) {
                   : "bg-white/5 text-zinc-400 hover:text-white"
             }`}
           >
-            <MessageCircle className="w-3.5 h-3.5" /> Companhia de Rolê (Match 1-a-1)
+            <MessageCircle className="w-3.5 h-3.5" /> {ut.squads.companionTab}
           </button>
         </div>
 
@@ -546,14 +549,14 @@ export function SquadsClient({ data }: { data: SquadsPageData }) {
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="inline-flex items-center gap-1 text-[11px] font-black uppercase tracking-wider text-violet-500">
-                      <ShieldCheck className="w-3.5 h-3.5" /> Match Pré-Evento Verificado
+                      <ShieldCheck className="w-3.5 h-3.5" /> {ut.squads.verifiedMatch}
                     </span>
                   </div>
                   <h1 className="text-xl sm:text-2xl font-black tracking-tight mt-0.5">
-                    Companhia de Rolê
+                    {ut.squads.companionTitle}
                   </h1>
                   <p className={`text-xs mt-0.5 ${mutedText}`}>
-                    Conecte-se com quem já tem ingresso confirmado antes mesmo de abrir os portões.
+                    {ut.squads.companionSub}
                   </p>
                 </div>
 
@@ -577,7 +580,7 @@ export function SquadsClient({ data }: { data: SquadsPageData }) {
                           : mutedText
                       }`}
                     >
-                      <Calendar className="w-3.5 h-3.5" /> Por Evento
+                      <Calendar className="w-3.5 h-3.5" /> {ut.squads.byEvent}
                     </button>
                     <button
                       type="button"
@@ -590,7 +593,7 @@ export function SquadsClient({ data }: { data: SquadsPageData }) {
                           : mutedText
                       }`}
                     >
-                      <Compass className="w-3.5 h-3.5" /> Geral
+                      <Compass className="w-3.5 h-3.5" /> {ut.squads.general}
                     </button>
                   </div>
 

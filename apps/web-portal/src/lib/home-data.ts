@@ -66,6 +66,7 @@ export interface ActiveUserDTO {
 
 export interface HomeDataPayload {
   dbConnected: boolean;
+  totalProducers: number;
   activeUser: ActiveUserDTO;
   events: HomeEventDTO[];
   venues: HomeVenueDTO[];
@@ -128,7 +129,7 @@ export async function getHomeData(): Promise<HomeDataPayload> {
       throw new Error("DB_OFFLINE");
     }
 
-    const [activeUserRow, eventRows, venueRows, squadRows, guideRows] =
+    const [activeUserRow, eventRows, venueRows, squadRows, guideRows, orgCount] =
       await withDbTimeout(
         Promise.all([
         prisma.user.findUnique({
@@ -172,6 +173,9 @@ export async function getHomeData(): Promise<HomeDataPayload> {
           where: { isPublished: true },
           orderBy: { publishedAt: "desc" },
           take: 6,
+        }),
+        prisma.organization.count({
+          where: { status: "ACTIVE" },
         }),
       ])
       );
@@ -298,6 +302,7 @@ export async function getHomeData(): Promise<HomeDataPayload> {
 
     return {
       dbConnected: true,
+      totalProducers: orgCount,
       activeUser,
       events,
       venues,
@@ -310,6 +315,7 @@ export async function getHomeData(): Promise<HomeDataPayload> {
     const now = Date.parse("2026-12-22T22:00:00-03:00");
     return {
       dbConnected: false,
+      totalProducers: 127,
       activeUser: {
         id: "seed-user-ana",
         name: "Ana Clara Silva",

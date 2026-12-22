@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { MagneticWrap } from "@/components/MoovaMotionPrimitives";
@@ -14,6 +14,8 @@ import {
   BookOpen,
   X,
   ChevronDown,
+  ChevronRight,
+  Camera,
   LocateFixed,
   ArrowUpRight,
   User,
@@ -28,6 +30,7 @@ import type {
   HomeVenueDTO,
   HomeGuideDTO,
 } from "@/lib/home-data";
+import { NAVBAR_I18N, useMoovaLang } from "@/lib/i18n";
 
 interface NavbarProps {
   isEditorial: boolean;
@@ -46,12 +49,46 @@ export function Navbar({
   guides,
   onSelectCategory,
 }: NavbarProps) {
+  const activeLang = useMoovaLang();
+  const nt = NAVBAR_I18N[activeLang];
   const [query, setQuery] = useState("");
   const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [exploreOpen, setExploreOpen] = useState(false);
   const [cityOpen, setCityOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [avatarError, setAvatarError] = useState(false);
+  const accountMenuRef = useRef<HTMLDivElement>(null);
   const [selectedCity, setSelectedCity] = useState("Brasília - DF");
   const [locating, setLocating] = useState(false);
+
+  const avatarUrl =
+    "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=120&q=80";
+  const userInitials = activeUser.name
+    .split(" ")
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? "")
+    .join("");
+
+  useEffect(() => {
+    if (!accountOpen) return;
+    function handleOutsideClick(e: MouseEvent) {
+      if (
+        accountMenuRef.current &&
+        !accountMenuRef.current.contains(e.target as Node)
+      ) {
+        setAccountOpen(false);
+      }
+    }
+    function handleEsc(e: KeyboardEvent) {
+      if (e.key === "Escape") setAccountOpen(false);
+    }
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleEsc);
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEsc);
+    };
+  }, [accountOpen]);
 
   const cityOptions = [
     { label: "Brasília - DF", slug: "brasilia" },
@@ -271,6 +308,19 @@ export function Navbar({
               )}
             </AnimatePresence>
           </div>
+
+          {/* Botão Feed — Mini Rede Social de Produtores */}
+          <Link
+            href="/feed"
+            className={`inline-flex items-center gap-1.5 text-xs font-black px-3.5 py-2 rounded-full border transition-all hover:scale-[1.03] ${
+              isEditorial
+                ? "bg-gradient-to-r from-violet-600/10 to-fuchsia-600/10 border-violet-300/70 text-violet-700 hover:from-violet-600 hover:to-fuchsia-600 hover:text-white hover:border-transparent"
+                : "bg-white/10 border-violet-500/35 text-violet-200 hover:bg-gradient-to-r hover:from-violet-600 hover:to-fuchsia-600 hover:text-white hover:border-transparent"
+            }`}
+          >
+            <span className="w-2 h-2 rounded-full bg-fuchsia-500 animate-pulse" />
+            <span>Feed</span>
+          </Link>
         </div>
 
         {/* Busca Global com Autocomplete */}
@@ -291,7 +341,7 @@ export function Navbar({
               onFocus={() => setIsSearchFocused(true)}
               onBlur={() => setTimeout(() => setIsSearchFocused(false), 180)}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Buscar shows, restaurantes, bairros..."
+              placeholder={nt.searchPlaceholder}
               className="w-full bg-transparent text-sm outline-none placeholder:opacity-55"
             />
             {query ? (
@@ -467,7 +517,7 @@ export function Navbar({
                   : "text-white hover:text-zinc-300"
               }`}
             >
-              <span>EXPLORAR</span>
+              <span>{nt.explore}</span>
               <ChevronDown
                 className={`w-3.5 h-3.5 opacity-60 transition-transform duration-200 ${
                   exploreOpen ? "rotate-180" : ""
@@ -535,7 +585,7 @@ export function Navbar({
                 : "text-white hover:text-zinc-300"
             }`}
           >
-            <span>MINHA GALERA</span>
+            <span>{nt.mySquad}</span>
             <span
               aria-hidden="true"
               className={`pointer-events-none absolute left-0 right-0 -bottom-0.5 h-[2px] rounded-full origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-300 ease-out ${
@@ -554,7 +604,7 @@ export function Navbar({
                 : "text-white hover:text-zinc-300"
             }`}
           >
-            <span>PARA PRODUTORES</span>
+            <span>{nt.forProducers}</span>
             <span
               aria-hidden="true"
               className={`pointer-events-none absolute left-0 right-0 -bottom-0.5 h-[2px] rounded-full origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-300 ease-out ${
@@ -571,77 +621,214 @@ export function Navbar({
             }`}
           />
 
-          {/* Menu da Conta no Hover (Avatar circular + Primeiro Nome) */}
-          <div className="relative group hidden md:block">
-            <Link
-              href="/wallet"
-              className={`flex items-center gap-2 py-1 text-sm font-semibold transition-opacity hover:opacity-90 ${
-                isEditorial ? "text-zinc-900" : "text-white"
+          {/* Menu da Conta no Clique (Avatar circular + Primeiro Nome) */}
+          <div ref={accountMenuRef} className="relative hidden md:block">
+            <button
+              type="button"
+              onClick={() => setAccountOpen((o) => !o)}
+              aria-expanded={accountOpen}
+              aria-haspopup="menu"
+              className={`flex items-center gap-2.5 pl-1 pr-2.5 py-1 rounded-full border transition-all cursor-pointer ${
+                accountOpen
+                  ? isEditorial
+                    ? "bg-zinc-100 border-zinc-300 text-zinc-900 shadow-sm"
+                    : "bg-white/10 border-white/20 text-white"
+                  : isEditorial
+                    ? "bg-transparent border-transparent hover:bg-zinc-100/80 text-zinc-900"
+                    : "bg-transparent border-transparent hover:bg-white/5 text-white"
               }`}
               title={greeting}
             >
-              <img
-                src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=120"
-                alt={activeUser.name}
-                className="w-8 h-8 rounded-full object-cover ring-1 ring-black/10 group-hover:scale-105 transition-transform duration-200"
+              <span className="relative inline-flex shrink-0">
+                {!avatarError ? (
+                  <img
+                    src={avatarUrl}
+                    alt={activeUser.name}
+                    onError={() => setAvatarError(true)}
+                    className="w-8 h-8 rounded-full object-cover ring-2 ring-violet-500/40"
+                  />
+                ) : (
+                  <span className="w-8 h-8 rounded-full bg-gradient-to-br from-violet-600 to-fuchsia-500 text-white text-xs font-black flex items-center justify-center ring-2 ring-violet-500/40">
+                    {userInitials}
+                  </span>
+                )}
+                <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[#0A0A0C]" />
+              </span>
+              <span className="text-sm font-semibold">{firstName}</span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 opacity-60 transition-transform duration-200 ${
+                  accountOpen ? "rotate-180" : ""
+                }`}
               />
-              <span>{firstName}</span>
-              <ChevronDown className="w-3.5 h-3.5 opacity-55 group-hover:rotate-180 transition-transform duration-200" />
-            </Link>
+            </button>
 
-            {/* Dropdown no Hover */}
-            <div className="invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-all duration-200 absolute right-0 mt-2 w-64 rounded-2xl bg-white text-[#141416] shadow-2xl border border-zinc-200 p-2 z-50">
-              <div className="px-3 py-2.5 border-b border-zinc-100">
-                <p className="text-xs font-black text-zinc-900 truncate">
-                  {activeUser.name}
-                </p>
-                <p className="text-[11px] text-emerald-700 font-bold mt-0.5 flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                  Saldo: {moovsReais} em Moovs
-                </p>
-              </div>
+            {/* Dropdown Moderno ao Clicar */}
+            <AnimatePresence>
+              {accountOpen && (
+                <motion.div
+                  initial={{ opacity: 0, y: 10, scale: 0.97 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 6, scale: 0.97 }}
+                  transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                  className={`absolute right-0 mt-2.5 w-80 rounded-[1.5rem] shadow-2xl border p-3 z-50 ${
+                    isEditorial
+                      ? "bg-white text-[#141416] border-zinc-200/90"
+                      : "bg-[#131318] text-white border-white/10"
+                  }`}
+                >
+                  {/* Cabeçalho do Perfil */}
+                  <div className="flex items-center gap-3 px-2 pt-1 pb-3">
+                    {!avatarError ? (
+                      <img
+                        src={avatarUrl}
+                        alt={activeUser.name}
+                        onError={() => setAvatarError(true)}
+                        className="w-11 h-11 rounded-full object-cover ring-2 ring-violet-500/50 shrink-0"
+                      />
+                    ) : (
+                      <span className="w-11 h-11 rounded-full bg-gradient-to-br from-violet-600 to-fuchsia-500 text-white text-sm font-black flex items-center justify-center ring-2 ring-violet-500/50 shrink-0">
+                        {userInitials}
+                      </span>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5">
+                        <p className="text-sm font-extrabold truncate">
+                          {activeUser.name}
+                        </p>
+                      </div>
+                      <p className="text-[11px] opacity-60 truncate">
+                        {activeUser.email}
+                      </p>
+                      <span className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-violet-500/15 text-violet-500 border border-violet-500/25">
+                        {nt.passActive}
+                      </span>
+                    </div>
+                  </div>
 
-              <div className="py-1 space-y-0.5 text-xs font-semibold">
-                <Link
-                  href="/wallet"
-                  className="flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-zinc-100 text-zinc-800"
-                >
-                  <Ticket className="w-4 h-4 text-zinc-500" />
-                  Meus Ingressos & Wallet
-                </Link>
-                <Link
-                  href="/conta"
-                  className="flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-zinc-100 text-zinc-800"
-                >
-                  <User className="w-4 h-4 text-zinc-500" />
-                  Dados Pessoais & Cadastro
-                </Link>
-                <Link
-                  href="/wallet"
-                  className="flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-zinc-100 text-zinc-800"
-                >
-                  <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                  Confirmação de ID
-                </Link>
-                <Link
-                  href="/sorteios"
-                  className="flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-zinc-100 text-zinc-800"
-                >
-                  <Gift className="w-4 h-4 text-amber-500" />
-                  Sorteios Moova Pass
-                </Link>
-              </div>
+                  {/* Card UI de Saldo Moovs */}
+                  <Link
+                    href="/wallet"
+                    onClick={() => setAccountOpen(false)}
+                    className="group/card relative block overflow-hidden rounded-2xl bg-gradient-to-br from-[#141022] via-[#211338] to-[#0D231E] text-white p-3.5 mb-2.5 border border-white/10 shadow-lg hover:shadow-violet-500/20 transition-all"
+                  >
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -top-8 -right-8 w-24 h-24 rounded-full bg-emerald-400/20 blur-2xl"
+                    />
+                    <div className="relative flex items-start justify-between gap-2">
+                      <div>
+                        <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-300 flex items-center gap-1.5">
+                          <Coins className="w-3 h-3" />
+                          {nt.moovsBalance}
+                        </p>
+                        <p className="text-2xl font-black tracking-tight mt-0.5 leading-none">
+                          {moovsReais}
+                        </p>
+                      </div>
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-400/15 border border-emerald-400/30 text-[10px] font-bold text-emerald-300">
+                        {nt.cashbackActive}
+                      </span>
+                    </div>
+                    <div className="relative mt-3 pt-2.5 border-t border-white/10 flex items-center justify-between text-[11px] text-zinc-300">
+                      <span>{nt.useInTickets}</span>
+                      <span className="font-bold text-white inline-flex items-center gap-0.5 group-hover/card:translate-x-0.5 transition-transform">
+                        {nt.walletLink} <ChevronRight className="w-3.5 h-3.5" />
+                      </span>
+                    </div>
+                  </Link>
 
-              <div className="pt-1 border-t border-zinc-100">
-                <Link
-                  href="/login"
-                  className="flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-red-50 text-red-600 text-xs font-bold"
-                >
-                  <LogOut className="w-4 h-4" />
-                  Sair / Trocar conta
-                </Link>
-              </div>
-            </div>
+                  {/* Opções de Navegação */}
+                  <div className="space-y-0.5">
+                    {[
+                      {
+                        href: "/wallet",
+                        label: nt.myTickets,
+                        sub: nt.myTicketsSub,
+                        icon: Ticket,
+                        badgeClass: "bg-violet-500/12 text-violet-500",
+                      },
+                      {
+                        href: "/fotos",
+                        label: nt.myPhotos,
+                        sub: nt.myPhotosSub,
+                        icon: Camera,
+                        badgeClass: "bg-fuchsia-500/12 text-fuchsia-500",
+                      },
+                      {
+                        href: "/conta",
+                        label: nt.personalData,
+                        sub: nt.personalDataSub,
+                        icon: User,
+                        badgeClass: "bg-sky-500/12 text-sky-500",
+                      },
+                      {
+                        href: "/conta",
+                        label: nt.idVerify,
+                        sub: nt.idVerifySub,
+                        icon: ShieldCheck,
+                        badgeClass: "bg-emerald-500/12 text-emerald-500",
+                      },
+                      {
+                        href: "/sorteios",
+                        label: nt.raffles,
+                        sub: nt.rafflesSub,
+                        icon: Gift,
+                        badgeClass: "bg-amber-500/12 text-amber-500",
+                      },
+                    ].map((item) => {
+                      const Icon = item.icon;
+                      return (
+                        <Link
+                          key={item.label}
+                          href={item.href}
+                          onClick={() => setAccountOpen(false)}
+                          className={`group/item flex items-center gap-3 px-2.5 py-2 rounded-xl transition-colors ${
+                            isEditorial
+                              ? "hover:bg-zinc-100/90"
+                              : "hover:bg-white/[0.06]"
+                          }`}
+                        >
+                          <span
+                            className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${item.badgeClass}`}
+                          >
+                            <Icon className="w-4 h-4" />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs font-bold leading-tight truncate">
+                              {item.label}
+                            </p>
+                            <p className="text-[10.5px] opacity-55 truncate mt-0.5">
+                              {item.sub}
+                            </p>
+                          </div>
+                          <ChevronRight className="w-3.5 h-3.5 opacity-30 group-hover/item:opacity-80 group-hover/item:translate-x-0.5 transition-all shrink-0" />
+                        </Link>
+                      );
+                    })}
+                  </div>
+
+                  {/* Rodapé Sair */}
+                  <div
+                    className={`mt-2 pt-2 border-t ${
+                      isEditorial ? "border-zinc-100" : "border-white/10"
+                    }`}
+                  >
+                    <Link
+                      href="/login"
+                      onClick={() => setAccountOpen(false)}
+                      className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold transition-colors ${
+                        isEditorial
+                          ? "text-red-600 hover:bg-red-50"
+                          : "text-red-400 hover:bg-red-500/10"
+                      }`}
+                    >
+                      <LogOut className="w-4 h-4" />
+                      {nt.signOut}
+                    </Link>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
 
           <MagneticWrap strength={4}>

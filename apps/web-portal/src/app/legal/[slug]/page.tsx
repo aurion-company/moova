@@ -65,7 +65,17 @@ const LEGAL_DOCS: Record<string, LegalDocument> = {
         ],
       },
       {
-        heading: "7. Propriedade Intelectual e Foro",
+        heading: "7. Da Carteira Digital (/wallet), Saldo Cashless e Créditos Promocionais (Moovs)",
+        paragraphs: [
+          "7.1. Composição da Carteira Digital: A Carteira Digital disponibilizada na plataforma MOOVA (/wallet) possui duas naturezas distintas de saldo, exibidas de forma segregada no extrato do Usuário: (a) Saldo Cashless (Recarga em Moeda Corrente): valores em Reais (R$) aportados diretamente pelo Usuário via Pix, cartão de crédito/débito ou outros meios aceitos, destinados à aquisição de ingressos, produtos no Bar Digital (/bar), Loja de Merch, reservas gastronômicas, fotos oficiais e demais serviços do ecossistema MOOVA; (b) Moovs (Créditos de Cashback, Fidelidade e Bônus): pontos ou créditos promocionais concedidos gratuitamente pela MOOVA ou por parceiros em razão de programas de cashback, campanhas promocionais, indicações, assinaturas do Clube Moova Pass ou ações de relacionamento.",
+          "7.2. Natureza de Arranjo Fechado e Não Conversibilidade Bancária: A Carteira Digital MOOVA não constitui conta bancária, conta de pagamento de livre movimentação ou produto de investimento, não rendendo juros ou correção monetária e não permitindo transferências ou saques instantâneos (Pix de saída) para contas de terceiros ou para uso fora do ecossistema MOOVA.",
+          "7.3. Regras de Uso e Não Saque de Moovs: Os créditos registrados como Moovs possuem caráter estritamente promocional e de fidelidade, sendo: (a) intransferíveis entre contas, salvo se expressamente autorizado por funcionalidade específica; (b) não conversíveis em dinheiro e não passíveis de saque, reembolso ou estorno em moeda corrente sob qualquer hipótese; (c) utilizáveis exclusivamente como abatimento ou forma de pagamento interna em compras elegíveis na plataforma MOOVA.",
+          "7.4. Utilização e Devolução de Saldo Cashless Remanescente: O Saldo Cashless recarregado pelo Usuário permanece disponível por prazo indeterminado para utilização integral em qualquer produto ou serviço do ecossistema MOOVA. Após o término de um evento, o Usuário poderá optar voluntariamente por converter seu Saldo Cashless remanescente em Moovs (mediante bonificação promocional exibida na plataforma, ex: +10%), passando o valor convertido a seguir integralmente a Cláusula 7.3. Caso não deseje utilizar o Saldo Cashless remanescente e opte pelo encerramento do saldo/conta, poderá solicitar a devolução do valor efetivamente recarregado e não consumido pelos canais oficiais (/ajuda ou /contato), com estorno exclusivo para a mesma titularidade (CPF) e, sempre que possível, pelo mesmo meio de pagamento original, descontados eventuais bônus promocionais atrelados à recarga, em até 10 (dez) dias úteis.",
+          "7.5. Prevenção à Fraude e Trava de Segurança: Visando à segurança do Usuário e à prevenção de fraudes e chargeback, a plataforma poderá reter temporariamente movimentações suspeitas e impedir a exclusão definitiva da conta/biometria enquanto houver ingressos ativos futuros ou saldo Cashless igual ou superior a R$ 10,00 (dez reais), até a devida utilização ou solicitação de estorno regular pelo titular.",
+        ],
+      },
+      {
+        heading: "8. Propriedade Intelectual e Foro",
         paragraphs: [
           "Marcas, layouts, códigos-fonte, textos editoriais e bancos de dados da MOOVA são protegidos pela legislação de propriedade intelectual. Estes Termos são regidos pelas leis da República Federativa do Brasil, ficando eleito o foro da comarca do domicílio do Consumidor para dirimir eventuais controvérsias, nos termos do art. 101, I, do CDC.",
         ],
@@ -157,7 +167,14 @@ const LEGAL_DOCS: Record<string, LegalDocument> = {
         ],
       },
       {
-        heading: "5. Canais de Atendimento ao Consumidor",
+        heading: "5. Carteira Digital (/wallet), Cashless, Moovs e Devolução de Recarga",
+        paragraphs: [
+          "A Carteira Digital MOOVA opera em arranjo fechado com saldos separados entre Saldo Cashless (valores em Reais recarregados pelo consumidor) e Moovs (créditos promocionais de cashback/fidelidade não sacáveis).",
+          "Após o evento, o consumidor pode usar seu saldo Cashless normalmente em novos ingressos, bares, loja e restaurantes parceiros, convertê-lo voluntariamente em Moovs com bônus promocional ou solicitar o estorno do saldo Cashless recarregado e não utilizado em /ajuda ou /contato, para a mesma titularidade (CPF), em até 10 (dez) dias úteis, descontados eventuais bônus concedidos.",
+        ],
+      },
+      {
+        heading: "6. Canais de Atendimento ao Consumidor",
         paragraphs: [
           "Nosso suporte funciona todos os dias pelo WhatsApp oficial, pela Central de Ajuda (/ajuda) e pelo formulário /contato. Em caso de dúvida sobre cobranças, estornos ou validação de ingresso, tenha em mãos o código do pedido.",
         ],

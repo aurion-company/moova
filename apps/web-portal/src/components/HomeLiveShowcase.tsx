@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import {
@@ -8,11 +8,18 @@ import {
   Calendar,
   ChevronLeft,
   ChevronRight,
+  ExternalLink,
+  Globe,
   MapPin,
   Sparkles,
   Ticket,
 } from "lucide-react";
 import type { HomeEventDTO } from "@/lib/home-data";
+import {
+  CURATED_NATIONAL_TOURS,
+  type NationalTourPoster,
+  type TourTicketSource,
+} from "@/lib/national-tours-data";
 import {
   RevealSection,
   StaggerContainer,
@@ -39,7 +46,9 @@ interface BentoItem {
 
 interface PosterItem {
   id: string;
-  slug: string;
+  href: string;
+  isExternal?: boolean;
+  sourcePlatform: TourTicketSource;
   kicker: string;
   headline: string;
   subline: string;
@@ -232,33 +241,6 @@ export function LiveBentoShowcase({
             A vida é melhor ao vivo
           </h2>
         </div>
-
-        {onViewAll ? (
-          <button
-            type="button"
-            onClick={onViewAll}
-            className={`group inline-flex items-center gap-1.5 text-xs sm:text-sm font-black transition-colors shrink-0 cursor-pointer ${
-              isEditorial
-                ? "text-violet-600 hover:text-violet-800"
-                : "text-lime-300 hover:text-lime-200"
-            }`}
-          >
-            <span>Ver todos</span>
-            <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-          </button>
-        ) : (
-          <Link
-            href="/cidades/brasilia"
-            className={`group inline-flex items-center gap-1.5 text-xs sm:text-sm font-black transition-colors shrink-0 ${
-              isEditorial
-                ? "text-violet-600 hover:text-violet-800"
-                : "text-lime-300 hover:text-lime-200"
-            }`}
-          >
-            <span>Ver todos</span>
-            <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-          </Link>
-        )}
       </RevealSection>
 
       {/* Grid Assimétrico 12 Colunas (5 Esquerda + 7 Direita 2x2) */}
@@ -407,87 +389,10 @@ export function LiveBentoShowcase({
   );
 }
 
-const POSTER_TEMPLATES: Omit<PosterItem, "slug">[] = [
-  {
-    id: "poster-eclipse",
-    kicker: "OPEN AIR TOUR 2026",
-    headline: "ECLIPSE",
-    subline: "Melodic Techno • 12h Non-Stop",
-    dateLabel: "SEX • 22H00",
-    venueLabel: "Orla Club • Brasília",
-    image:
-      "https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=800&auto=format&fit=crop&q=80",
-    accentClass: "from-violet-700/40 via-black/35 to-[#09090D]",
-    tagColor: "text-lime-300",
-  },
-  {
-    id: "poster-sunset-lago",
-    kicker: "EDIÇÃO ESPECIAL 360º",
-    headline: "SUNSET DO LAGO",
-    subline: "Pagode & Sertanejo no Pôr do Sol",
-    dateLabel: "SÁB • 16H00",
-    venueLabel: "Pontão do Lago Sul",
-    image:
-      "https://images.unsplash.com/photo-1459749411175-04bf5292ceea?w=800&auto=format&fit=crop&q=80",
-    accentClass: "from-amber-600/40 via-black/35 to-[#09090D]",
-    tagColor: "text-amber-300",
-  },
-  {
-    id: "poster-auto-compadecida",
-    kicker: "TEMPORADA PREMIADA",
-    headline: "O AUTO DA COMPADECIDA",
-    subline: "Trilha Ao Vivo • Teatro I",
-    dateLabel: "DOM • 19H00",
-    venueLabel: "CCBB Brasília",
-    image:
-      "https://images.unsplash.com/photo-1507676184212-d03ab07a01bf?w=800&auto=format&fit=crop&q=80",
-    accentClass: "from-rose-700/40 via-black/35 to-[#09090D]",
-    tagColor: "text-rose-300",
-  },
-  {
-    id: "poster-standup-405",
-    kicker: "NOITE DE COMÉDIA",
-    headline: "CLUBE DA 405 SUL",
-    subline: "Elenco Nacional • Drinks Autorais",
-    dateLabel: "QUI • 20H30",
-    venueLabel: "Beco Comedy Club",
-    image:
-      "https://images.unsplash.com/photo-1585699324551-f6c309eedeca?w=800&auto=format&fit=crop&q=80",
-    accentClass: "from-fuchsia-700/40 via-black/35 to-[#09090D]",
-    tagColor: "text-fuchsia-300",
-  },
-  {
-    id: "poster-rock-capital",
-    kicker: "CAPITAL ROCK FEST",
-    headline: "SOM DA TORRE",
-    subline: "Bandas Ao Vivo • Arena Aberta",
-    dateLabel: "SÁB • 18H00",
-    venueLabel: "Eixo Monumental • BSB",
-    image:
-      "https://images.unsplash.com/photo-1498038432885-c6f3f1b912ee?w=800&auto=format&fit=crop&q=80",
-    accentClass: "from-sky-700/40 via-black/35 to-[#09090D]",
-    tagColor: "text-sky-300",
-  },
-  {
-    id: "poster-noite-pop",
-    kicker: "WORLD TOUR BRASÍLIA",
-    headline: "NEON PULSE",
-    subline: "Show Completo • Setor Premium",
-    dateLabel: "SEX • 21H00",
-    venueLabel: "Arena BRB • Brasília",
-    image:
-      "https://images.unsplash.com/photo-1533174072545-7a4b6ad7a6c3?w=800&auto=format&fit=crop&q=80",
-    accentClass: "from-emerald-700/40 via-black/35 to-[#09090D]",
-    tagColor: "text-emerald-300",
-  },
-];
-
-function buildPosters(events: HomeEventDTO[]): PosterItem[] {
-  const realSlugs =
-    events.length > 0
-      ? events.map((e) => e.slug)
-      : ["eclipse-techno-setor-de-clubes"];
-
+function buildPosters(
+  events: HomeEventDTO[],
+  nationalTours: NationalTourPoster[]
+): PosterItem[] {
   const accentPalette = [
     {
       accentClass: "from-violet-700/40 via-black/35 to-[#09090D]",
@@ -507,12 +412,14 @@ function buildPosters(events: HomeEventDTO[]): PosterItem[] {
     },
   ];
 
-  const fromEvents: PosterItem[] = events.slice(0, 6).map((ev, idx) => {
+  const fromEvents: PosterItem[] = events.slice(0, 4).map((ev, idx) => {
     const { date, time } = formatDatePtBR(ev.startAt);
     const palette = accentPalette[idx % accentPalette.length];
     return {
       id: `poster-ev-${ev.id}`,
-      slug: ev.slug,
+      href: `/eventos/${ev.slug}`,
+      isExternal: false,
+      sourcePlatform: "MOOVA Oficial",
       kicker: `${ev.category.toUpperCase()} • TURNÊ OFICIAL`,
       headline: ev.title,
       subline: ev.batchBadge || "Ingressos disponíveis",
@@ -524,16 +431,29 @@ function buildPosters(events: HomeEventDTO[]): PosterItem[] {
     };
   });
 
-  if (fromEvents.length >= 6) return fromEvents;
-
-  const extraPosters: PosterItem[] = POSTER_TEMPLATES.slice(
-    fromEvents.length
-  ).map((tpl, idx) => ({
-    ...tpl,
-    slug: realSlugs[(fromEvents.length + idx) % realSlugs.length],
+  const externalPosters: PosterItem[] = nationalTours.map((t) => ({
+    id: t.id,
+    href: t.href,
+    isExternal: t.isExternal,
+    sourcePlatform: t.sourcePlatform,
+    kicker: t.kicker,
+    headline: t.headline,
+    subline: t.subline,
+    dateLabel: t.dateLabel,
+    venueLabel: t.venueLabel,
+    image: t.image,
+    accentClass: t.accentClass,
+    tagColor: t.tagColor,
   }));
 
-  return [...fromEvents, ...extraPosters];
+  // Intercala eventos oficiais MOOVA com Turnês Nacionais descobertas no Brasil todo
+  const mixed: PosterItem[] = [];
+  const maxLen = Math.max(fromEvents.length, externalPosters.length);
+  for (let i = 0; i < maxLen; i += 1) {
+    if (externalPosters[i]) mixed.push(externalPosters[i]);
+    if (fromEvents[i]) mixed.push(fromEvents[i]);
+  }
+  return mixed;
 }
 
 export function FeaturedPostersCarousel({
@@ -544,7 +464,28 @@ export function FeaturedPostersCarousel({
   isEditorial: boolean;
 }) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
-  const posters = buildPosters(events);
+  const [nationalTours, setNationalTours] = useState<NationalTourPoster[]>(
+    CURATED_NATIONAL_TOURS
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/tours/discover")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((payload) => {
+        if (!cancelled && payload?.ok && Array.isArray(payload.tours)) {
+          setNationalTours(payload.tours);
+        }
+      })
+      .catch(() => {
+        // Mantém lista nacional curada em caso de offline
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const posters = buildPosters(events, nationalTours);
 
   function scrollByCard(dir: -1 | 1) {
     scrollRef.current?.scrollBy({ left: dir * 280, behavior: "smooth" });
@@ -553,12 +494,12 @@ export function FeaturedPostersCarousel({
   return (
     <RevealSection>
       <section className="space-y-5">
-      <div className="flex items-end justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="inline-flex items-center gap-2.5 text-xs font-black uppercase tracking-[0.22em]">
             <span className="inline-block w-6 h-[3px] rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-500" />
             <span className={isEditorial ? "text-violet-700" : "text-violet-400"}>
-              EM DESTAQUE
+              RADAR BRASIL • EM DESTAQUE
             </span>
           </p>
           <h2 className="text-2xl sm:text-3xl font-black tracking-tight mt-1">
@@ -566,35 +507,19 @@ export function FeaturedPostersCarousel({
           </h2>
         </div>
 
-        <div className="hidden sm:flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => scrollByCard(-1)}
-            aria-label="Cartazes anteriores"
-            className={`w-10 h-10 rounded-full border flex items-center justify-center transition-colors cursor-pointer ${
-              isEditorial
-                ? "bg-white border-zinc-200 text-zinc-700 hover:border-zinc-400 shadow-xs"
-                : "bg-[#141418] border-white/15 text-zinc-200 hover:border-white/35"
-            }`}
-          >
-            <ChevronLeft className="w-5 h-5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => scrollByCard(1)}
-            aria-label="Próximos cartazes"
-            className={`w-10 h-10 rounded-full border flex items-center justify-center transition-colors cursor-pointer ${
-              isEditorial
-                ? "bg-white border-zinc-200 text-zinc-700 hover:border-zinc-400 shadow-xs"
-                : "bg-[#141418] border-white/15 text-zinc-200 hover:border-white/35"
-            }`}
-          >
-            <ChevronRight className="w-5 h-5" />
-          </button>
-        </div>
+        <span
+          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold border ${
+            isEditorial
+              ? "bg-white border-zinc-200 text-zinc-600"
+              : "bg-white/5 border-white/10 text-zinc-300"
+          }`}
+        >
+          <Globe className="w-3.5 h-3.5 text-violet-500" />
+          Turnês oficiais da MOOVA &amp; bilheterias do Brasil todo
+        </span>
       </div>
 
-      {/* Área do Carrossel com Setas Flutuantes Circulares */}
+      {/* Área do Carrossel com Setas Flutuantes Circulares nas Laterais */}
       <div className="relative group/carousel">
         {/* Seta Flutuante Esquerda */}
         <button
@@ -629,80 +554,121 @@ export function FeaturedPostersCarousel({
           ref={scrollRef}
           className="flex gap-5 overflow-x-auto scroll-smooth pb-3 pt-1 px-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
-          {posters.map((poster) => (
-            <motion.div
-              key={poster.id}
-              whileHover={{ y: -5 }}
-              transition={{ duration: 0.25 }}
-              className="shrink-0"
-            >
-              <Tilt3DCard maxTilt={6} className="rounded-3xl">
-                <Link
-                  href={`/eventos/${poster.slug}`}
-                  className={`group relative block w-[240px] sm:w-[252px] aspect-[2/3] rounded-3xl overflow-hidden border transition-all duration-300 ${
-                    isEditorial
-                      ? "border-[#E7E5E0] shadow-md hover:shadow-2xl"
-                      : "border-white/10 hover:border-violet-400/50 shadow-2xl"
-                  }`}
-                >
-                  {/* Arte Fotográfica do Cartaz */}
-                  <img
-                    src={poster.image}
-                    alt={poster.headline}
-                    loading="lazy"
-                    className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                  />
+          {posters.map((poster) => {
+            const cardInner = (
+              <>
+                {/* Arte Fotográfica do Cartaz */}
+                <img
+                  src={poster.image}
+                  alt={poster.headline}
+                  loading="lazy"
+                  className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                />
 
-                  {/* Overlay Editorial de Cartaz */}
-                  <div
-                    className={`absolute inset-0 bg-gradient-to-b ${poster.accentClass}`}
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/30 to-black/25" />
+                {/* Overlay Editorial de Cartaz */}
+                <div
+                  className={`absolute inset-0 bg-gradient-to-b ${poster.accentClass}`}
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/30 to-black/25" />
 
-                  {/* Estrutura Interna do Cartaz */}
-                  <div className="relative z-10 h-full p-5 flex flex-col justify-between text-white">
-                    {/* Topo: Kicker de Turnê */}
-                    <div className="space-y-1">
+                {/* Estrutura Interna do Cartaz */}
+                <div className="relative z-10 h-full p-5 flex flex-col justify-between text-white">
+                  {/* Topo: Kicker de Turnê + Selo da Bilheteria */}
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
                       <span
-                        className={`inline-block text-[10px] font-black uppercase tracking-[0.22em] ${poster.tagColor}`}
+                        className={`inline-block text-[10px] font-black uppercase tracking-[0.18em] truncate ${poster.tagColor}`}
                       >
                         {poster.kicker}
                       </span>
-                      <div className="w-8 h-[2px] bg-white/40 rounded-full" />
                     </div>
-
-                    {/* Base: Tipografia Forte de Turnê + Data/Local + Botão */}
-                    <div className="space-y-3">
-                      <div className="space-y-1">
-                        <h3 className="text-xl sm:text-2xl font-black uppercase tracking-tight leading-[1.02] line-clamp-3 drop-shadow-md">
-                          {poster.headline}
-                        </h3>
-                        <p className="text-[11px] font-semibold text-white/75 line-clamp-1">
-                          {poster.subline}
-                        </p>
-                      </div>
-
-                      <div className="space-y-0.5 text-[11px] font-bold text-zinc-200 border-t border-white/15 pt-2.5">
-                        <p className={`tracking-wider ${poster.tagColor}`}>
-                          {poster.dateLabel}
-                        </p>
-                        <p className="truncate text-white/80 font-medium">
-                          {poster.venueLabel}
-                        </p>
-                      </div>
-
-                      <div className="pt-0.5">
-                        <span className="inline-flex items-center justify-between w-full px-3.5 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-[0.14em] bg-white/15 backdrop-blur-md border border-white/25 text-white group-hover:bg-white group-hover:text-[#0A0A0C] transition-all">
-                          <span>PRÓXIMOS SHOWS</span>
-                          <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
-                        </span>
-                      </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="w-8 h-[2px] bg-white/40 rounded-full" />
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[9.5px] font-black uppercase tracking-wider backdrop-blur-md border ${
+                          poster.isExternal
+                            ? "bg-black/55 border-white/25 text-zinc-100"
+                            : "bg-violet-600/85 border-violet-400/50 text-white"
+                        }`}
+                      >
+                        {poster.isExternal
+                          ? `Via ${poster.sourcePlatform}`
+                          : "MOOVA Oficial"}
+                      </span>
                     </div>
                   </div>
-                </Link>
-              </Tilt3DCard>
-            </motion.div>
-          ))}
+
+                  {/* Base: Tipografia Forte de Turnê + Data/Local + Botão */}
+                  <div className="space-y-3">
+                    <div className="space-y-1">
+                      <h3 className="text-sm sm:text-base font-black uppercase tracking-tight leading-tight line-clamp-2 drop-shadow-md">
+                        {poster.headline}
+                      </h3>
+                      <p className="text-[11px] font-semibold text-white/75 line-clamp-1">
+                        {poster.subline}
+                      </p>
+                    </div>
+
+                    <div className="space-y-0.5 text-[11px] font-bold text-zinc-200 border-t border-white/15 pt-2.5">
+                      <p className={`tracking-wider ${poster.tagColor}`}>
+                        {poster.dateLabel}
+                      </p>
+                      <p className="truncate text-white/80 font-medium">
+                        {poster.venueLabel}
+                      </p>
+                    </div>
+
+                    <div className="pt-0.5">
+                      <span className="inline-flex items-center justify-between w-full px-3.5 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-[0.14em] bg-white/15 backdrop-blur-md border border-white/25 text-white group-hover:bg-white group-hover:text-[#0A0A0C] transition-all">
+                        <span>
+                          {poster.isExternal
+                            ? "VER NA BILHETERIA"
+                            : "PRÓXIMOS SHOWS"}
+                        </span>
+                        {poster.isExternal ? (
+                          <ExternalLink className="w-3.5 h-3.5" />
+                        ) : (
+                          <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+                        )}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </>
+            );
+
+            const cardClass = `group relative block w-[240px] sm:w-[252px] aspect-[2/3] rounded-3xl overflow-hidden border transition-all duration-300 ${
+              isEditorial
+                ? "border-[#E7E5E0] shadow-md hover:shadow-2xl"
+                : "border-white/10 hover:border-violet-400/50 shadow-2xl"
+            }`;
+
+            return (
+              <motion.div
+                key={poster.id}
+                whileHover={{ y: -5 }}
+                transition={{ duration: 0.25 }}
+                className="shrink-0"
+              >
+                <Tilt3DCard maxTilt={6} className="rounded-3xl">
+                  {poster.isExternal ? (
+                    <a
+                      href={poster.href}
+                      target="_blank"
+                      rel="noreferrer"
+                      className={cardClass}
+                    >
+                      {cardInner}
+                    </a>
+                  ) : (
+                    <Link href={poster.href} className={cardClass}>
+                      {cardInner}
+                    </Link>
+                  )}
+                </Tilt3DCard>
+              </motion.div>
+            );
+          })}
         </div>
       </div>
     </section>

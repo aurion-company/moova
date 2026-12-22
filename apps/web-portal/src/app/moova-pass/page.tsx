@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Check, Crown, Sparkles, CheckCircle2 } from "lucide-react";
+import { USER_AREA_I18N, useMoovaLang } from "@/lib/i18n";
 
 const PLANS = [
   {
@@ -42,6 +43,8 @@ const PLANS = [
 ] as const;
 
 export default function MoovaPassPage() {
+  const activeLang = useMoovaLang();
+  const ut = USER_AREA_I18N[activeLang];
   const [billing, setBilling] = useState<"MONTHLY" | "ANNUAL">("MONTHLY");
   const [selectedPlan, setSelectedPlan] = useState<string | null>(null);
 
@@ -53,20 +56,20 @@ export default function MoovaPassPage() {
             href="/"
             className="inline-flex items-center gap-2 text-xs font-bold text-zinc-600 hover:text-zinc-950"
           >
-            <ArrowLeft className="w-4 h-4" /> Voltar para Home
+            <ArrowLeft className="w-4 h-4" /> {ut.backHome}
           </Link>
           <div className="flex items-center gap-4">
             <Link
               href="/sorteios"
               className="text-xs font-bold text-amber-700 hover:text-amber-900"
             >
-              Ver Sorteios Ativos →
+              {ut.moovaPass.activeRaffles}
             </Link>
             <Link
               href="/wallet"
               className="text-xs font-bold text-zinc-700 hover:text-zinc-950"
             >
-              Minha Carteira
+              {ut.moovaPass.myWallet}
             </Link>
           </div>
         </div>
@@ -76,13 +79,13 @@ export default function MoovaPassPage() {
         {/* Hero */}
         <section className="text-center max-w-2xl mx-auto space-y-4">
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-zinc-900 text-white text-[11px] font-bold uppercase tracking-wider">
-            <Crown className="w-3.5 h-3.5 text-amber-400" /> Clube de Assinatura Moova
+            <Crown className="w-3.5 h-3.5 text-amber-400" /> {ut.moovaPass.badge}
           </span>
           <h1 className="text-3xl sm:text-5xl font-black tracking-tight">
-            Saia mais, pague zero taxa e ganhe Moovs em dobro
+            {ut.moovaPass.heroTitle}
           </h1>
           <p className="text-sm text-zinc-600">
-            Em 1 ou 2 eventos no mês a assinatura já se paga sozinha — além dos benefícios exclusivos nos melhores restaurantes da cidade.
+            {ut.moovaPass.heroSub}
           </p>
 
           {/* Toggle Mensal / Anual */}

@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { BarSupplierManager } from "@/components/BarSupplierManager";
+import { RestaurantScheduleIntegrationPanel } from "@/components/RestaurantScheduleIntegrationPanel";
 import {
   Calendar,
   Store,
@@ -382,6 +384,9 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
   const [sideSection, setSideSection] = useState<SideSection>("OVERVIEW");
   const [selectedEventId, setSelectedEventId] = useState<string>("ALL");
   const [newEventTitle, setNewEventTitle] = useState("");
+  const [newEventPublishMode, setNewEventPublishMode] = useState<
+    "TICKETS" | "PROMO_ONLY"
+  >("TICKETS");
   const [newEventTierPrice, setNewEventTierPrice] = useState("100");
   const [newEventBatchRule, setNewEventBatchRule] = useState<"STOCK" | "DATE">(
     "STOCK"
@@ -581,6 +586,15 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
   function handleQuickCreateEvent(e: React.FormEvent) {
     e.preventDefault();
     if (!newEventTitle.trim()) return;
+
+    if (newEventPublishMode === "PROMO_ONLY") {
+      setCreatedBanner(
+        `Festa "${newEventTitle}" publicada em Modo Divulgação na página /locais da sua casa (sem venda de ingressos)!`
+      );
+      setNewEventTitle("");
+      return;
+    }
+
     const priceCents = Math.max(
       100,
       Math.round(Number(newEventTierPrice || 0) * 100)
@@ -1198,6 +1212,13 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
 
         {/* MAIN CONTENT */}
         <main className="flex-1 p-5 sm:p-8 max-w-6xl space-y-6">
+          {sideSection === "RESERVATIONS" && topTab === "ANALYTICS" && (
+            <RestaurantScheduleIntegrationPanel
+              venueSlug="casa-cerrado-contemporaneo-asa-sul"
+              darkMode
+            />
+          )}
+
           {/* KPI UNIFICADO NO TOPO (BILHETERIA + BAR DIGITAL / PDV + CHECK-INS) */}
           <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
             <div className="rounded-xl bg-gradient-to-br from-violet-600/20 via-[#141418] to-[#141418] border border-violet-500/30 p-4 space-y-1.5">
@@ -2063,6 +2084,9 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
                   </div>
                 </div>
               )}
+
+              {/* Gestão de Fornecedores de Bar, Excel IA, Base de Fotos MOOVA, Trava de Estoque e Cortesias Restritas */}
+              <BarSupplierManager />
             </div>
           ) : topTab === "MERCH_STORE" ? (
             /* ABA LOJA & MERCH OFICIAL + GALERIA DE EDIÇÕES ANTERIORES */
@@ -3139,7 +3163,43 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
               >
                 <div className="space-y-1.5">
                   <label className="text-xs font-semibold text-zinc-400">
-                    Título do Evento
+                    Objetivo da Publicação (Boate / Casa / Evento)
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setNewEventPublishMode("TICKETS")}
+                      className={`p-3 rounded-xl border text-left text-xs transition-colors cursor-pointer ${
+                        newEventPublishMode === "TICKETS"
+                          ? "bg-violet-600/20 border-violet-500 text-white"
+                          : "bg-[#0A0A0C] border-white/10 text-zinc-400 hover:border-white/25"
+                      }`}
+                    >
+                      <p className="font-black">Vender Ingressos &amp; Lotes</p>
+                      <p className="text-[11px] opacity-75 mt-0.5">
+                        Ativa checkout MOOVA, virada de lote e QR Code.
+                      </p>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setNewEventPublishMode("PROMO_ONLY")}
+                      className={`p-3 rounded-xl border text-left text-xs transition-colors cursor-pointer ${
+                        newEventPublishMode === "PROMO_ONLY"
+                          ? "bg-lime-400/15 border-lime-400 text-lime-200"
+                          : "bg-[#0A0A0C] border-white/10 text-zinc-400 hover:border-white/25"
+                      }`}
+                    >
+                      <p className="font-black">Apenas Divulgação (/locais)</p>
+                      <p className="text-[11px] opacity-75 mt-0.5">
+                        Ideal para boates com várias festas e lista amiga.
+                      </p>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-zinc-400">
+                    Título do Evento / Festa
                   </label>
                   <input
                     type="text"

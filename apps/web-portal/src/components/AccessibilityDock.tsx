@@ -42,21 +42,32 @@ export function AccessibilityDock() {
   const [fontScale, setFontScale] = useState(100);
   const [highContrast, setHighContrast] = useState(false);
   const [themeMode, setThemeMode] = useState<"light" | "dark">("light");
+  const themeHydratedRef = useRef(false);
 
-  // Sincroniza Light Mode como padrão global (protegido contra SecurityError no iOS/Instagram WebView)
+  // Sincroniza tema salvo sem sobrescrever no primeiro render (protegido contra SecurityError no iOS/Instagram WebView)
   useEffect(() => {
+    let initial: "light" | "dark" = "light";
     try {
       const saved = window.localStorage.getItem("moova-theme");
       if (saved === "dark" || saved === "light") {
-        setThemeMode(saved);
+        initial = saved;
       }
     } catch {
       // WebView restrito (Instagram/iOS Private) — mantém padrão light
     }
+    themeHydratedRef.current = true;
+    setThemeMode(initial);
+    document.documentElement.classList.toggle("dark", initial === "dark");
+    document.documentElement.dataset.theme = initial;
+    window.dispatchEvent(
+      new CustomEvent("moova-theme-change", { detail: initial })
+    );
   }, []);
 
   useEffect(() => {
+    if (!themeHydratedRef.current) return;
     document.documentElement.classList.toggle("dark", themeMode === "dark");
+    document.documentElement.dataset.theme = themeMode;
     try {
       window.localStorage.setItem("moova-theme", themeMode);
     } catch {

@@ -7,6 +7,7 @@ import {
   Sparkles,
   Calendar,
   MapPin,
+  ArrowLeft,
   ArrowRight,
   Users,
   CheckCircle2,
@@ -33,6 +34,7 @@ import {
 } from "lucide-react";
 import { moovaTheme } from "@moova/ui";
 import type { HomeDataPayload, HomeSquadPollDTO } from "@/lib/home-data";
+import { HOME_I18N, useMoovaLang, type LangCode } from "@/lib/i18n";
 import { voteOnSquadPoll } from "@/app/actions/squad-vote";
 import { Navbar } from "./Navbar";
 import { EventCard } from "./EventCard";
@@ -47,6 +49,7 @@ import {
   FeaturedPostersCarousel,
 } from "./HomeLiveShowcase";
 import { AppShowcaseBanner } from "./AppShowcaseBanner";
+import { MinhaGaleraShowcase } from "./MinhaGaleraShowcase";
 import {
   RevealSection,
   StaggerContainer,
@@ -77,10 +80,14 @@ const FILTER_TABS = [
 export function HomeClient({
   data,
   initialThemeSlug,
+  initialLang,
 }: {
   data: HomeDataPayload;
   initialThemeSlug?: string;
+  initialLang?: LangCode;
 }) {
+  const activeLang = useMoovaLang(initialLang);
+  const ht = HOME_I18N[activeLang];
   const matchedThemeTab = initialThemeSlug
     ? FILTER_TABS.find((t) => t.slug === initialThemeSlug)
     : undefined;
@@ -251,6 +258,35 @@ export function HomeClient({
     }, 5500);
     return () => clearInterval(timer);
   }, [heroPaused, totalHero]);
+
+  // Auto-scroll suave e contínuo na barra de categorias (pausa no hover/toque)
+  const [catPaused, setCatPaused] = useState(false);
+  useEffect(() => {
+    if (catPaused) return;
+    const el = catScrollRef.current;
+    if (!el) return;
+    let rafId = 0;
+    let accum = 0;
+
+    const tick = () => {
+      if (el && !catPaused) {
+        accum += 0.45;
+        if (accum >= 1) {
+          const step = Math.floor(accum);
+          accum -= step;
+          el.scrollLeft += step;
+          const half = el.scrollWidth / 2;
+          if (half > 0 && el.scrollLeft >= half) {
+            el.scrollLeft -= half;
+          }
+        }
+      }
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [catPaused]);
 
   function handleVote(pollId: string, choice: "SIM" | "TALVEZ") {
     // Atualização otimista imediata
@@ -435,12 +471,22 @@ export function HomeClient({
                     setHeroIndex(prevIdx);
                   }}
                   aria-label="Banner anterior"
-                  whileHover={{ scale: 1.08 }}
-                  whileTap={{ scale: 0.92 }}
-                  transition={{ type: "spring", stiffness: 420, damping: 22 }}
-                  className="absolute left-3 md:left-[7%] top-1/2 -translate-y-1/2 z-40 w-11 h-11 rounded-full bg-black/75 hover:bg-black text-white border border-white/25 backdrop-blur-md flex items-center justify-center shadow-xl cursor-pointer"
+                  whileHover={{ x: -3 }}
+                  whileTap={{ scale: 0.94 }}
+                  transition={{ type: "spring", stiffness: 420, damping: 24 }}
+                  className="group/arrow absolute left-2 md:left-[6.5%] top-1/2 -translate-y-1/2 z-40 h-16 px-2.5 rounded-xl bg-black/55 hover:bg-black/85 text-white/90 hover:text-white border border-white/15 hover:border-violet-400/70 backdrop-blur-md flex items-center justify-center shadow-2xl transition-all duration-200 cursor-pointer"
                 >
-                  <ChevronLeft className="w-5 h-5" />
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    className="w-5 h-5 stroke-current transition-transform duration-200 group-hover/arrow:-translate-x-0.5"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M19 12H5" />
+                    <path d="M11 6l-6 6 6 6" />
+                  </svg>
                 </motion.button>
               )}
 
@@ -453,12 +499,22 @@ export function HomeClient({
                     setHeroIndex(nextIdx);
                   }}
                   aria-label="Próximo banner"
-                  whileHover={{ scale: 1.08 }}
-                  whileTap={{ scale: 0.92 }}
-                  transition={{ type: "spring", stiffness: 420, damping: 22 }}
-                  className="absolute right-3 md:right-[7%] top-1/2 -translate-y-1/2 z-40 w-11 h-11 rounded-full bg-black/75 hover:bg-black text-white border border-white/25 backdrop-blur-md flex items-center justify-center shadow-xl cursor-pointer"
+                  whileHover={{ x: 3 }}
+                  whileTap={{ scale: 0.94 }}
+                  transition={{ type: "spring", stiffness: 420, damping: 24 }}
+                  className="group/arrow absolute right-2 md:right-[6.5%] top-1/2 -translate-y-1/2 z-40 h-16 px-2.5 rounded-xl bg-black/55 hover:bg-black/85 text-white/90 hover:text-white border border-white/15 hover:border-violet-400/70 backdrop-blur-md flex items-center justify-center shadow-2xl transition-all duration-200 cursor-pointer"
                 >
-                  <ChevronRight className="w-5 h-5" />
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    className="w-5 h-5 stroke-current transition-transform duration-200 group-hover/arrow:translate-x-0.5"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M5 12h14" />
+                    <path d="M13 6l6 6-6 6" />
+                  </svg>
                 </motion.button>
               )}
             </div>
@@ -474,12 +530,14 @@ export function HomeClient({
                     setHeroIndex(idx);
                   }}
                   aria-label={`Ver destaque ${idx + 1}`}
-                  className={`h-2 rounded-full transition-all cursor-pointer ${
+                  className={`h-1.5 rounded-full transition-all cursor-pointer ${
                     idx === currentIdx
-                      ? "w-7 bg-lime-400"
+                      ? isEditorial
+                        ? "w-7 bg-[#141416]"
+                        : "w-7 bg-white"
                       : isEditorial
-                        ? "w-2 bg-zinc-300 hover:bg-zinc-500"
-                        : "w-2 bg-white/35 hover:bg-white/70"
+                        ? "w-1.5 bg-zinc-300 hover:bg-zinc-500"
+                        : "w-1.5 bg-white/30 hover:bg-white/65"
                   }`}
                 />
               ))}
@@ -487,87 +545,100 @@ export function HomeClient({
           </section>
         )}
 
-        {/* 2. CARROSSEL HORIZONTAL DE TEMAS EM CÍRCULOS (LINHA ÚNICA) */}
-        <section className="relative flex items-center">
-          <button
+        {/* 2. BARRA DE TEMAS EM PÍLULAS COM AUTO-SCROLL SUAVE CONTÍNUO */}
+        <section
+          onMouseEnter={() => setCatPaused(true)}
+          onMouseLeave={() => setCatPaused(false)}
+          onTouchStart={() => setCatPaused(true)}
+          onTouchEnd={() => setCatPaused(false)}
+          className="relative flex items-center gap-2"
+        >
+          <motion.button
             type="button"
             onClick={() => scrollCategories(-1)}
             aria-label="Categorias anteriores"
-            className={`hidden sm:flex shrink-0 w-9 h-9 rounded-full items-center justify-center border shadow-xs cursor-pointer transition-colors mr-2 ${
+            whileHover={{ x: -2 }}
+            whileTap={{ scale: 0.92 }}
+            className={`group/catl hidden sm:flex shrink-0 h-9 px-2.5 rounded-xl items-center justify-center border cursor-pointer transition-all duration-200 ${
               isEditorial
-                ? "bg-white border-zinc-200 text-zinc-700 hover:border-zinc-400"
-                : "bg-[#141418] border-white/10 text-zinc-300 hover:border-white/30"
+                ? "bg-white border-zinc-200/90 text-zinc-700 hover:border-violet-500 hover:text-violet-600 shadow-2xs"
+                : "bg-[#141418] border-white/10 text-zinc-300 hover:border-violet-400/70 hover:text-white"
             }`}
           >
-            <ChevronLeft className="w-4 h-4" />
-          </button>
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              className="w-4 h-4 stroke-current transition-transform duration-200 group-hover/catl:-translate-x-0.5"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M19 12H5" />
+              <path d="M11 6l-6 6 6 6" />
+            </svg>
+          </motion.button>
 
           <div
             ref={catScrollRef}
-            className="flex-1 flex items-start gap-4 sm:gap-5 overflow-x-auto scroll-smooth py-2 px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="flex-1 flex items-center gap-2.5 overflow-x-auto py-1.5 px-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
-            {FILTER_TABS.map((tab) => {
+            {[...FILTER_TABS, ...FILTER_TABS].map((tab, loopIdx) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
+
               return (
                 <Link
-                  key={tab.id}
+                  key={`${tab.id}-${loopIdx}`}
                   href={tab.href}
                   onClick={() => {
                     setActiveTab(tab.id);
                     setSelectedGenre(null);
                   }}
-                  className="group shrink-0 flex flex-col items-center gap-2 w-16 sm:w-20 cursor-pointer"
+                  className={`group shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-full border text-xs font-bold whitespace-nowrap transition-all duration-200 cursor-pointer ${
+                    isActive
+                      ? isEditorial
+                        ? "bg-[#141416] text-white border-[#141416] shadow-md shadow-black/15"
+                        : "bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white border-violet-400/50 shadow-lg shadow-violet-600/25"
+                      : isEditorial
+                        ? "bg-white text-zinc-700 border-zinc-200/90 hover:border-zinc-400 hover:text-zinc-950 shadow-2xs"
+                        : "bg-white/[0.04] text-zinc-300 border-white/10 hover:bg-white/[0.1] hover:border-white/25 hover:text-white"
+                  }`}
                 >
-                  <motion.span
-                    whileHover={{ y: -4, scale: 1.06 }}
-                    whileTap={{ scale: 0.94 }}
-                    animate={{
-                      scale: isActive ? 1.08 : 1,
-                    }}
-                    transition={{ type: "spring", stiffness: 380, damping: 24 }}
-                    className={`w-13 h-13 sm:w-14 sm:h-14 rounded-full flex items-center justify-center border transition-colors duration-300 ${
-                      isActive
-                        ? isEditorial
-                          ? "bg-[#141416] text-white border-[#141416] shadow-md"
-                          : "bg-white text-[#0A0A0C] border-white shadow-md shadow-white/15"
-                        : isEditorial
-                          ? "bg-white text-zinc-700 border-zinc-200 group-hover:border-zinc-400"
-                          : "bg-[#141418] text-zinc-300 border-white/10 group-hover:border-white/30 group-hover:text-white"
+                  <Icon
+                    className={`w-4 h-4 shrink-0 transition-transform duration-200 group-hover:scale-110 ${
+                      isActive ? "text-white" : "opacity-75 group-hover:opacity-100"
                     }`}
-                  >
-                    <Icon className="w-5 h-5" />
-                  </motion.span>
-                  <span
-                    className={`text-[11px] font-semibold text-center leading-tight transition-colors duration-200 ${
-                      isActive
-                        ? isEditorial
-                          ? "text-[#141416]"
-                          : "text-white"
-                        : isEditorial
-                          ? "text-zinc-500 group-hover:text-zinc-900"
-                          : "text-zinc-400 group-hover:text-white"
-                    }`}
-                  >
-                    {tab.label}
-                  </span>
+                  />
+                  <span>{tab.label}</span>
                 </Link>
               );
             })}
           </div>
 
-          <button
+          <motion.button
             type="button"
             onClick={() => scrollCategories(1)}
             aria-label="Próximas categorias"
-            className={`hidden sm:flex shrink-0 w-9 h-9 rounded-full items-center justify-center border shadow-xs cursor-pointer transition-colors ml-2 ${
+            whileHover={{ x: 2 }}
+            whileTap={{ scale: 0.92 }}
+            className={`group/catr hidden sm:flex shrink-0 h-9 px-2.5 rounded-xl items-center justify-center border cursor-pointer transition-all duration-200 ${
               isEditorial
-                ? "bg-white border-zinc-200 text-zinc-700 hover:border-zinc-400"
-                : "bg-[#141418] border-white/10 text-zinc-300 hover:border-white/30"
+                ? "bg-white border-zinc-200/90 text-zinc-700 hover:border-violet-500 hover:text-violet-600 shadow-2xs"
+                : "bg-[#141418] border-white/10 text-zinc-300 hover:border-violet-400/70 hover:text-white"
             }`}
           >
-            <ChevronRight className="w-4 h-4" />
-          </button>
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              className="w-4 h-4 stroke-current transition-transform duration-200 group-hover/catr:translate-x-0.5"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M5 12h14" />
+              <path d="M13 6l6 6-6 6" />
+            </svg>
+          </motion.button>
         </section>
 
         {/* 2.5 EM DESTAQUE — A VIDA É MELHOR AO VIVO (APENAS NA HOME PRINCIPAL) */}
@@ -597,13 +668,13 @@ export function HomeClient({
                   <p className="text-xs font-bold uppercase tracking-widest text-violet-500">
                     {isThemePage
                       ? `Tema Selecionado • ${matchedThemeTab?.label}`
-                      : "Bilheteria Inteligente • Brasília"}
+                      : ht.weeklyEyebrow}
                   </p>
                   <div className="flex flex-wrap items-center gap-2.5 mt-1">
                     <h2 className="text-2xl sm:text-3xl font-black tracking-tight">
                       {isThemePage
                         ? matchedThemeTab?.label
-                        : "Destaques da Semana em Brasília"}
+                        : ht.weeklyTitle}
                     </h2>
                     {selectedGenre && (
                       <button
@@ -625,7 +696,7 @@ export function HomeClient({
                   </Link>
                 ) : (
                   <span className="text-xs opacity-60 hidden sm:inline">
-                    {filteredEvents.length} experiências disponíveis
+                    {filteredEvents.length} {ht.experiencesAvail}
                   </span>
                 )}
               </div>
@@ -703,19 +774,18 @@ export function HomeClient({
                 <div className="flex items-end justify-between gap-4">
                   <div>
                     <p className="text-xs font-bold uppercase tracking-widest text-amber-500">
-                      Avaliações 100% Verificadas
+                      {ht.whereToEatEyebrow}
                     </p>
                     <h2 className="text-2xl sm:text-3xl font-black tracking-tight mt-1">
-                      Roteiro Gastronômico & Esquenta Oficial
+                      {ht.whereToEatTitle}
                     </h2>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("Onde Comer")}
+                  <Link
+                    href="/gastronomia"
                     className="text-xs font-bold text-violet-500 hover:underline cursor-pointer"
                   >
                     Ver modo editorial →
-                  </button>
+                  </Link>
                 </div>
               </RevealSection>
 
@@ -729,106 +799,9 @@ export function HomeClient({
             </section>
           )}
 
-        {/* 5. SEUS SQUADS & MATCH DE ROLÊ */}
+        {/* 5. MINHA GALERA & MATCH DE ROLÊ (EXPLICATIVO + VÍDEO DEMO JSON) */}
         {activeTab !== "Guias Moova" && (
-          <section className="space-y-5">
-            <RevealSection>
-              <div>
-                <p className="text-xs font-bold uppercase tracking-widest text-fuchsia-500">
-                  Grupos • Enquetes & Pagamento Rateado
-                </p>
-                <h2 className="text-2xl sm:text-3xl font-black tracking-tight mt-1">
-                  Minha Galera & Match de Rolê
-                </h2>
-              </div>
-            </RevealSection>
-
-            <StaggerContainer className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              {polls.map((poll) => {
-                const totalVotes = poll.votes.reduce(
-                  (acc, v) => acc + v.count,
-                  0
-                );
-                return (
-                  <StaggerItem key={poll.id} className="h-full">
-                    <div
-                      className={`h-full rounded-3xl p-6 border space-y-4 transition-colors ${
-                        isEditorial
-                          ? "bg-white border-[#E7E5E0] shadow-sm"
-                          : "bg-[#141418] border-white/10"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-2.5">
-                          <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-violet-600 to-fuchsia-600 text-white flex items-center justify-center">
-                            <Users className="w-5 h-5" />
-                          </div>
-                          <div>
-                            <h3 className="font-bold text-base">
-                              {poll.squadName}
-                            </h3>
-                            <p className="text-xs opacity-60">
-                              {poll.memberCount} membros • {poll.targetTitle}
-                            </p>
-                          </div>
-                        </div>
-                        <span className="text-[11px] font-mono px-2.5 py-1 rounded-full bg-violet-500/15 text-violet-400">
-                          {poll.inviteCode}
-                        </span>
-                      </div>
-
-                      <p className="font-semibold text-sm sm:text-base">
-                        {poll.question}
-                      </p>
-
-                      <div className="grid grid-cols-2 gap-3">
-                        {(["SIM", "TALVEZ"] as const).map((choice) => {
-                          const count =
-                            poll.votes.find((v) => v.choice === choice)?.count ??
-                            0;
-                          const pct =
-                            totalVotes > 0
-                              ? Math.round((count / totalVotes) * 100)
-                              : 0;
-                          const selected = poll.userVote === choice;
-                          return (
-                            <button
-                              key={choice}
-                              type="button"
-                              disabled={isPending}
-                              onClick={() => handleVote(poll.id, choice)}
-                              className={`relative overflow-hidden rounded-2xl p-3 text-left border transition-all cursor-pointer ${
-                                selected
-                                  ? "border-violet-500 bg-violet-500/15"
-                                  : isEditorial
-                                    ? "border-[#E7E5E0] hover:border-violet-400"
-                                    : "border-white/10 hover:border-white/25"
-                              }`}
-                            >
-                              <div className="flex items-center justify-between text-xs font-bold">
-                                <span className="inline-flex items-center gap-1.5">
-                                  {selected && (
-                                    <CheckCircle2 className="w-3.5 h-3.5 text-lime-400" />
-                                  )}
-                                  {choice === "SIM"
-                                    ? "Bora! Tô dentro"
-                                    : "Talvez / Ver preço"}
-                                </span>
-                                <span>{pct}%</span>
-                              </div>
-                              <p className="text-[11px] opacity-60 mt-1">
-                                {count} {count === 1 ? "voto" : "votos"}
-                              </p>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </StaggerItem>
-                );
-              })}
-            </StaggerContainer>
-          </section>
+          <MinhaGaleraShowcase isEditorial={isEditorial} />
         )}
 
         {/* 6. BENTO SHOWCASE (DESCUBRA + REVENDA OFICIAL ESTILO SHOTGUN) */}
@@ -836,9 +809,9 @@ export function HomeClient({
           {/* Card Escuro: Descubra */}
           <div className="rounded-[2rem] bg-[#111114] text-white border border-white/10 p-8 sm:p-10 flex flex-col justify-between gap-6 overflow-hidden">
             <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-center leading-tight">
-              Descubra os melhores
+              {ht.discoverTitle1}
               <br />
-              eventos da cidade
+              {ht.discoverTitle2}
             </h2>
             <div className="mx-auto w-full max-w-[260px] rounded-[2rem] border-4 border-zinc-800 bg-[#0A0A0C] p-3 shadow-2xl space-y-3">
               <div className="aspect-[16/10] rounded-2xl overflow-hidden">
@@ -868,33 +841,33 @@ export function HomeClient({
           {/* Card Claro: Revenda Segura */}
           <div className="rounded-[2rem] bg-[#F4F4F6] text-[#141416] border border-zinc-200 p-8 sm:p-10 flex flex-col justify-between gap-6">
             <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-center leading-tight">
-              Revenda seu ingresso
+              {ht.resaleTitle1}
               <br />
-              se não puder ir
+              {ht.resaleTitle2}
             </h2>
             <div className="mx-auto w-full max-w-xs rounded-2xl bg-white p-5 shadow-xl border border-zinc-200 space-y-4">
               <div>
                 <p className="font-bold text-sm">
-                  Revenda com segurança na Moova
+                  {ht.resaleBoxTitle}
                 </p>
                 <p className="text-xs text-zinc-500 mt-1">
-                  Seu ingresso volta para a fila oficial e o valor cai direto na sua conta ou em Moovs.
+                  {ht.resaleBoxDesc}
                 </p>
               </div>
               <div className="rounded-xl bg-zinc-50 border border-zinc-200 p-3.5 text-center space-y-1">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">
-                  Se vendido, você recebe
+                  {ht.resaleReceive}
                 </p>
                 <p className="text-2xl font-black">R$ 95,00</p>
                 <p className="text-[11px] text-zinc-500">
-                  Crédito instantâneo via Pix ou Moovs
+                  {ht.resaleSub}
                 </p>
               </div>
               <a
                 href="/wallet"
                 className="block w-full py-3 rounded-lg bg-[#141416] hover:bg-zinc-800 text-white text-center text-xs font-black uppercase tracking-wider transition-colors"
               >
-                Revender meu ingresso
+                {ht.resaleBtn}
               </a>
             </div>
           </div>
@@ -912,10 +885,10 @@ export function HomeClient({
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
               <div>
                 <p className="text-xs font-bold uppercase tracking-widest text-emerald-500">
-                  Curadoria Local • Estilo Revista Digital
+                  {ht.guidesEyebrow}
                 </p>
                 <h2 className="text-2xl sm:text-3xl font-black tracking-tight mt-1">
-                  Guias Editoriais Moova
+                  {ht.guidesTitle}
                 </h2>
               </div>
               <Link
@@ -926,7 +899,7 @@ export function HomeClient({
                     : "bg-white/5 border-white/10 text-violet-300 hover:bg-white/10"
                 }`}
               >
-                Ver todos os guias <ArrowRight className="w-3.5 h-3.5" />
+                {ht.seeAllGuides} <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </div>
           </RevealSection>
@@ -966,7 +939,7 @@ export function HomeClient({
                         </p>
                       </div>
                       <span className="inline-flex items-center gap-1 text-xs font-bold text-violet-500 pt-2">
-                        Ler guia completo <ArrowRight className="w-3.5 h-3.5" />
+                        {ht.readFullGuide} <ArrowRight className="w-3.5 h-3.5" />
                       </span>
                     </div>
                   </motion.article>
@@ -1013,72 +986,161 @@ export function HomeClient({
         </section>
         )}
 
-        {/* 9. CASAS & PALCOS EM DESTAQUE (APENAS NA HOME PRINCIPAL) */}
+        {/* 9. CASAS & PALCOS EM DESTAQUE -> /locais/[slug] */}
         {!isThemePage && (
-        <section className="space-y-4">
-          <h2 className="text-xl sm:text-2xl font-black tracking-tight">
-            Casas & Palcos
-          </h2>
+        <section className="space-y-5">
+          <div className="flex items-end justify-between gap-4">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-widest text-violet-500">
+                Boates, Clubes, Teatros &amp; Bares
+              </p>
+              <h2 className="text-2xl sm:text-3xl font-black tracking-tight mt-0.5">
+                Casas &amp; Palcos
+              </h2>
+            </div>
+            <Link
+              href="/locais"
+              className={`inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider px-4 py-2 rounded-full border transition-colors ${
+                isEditorial
+                  ? "bg-white border-[#E7E5E0] text-violet-700 hover:bg-violet-50"
+                  : "bg-white/5 border-white/10 text-violet-300 hover:bg-white/10"
+              }`}
+            >
+              Ver todos os locais <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {[
-              { name: "ORLA CLUB", city: "BRASÍLIA", href: "/eventos/eclipse-techno-setor-de-clubes", img: "https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=600" },
-              { name: "CCBB TEATRO I", city: "BRASÍLIA", href: "/eventos/o-auto-da-compadecida-ccbb-bsb", img: "https://images.unsplash.com/photo-1507676184212-d03ab07a01bf?w=600" },
-              { name: "PONTÃO DO LAGO SUL", city: "BRASÍLIA", href: "/eventos/sunset-pagode-sertanejo-pontao", img: "https://images.unsplash.com/photo-1459749411175-04bf5292ceea?w=600" },
-              { name: "BECO COMEDY CLUB", city: "ASA SUL • BSB", href: "/eventos/comedia-na-405-sul-standup", img: "https://images.unsplash.com/photo-1585699324551-f6c309eedeca?w=600" },
+              {
+                name: "ORLA CLUB",
+                slug: "orla-club",
+                city: "Setor de Clubes Sul • BSB",
+                tag: "Ingressos + Agenda",
+                parties: "3 festas esta semana",
+                img: "https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=600",
+              },
+              {
+                name: "CCBB TEATRO I",
+                slug: "ccbb-teatro-i",
+                city: "Setor de Clubes Sul • BSB",
+                tag: "Bilheteria Oficial",
+                parties: "Temporada em cartaz",
+                img: "https://images.unsplash.com/photo-1507676184212-d03ab07a01bf?w=600",
+              },
+              {
+                name: "PONTÃO DO LAGO SUL",
+                slug: "pontao-do-lago-sul",
+                city: "Lago Sul • BSB",
+                tag: "Shows + Sunset Free",
+                parties: "Agenda diária + Sunset",
+                img: "https://images.unsplash.com/photo-1459749411175-04bf5292ceea?w=600",
+              },
+              {
+                name: "BECO COMEDY CLUB",
+                slug: "beco-comedy-club",
+                city: "405 Sul • Brasília",
+                tag: "Noites de Stand-up",
+                parties: "5 sessões semanais",
+                img: "https://images.unsplash.com/photo-1585699324551-f6c309eedeca?w=600",
+              },
             ].map((house) => (
-              <div
+              <Link
                 key={house.name}
-                className="rounded-xl overflow-hidden bg-[#18181D] text-white border border-white/10 flex flex-col"
+                href={`/locais/${house.slug}`}
+                className={`group rounded-[1.75rem] overflow-hidden border flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 ${
+                  isEditorial
+                    ? "bg-white border-[#E7E5E0] shadow-sm hover:shadow-xl hover:border-violet-300"
+                    : "bg-[#141418] border-white/10 hover:border-violet-500/50 shadow-lg shadow-black/40"
+                }`}
               >
-                <div className="aspect-[16/9] overflow-hidden bg-zinc-900">
-                  <img
-                    src={house.img}
-                    alt={house.name}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <div className="p-4 space-y-3">
-                  <div>
-                    <p className="font-black text-xs tracking-wide">{house.name}</p>
-                    <p className="text-[10px] text-zinc-400">{house.city}</p>
+                <div>
+                  <div className="relative aspect-[16/10] overflow-hidden bg-zinc-900">
+                    <img
+                      src={house.img}
+                      alt={house.name}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-transparent" />
+                    <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/70 backdrop-blur-md border border-white/15 text-[10px] font-bold text-white">
+                      {house.tag}
+                    </span>
+                    <div className="absolute bottom-3 left-3.5 right-3.5 text-white">
+                      <p className="font-black text-base tracking-tight leading-tight">
+                        {house.name}
+                      </p>
+                      <p className="text-[11px] text-zinc-300 flex items-center gap-1 mt-0.5">
+                        <MapPin className="w-3 h-3 text-fuchsia-400 shrink-0" />
+                        {house.city}
+                      </p>
+                    </div>
                   </div>
-                  <a
-                    href={house.href}
-                    className="inline-block px-4 py-1.5 rounded bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-black uppercase tracking-wider transition-colors"
-                  >
-                    Confira
-                  </a>
                 </div>
-              </div>
+
+                <div className="p-3.5 flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold opacity-70 truncate">
+                    {house.parties}
+                  </span>
+                  <span
+                    className={`shrink-0 inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full text-[11px] font-black transition-all ${
+                      isEditorial
+                        ? "bg-zinc-900 text-white group-hover:bg-gradient-to-r group-hover:from-violet-600 group-hover:to-fuchsia-600"
+                        : "bg-white/10 text-white group-hover:bg-gradient-to-r group-hover:from-violet-600 group-hover:to-fuchsia-600"
+                    }`}
+                  >
+                    Ver agenda <ArrowRight className="w-3 h-3" />
+                  </span>
+                </div>
+              </Link>
             ))}
           </div>
         </section>
         )}
 
-        {/* 10. CIDADES POPULARES (PILLS ESTILO SYMPLA/INGRESSE) */}
+        {/* 10. TODOS OS ESTADOS DO BRASIL (26 ESTADOS + DF) */}
         <section className="space-y-4 pb-8">
-          <h2 className="text-xl sm:text-2xl font-black tracking-tight">
-            Cidades populares
-          </h2>
-          <div className="flex flex-wrap gap-2.5">
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <h2 className="text-xl sm:text-2xl font-black tracking-tight">
+              Todos os Estados do Brasil
+            </h2>
+            <span className="text-xs font-bold opacity-60">
+              26 Estados + Distrito Federal
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-2">
             {[
-              { name: "Brasília", slug: "brasilia" },
-              { name: "São Paulo", slug: "sao-paulo" },
-              { name: "Rio de Janeiro", slug: "rio-de-janeiro" },
-              { name: "Belo Horizonte", slug: "belo-horizonte" },
-              { name: "Porto Alegre", slug: "porto-alegre" },
-              { name: "Recife", slug: "recife" },
-              { name: "Fortaleza", slug: "fortaleza" },
-              { name: "Salvador", slug: "salvador" },
-              { name: "Goiânia", slug: "goiania" },
-              { name: "Curitiba", slug: "curitiba" },
-              { name: "Florianópolis", slug: "florianopolis" },
-              { name: "Manaus", slug: "manaus" },
+              { name: "Rio Branco (AC)", slug: "rio-branco" },
+              { name: "Maceió (AL)", slug: "maceio" },
+              { name: "Macapá (AP)", slug: "macapa" },
+              { name: "Manaus (AM)", slug: "manaus" },
+              { name: "Salvador (BA)", slug: "salvador" },
+              { name: "Fortaleza (CE)", slug: "fortaleza" },
+              { name: "Brasília (DF)", slug: "brasilia" },
+              { name: "Vitória (ES)", slug: "vitoria" },
+              { name: "Goiânia (GO)", slug: "goiania" },
+              { name: "São Luís (MA)", slug: "sao-luis" },
+              { name: "Cuiabá (MT)", slug: "cuiaba" },
+              { name: "Campo Grande (MS)", slug: "campo-grande" },
+              { name: "Belo Horizonte (MG)", slug: "belo-horizonte" },
+              { name: "Belém (PA)", slug: "belem" },
+              { name: "João Pessoa (PB)", slug: "joao-pessoa" },
+              { name: "Curitiba (PR)", slug: "curitiba" },
+              { name: "Recife (PE)", slug: "recife" },
+              { name: "Teresina (PI)", slug: "teresina" },
+              { name: "Rio de Janeiro (RJ)", slug: "rio-de-janeiro" },
+              { name: "Natal (RN)", slug: "natal" },
+              { name: "Porto Alegre (RS)", slug: "porto-alegre" },
+              { name: "Porto Velho (RO)", slug: "porto-velho" },
+              { name: "Boa Vista (RR)", slug: "boa-vista" },
+              { name: "Florianópolis (SC)", slug: "florianopolis" },
+              { name: "São Paulo (SP)", slug: "sao-paulo" },
+              { name: "Aracaju (SE)", slug: "aracaju" },
+              { name: "Palmas (TO)", slug: "palmas" },
             ].map((city) => (
               <a
                 key={city.slug}
                 href={`/cidades/${city.slug}`}
-                className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold border transition-all cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold border transition-all cursor-pointer ${
                   isEditorial
                     ? "bg-white border-[#E7E5E0] text-[#141416] hover:border-violet-500 shadow-xs"
                     : "bg-white/5 border-white/10 text-zinc-200 hover:bg-white/10 hover:border-violet-500/50"
@@ -1093,8 +1155,11 @@ export function HomeClient({
         {/* 10.5 APP SHOWCASE — O ROLÊ INTEIRO NO SEU BOLSO */}
         <AppShowcaseBanner />
 
-        {/* 11. MAIS DE 6 MIL PARCEIROS + CARROSSEL DUPLO INFINITO */}
-        <PartnersMarqueeBand isEditorial={isEditorial} />
+        {/* 11. PARCEIROS (MAIS DE 127 PARCEIROS -> CONTA 1 A 1 ACIMA DISSO) */}
+        <PartnersMarqueeBand
+          isEditorial={isEditorial}
+          totalProducers={data.totalProducers}
+        />
       </main>
     </div>
   );

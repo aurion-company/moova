@@ -1,0 +1,56 @@
+{
+  "version": "1.0",
+  "name": "MOOVA Minha Galera — Interactive Demo Video",
+  "fps": 60,
+  "loop": true,
+  "scenes": [
+    {
+      "id": "scene-group",
+      "step": 1,
+      "durationMs": 3600,
+      "badge": "PASSO 1 • CRIE SEU GRUPO",
+      "title": "Bonde do Techno BSB",
+      "subtitle": "Convide seus amigos com 1 link ou código",
+      "accent": "from-violet-600 to-fuchsia-600",
+      "members": ["Ana", "Lucas", "Mari", "Pedro"],
+      "inviteCode": "TECHNO-BSB"
+    },
+    {
+      "id": "scene-poll",
+      "step": 2,
+      "durationMs": 3800,
+      "badge": "PASSO 2 • ENQUETE AO VIVO",
+      "title": "Bora rachar o Backstage VIP sexta?",
+      "subtitle": "A galera vota na hora sem bagunça no chat",
+      "accent": "from-fuchsia-600 to-pink-500",
+      "options": [
+        { "label": "Bora! Tô dentro 🔥", "percent": 82, "votes": 4 },
+        { "label": "Prefiro pista open air", "percent": 18, "votes": 1 }
+      ]
+    },
+    {
+      "id": "scene-match",
+      "step": 3,
+      "durationMs": 3600,
+      "badge": "PASSO 3 • MATCH DE ROLÊ",
+      "title": "Deu Match no Evento!",
+      "subtitle": "Dê Like ou SuperLike em quem vai no mesmo show",
+      "accent": "from-pink-500 to-amber-500",
+      "matchProfiles": ["Ana Clara", "Rafael S."],
+      "eventLabel": "ECLIPSE // Open Air Techno"
+    },
+    {
+      "id": "scene-split",
+      "step": 4,
+      "durationMs": 4000,
+      "badge": "PASSO 4 • PIX RATEADO",
+      "title": "Cada um paga sua parte na hora",
+      "subtitle": "Ingressos + cashback Moovs liberados na carteira",
+      "accent": "from-emerald-500 to-teal-500",
+      "totalBRL": "R$ 300,00",
+      "perPersonBRL": "R$ 75,00",
+      "paidCount": 4,
+      "totalMembers": 4
+    }
+  ]
+}
