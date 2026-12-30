@@ -2,80 +2,59 @@
 
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { Calendar, MapPin, Flame, Coins, Sparkles, Tag, Ticket } from "lucide-react";
+import { Calendar, MapPin, Flame, Coins } from "lucide-react";
 import type { HomeEventDTO } from "@/lib/home-data";
-import { Tilt3DCard } from "@/components/MoovaMotionPrimitives";
+import { resolveEntityTranslation, useMoovaLang } from "@/lib/i18n";
 
 interface EventCardProps {
   event: HomeEventDTO;
   isEditorial: boolean;
 }
 
-function getBatchBadgeConfig(badge: string) {
+// Só a urgência ganha cor própria; os demais lotes ficam neutros para o
+// selo "esgotando" realmente chamar atenção.
+function isUrgentBatch(badge: string) {
   const lower = badge.toLowerCase();
-
-  if (lower.includes("último") || lower.includes("esgotando")) {
-    return {
-      cls: "bg-rose-600/95 text-white border-rose-300/50 shadow-[0_0_16px_rgba(225,29,72,0.4)]",
-      Icon: Flame,
-    };
-  }
-  if (lower.includes("promocional") || lower.includes("promo")) {
-    return {
-      cls: "bg-violet-600/95 text-white border-violet-300/50 shadow-[0_0_16px_rgba(124,58,237,0.4)]",
-      Icon: Sparkles,
-    };
-  }
-  if (
-    lower.includes("frente") ||
-    lower.includes("vip") ||
-    lower.includes("camarote") ||
-    lower.includes("open")
-  ) {
-    return {
-      cls: "bg-amber-400/95 text-zinc-950 border-amber-200/70 shadow-[0_0_16px_rgba(251,191,36,0.38)]",
-      Icon: Tag,
-    };
-  }
-  if (lower.includes("meia") || lower.includes("plateia") || lower.includes("social")) {
-    return {
-      cls: "bg-sky-500/95 text-white border-sky-300/50 shadow-[0_0_16px_rgba(14,165,233,0.38)]",
-      Icon: Ticket,
-    };
-  }
-  return {
-    cls: "bg-emerald-600/95 text-white border-emerald-300/50 shadow-[0_0_16px_rgba(16,185,129,0.35)]",
-    Icon: Ticket,
-  };
+  return lower.includes("último") || lower.includes("esgotando");
 }
 
-export function EventCard({ event, isEditorial }: EventCardProps) {
+export function EventCard({ event: rawEvent, isEditorial }: EventCardProps) {
+  const lang = useMoovaLang();
+  const event = resolveEntityTranslation(rawEvent, lang);
+  const locale = lang === "en" ? "en-US" : lang === "es" ? "es-ES" : "pt-BR";
   const dateObj = new Date(event.startAt);
-  const formattedDate = dateObj.toLocaleDateString("pt-BR", {
+  const formattedDate = dateObj.toLocaleDateString(locale, {
     weekday: "short",
     day: "2-digit",
     month: "short",
   });
   const priceLabel =
     event.minPriceCents === 0
-      ? "Gratuito"
-      : (event.minPriceCents / 100).toLocaleString("pt-BR", {
+      ? lang === "en"
+        ? "Free"
+        : lang === "es"
+          ? "Gratis"
+          : "Gratuito"
+      : (event.minPriceCents / 100).toLocaleString(locale, {
           style: "currency",
           currency: "BRL",
         });
-  const badgeConfig = getBatchBadgeConfig(event.batchBadge);
-  const BadgeIcon = badgeConfig.Icon;
+  const urgent = isUrgentBatch(rawEvent.batchBadge);
+  const goingCount = event.goingAvatars.length;
 
   return (
-    <Link href={`/eventos/${event.slug}`} className="block h-full">
-      <Tilt3DCard maxTilt={4.5} className="h-full rounded-3xl">
+    <Link
+      href={`/eventos/${event.slug}`}
+      className="block h-full rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500"
+    >
+      <motion.div className="h-full rounded-2xl">
         <motion.article
-          whileHover={{ y: -5 }}
-          transition={{ type: "spring", stiffness: 320, damping: 24 }}
-          className={`group relative h-full rounded-3xl overflow-hidden border flex flex-col cursor-pointer transition-colors ${
+          whileHover={{ y: -3 }}
+          transition={{ duration: 0.2, ease: [0.25, 1, 0.5, 1] }}
+          className={`group relative h-full rounded-2xl overflow-hidden border flex flex-col cursor-pointer transition-colors ${
             isEditorial
-              ? "bg-white border-[#E7E5E0] shadow-sm hover:shadow-xl"
-              : "bg-[#141418] border-white/10 hover:border-violet-500/50 shadow-lg shadow-black/40"
+              ? "bg-white border-[#E7E5E0] hover:border-zinc-300"
+              : "bg-[#141418] border-white/10 hover:border-white/25"
           }`}
         >
           {/* Mídia mais compacta (altura reduzida para mostrar mais cards na tela) */}
@@ -93,14 +72,20 @@ export function EventCard({ event, isEditorial }: EventCardProps) {
             {/* Badges Superiores com cores distintas por tipo de lote */}
             <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2">
               <span
-                className={`moova-shimmer-sweep inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold backdrop-blur-md border transition-transform duration-300 group-hover:scale-105 ${badgeConfig.cls}`}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold ${
+                  urgent
+                    ? "bg-rose-600 text-white"
+                    : "bg-black/65 text-white backdrop-blur-sm"
+                }`}
               >
-                <BadgeIcon className="w-3 h-3 shrink-0" />
+                {urgent && <Flame className="w-3 h-3 shrink-0" aria-hidden="true" />}
                 {event.batchBadge}
               </span>
-              <span className="moova-shimmer-sweep inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-lime-400/95 text-zinc-950 shadow-[0_0_16px_rgba(163,230,53,0.38)] transition-transform duration-300 group-hover:scale-105">
-                <Coins className="w-3 h-3" />+{event.cashbackPercent}% Moovs
-              </span>
+              {event.cashbackPercent > 0 && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-amber-300 text-zinc-950">
+                  <Coins className="w-3 h-3" aria-hidden="true" />+{event.cashbackPercent}% Moovs
+                </span>
+              )}
             </div>
 
             {/* Info sobreposta na base da mídia */}
@@ -132,33 +117,36 @@ export function EventCard({ event, isEditorial }: EventCardProps) {
 
             {/* Quem vai + Preço ampliado */}
             <div className="pt-2.5 border-t border-current/10 flex items-end justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <div className="flex -space-x-2">
-                  {event.goingAvatars.map((avatar, idx) => (
-                    <motion.div
-                      key={avatar.name}
-                      title={`${avatar.name} vai`}
-                      whileHover={{ y: -4, scale: 1.15, zIndex: 10 }}
-                      transition={{ type: "spring", stiffness: 420, damping: 20 }}
-                      style={{ transitionDelay: `${idx * 35}ms` }}
-                      className="relative w-6 h-6 rounded-full bg-gradient-to-br from-violet-500 to-fuchsia-500 text-[10px] font-bold text-white flex items-center justify-center ring-2 ring-[#141418] transition-transform duration-300 group-hover:-translate-y-0.5"
-                    >
-                      {avatar.initials}
-                    </motion.div>
-                  ))}
+              {goingCount > 0 ? (
+                <div className="flex items-center gap-2">
+                  <div className="flex -space-x-1.5">
+                    {event.goingAvatars.map((avatar) => (
+                      <div
+                        key={avatar.name}
+                        title={`${avatar.name} vai`}
+                        className={`w-6 h-6 rounded-full bg-violet-700 text-[10px] font-semibold text-white flex items-center justify-center ring-2 ${
+                          isEditorial ? "ring-white" : "ring-[#141418]"
+                        }`}
+                      >
+                        {avatar.initials}
+                      </div>
+                    ))}
+                  </div>
+                  <span className="text-[11px] opacity-65">
+                    {goingCount} {lang === "en" ? "going" : lang === "es" ? "van" : "vão"}
+                  </span>
                 </div>
-                <span className="text-[11px] opacity-65">
-                  +{event.goingAvatars.length * 14} vão
-                </span>
-              </div>
+              ) : (
+                <span />
+              )}
 
               <div className="text-right leading-none">
                 <p className="text-[10px] font-bold uppercase tracking-wider opacity-60 mb-1">
-                  A partir de
+                  {lang === "en" ? "From" : lang === "es" ? "Desde" : "A partir de"}
                 </p>
                 <p
                   className={`text-lg sm:text-xl font-black tracking-tight ${
-                    isEditorial ? "text-violet-700" : "text-lime-400"
+                    isEditorial ? "text-zinc-900" : "text-amber-300"
                   }`}
                 >
                   {priceLabel}
@@ -167,7 +155,7 @@ export function EventCard({ event, isEditorial }: EventCardProps) {
             </div>
           </div>
         </motion.article>
-      </Tilt3DCard>
+      </motion.div>
     </Link>
   );
 }

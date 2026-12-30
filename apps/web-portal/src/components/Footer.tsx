@@ -117,14 +117,14 @@ export function Footer() {
           staggerDelay={0.06}
           className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-8"
         >
-          {t.columns.map((col) => (
-            <StaggerItem key={col.title} className="space-y-3">
+          {t.columns.map((col, colIdx) => (
+            <StaggerItem key={colIdx} className="space-y-3">
               <h3 className="text-[11px] font-black uppercase tracking-wider text-white">
                 {col.title}
               </h3>
               <ul className="space-y-2">
-                {col.links.map((item) => (
-                  <li key={item.label}>
+                {col.links.map((item, linkIdx) => (
+                  <li key={`${item.href}-${linkIdx}`}>
                     <Link
                       href={item.href}
                       className={`inline-block text-xs text-zinc-400 hover:text-white hover:translate-x-1 transition-all duration-200 ${
@@ -141,15 +141,10 @@ export function Footer() {
         </StaggerContainer>
 
         {/* LOJAS DE APPS (APPLE / GOOGLE PLAY) & REDES SOCIAIS COM LOGOS SVG VETORIAIS */}
-        <StaggerContainer
-          staggerDelay={0.08}
-          className="flex flex-wrap items-center justify-between gap-6 pt-4"
-        >
-          <StaggerItem className="space-y-3">
-            <p className="text-[11px] font-black uppercase tracking-wider text-white">
-              {t.communityTitle}
-            </p>
-            <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-5 py-5 border-t border-white/10 xl:flex-nowrap">
+        <StaggerContainer staggerDelay={0.08} className="contents">
+          <StaggerItem className="order-1">
+            <div className="flex flex-wrap items-center gap-2.5">
               {/* Apple App Store Badge */}
               <motion.a
                 href="#app-moova"
@@ -217,11 +212,8 @@ export function Footer() {
             </div>
           </StaggerItem>
 
-          <StaggerItem className="space-y-3 sm:text-right">
-            <p className="text-[11px] font-black uppercase tracking-wider text-white">
-              {t.socialTitle}
-            </p>
-            <div className="flex flex-wrap items-center sm:justify-end gap-2.5 text-xs font-bold text-zinc-200">
+          <StaggerItem className="order-3">
+            <div className="flex items-center gap-2 text-xs font-bold text-zinc-200">
               {/* Instagram */}
               <motion.a
                 href="https://instagram.com/moovatickets"
@@ -230,12 +222,12 @@ export function Footer() {
                 whileHover={{ y: -3, scale: 1.05 }}
                 whileTap={{ scale: 0.96 }}
                 transition={SPRING_ELASTIC}
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/[0.06] hover:bg-gradient-to-r hover:from-fuchsia-600/30 hover:to-amber-500/30 border border-white/10 hover:border-fuchsia-400/40 text-white transition-all"
+                className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 hover:border-white/25 text-white transition-all"
               >
                 <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current shrink-0" aria-hidden="true">
                   <path d="M7.75 2h8.5A5.75 5.75 0 0 1 22 7.75v8.5A5.75 5.75 0 0 1 16.25 22h-8.5A5.75 5.75 0 0 1 2 16.25v-8.5A5.75 5.75 0 0 1 7.75 2zm0 1.8A3.95 3.95 0 0 0 3.8 7.75v8.5a3.95 3.95 0 0 0 3.95 3.95h8.5a3.95 3.95 0 0 0 3.95-3.95v-8.5a3.95 3.95 0 0 0-3.95-3.95h-8.5zm9.65 1.4a1.15 1.15 0 1 1 0 2.3 1.15 1.15 0 0 1 0-2.3zM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 1.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4z" />
                 </svg>
-                <span>Instagram</span>
+                <span className="sr-only">Instagram</span>
               </motion.a>
 
               {/* Spotify */}
@@ -246,12 +238,12 @@ export function Footer() {
                 whileHover={{ y: -3, scale: 1.05 }}
                 whileTap={{ scale: 0.96 }}
                 transition={SPRING_ELASTIC}
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/[0.06] hover:bg-emerald-500/20 border border-white/10 hover:border-emerald-400/40 text-white transition-all"
+                className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 hover:border-white/25 text-white transition-all"
               >
                 <svg viewBox="0 0 24 24" className="w-4 h-4 fill-[#1DB954] shrink-0" aria-hidden="true">
                   <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.586 14.424a.624.624 0 0 1-.857.207c-2.348-1.435-5.304-1.76-8.785-.964a.624.624 0 1 1-.278-1.217c3.809-.87 7.077-.496 9.713 1.117.294.18.387.563.207.857zm1.223-2.723a.78.78 0 0 1-1.072.257c-2.687-1.652-6.785-2.131-9.965-1.166a.78.78 0 0 1-.452-1.493c3.632-1.102 8.147-.568 11.234 1.329a.78.78 0 0 1 .255 1.073zm.105-2.835c-3.223-1.914-8.54-2.09-11.618-1.156a.936.936 0 1 1-.543-1.791c3.533-1.072 9.404-.865 13.115 1.338a.936.936 0 0 1-.954 1.609z" />
                 </svg>
-                <span>Spotify</span>
+                <span className="sr-only">Spotify</span>
               </motion.a>
 
               {/* LinkedIn */}
@@ -262,12 +254,12 @@ export function Footer() {
                 whileHover={{ y: -3, scale: 1.05 }}
                 whileTap={{ scale: 0.96 }}
                 transition={SPRING_ELASTIC}
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/[0.06] hover:bg-sky-500/20 border border-white/10 hover:border-sky-400/40 text-white transition-all"
+                className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 hover:border-white/25 text-white transition-all"
               >
                 <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current shrink-0" aria-hidden="true">
                   <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
                 </svg>
-                <span>LinkedIn</span>
+                <span className="sr-only">LinkedIn</span>
               </motion.a>
             </div>
           </StaggerItem>
@@ -276,14 +268,14 @@ export function Footer() {
         {/* BANDEIRAS DE PAGAMENTO 100% VETOR SVG EM ALTA DEFINIÇÃO */}
         <StaggerContainer
           staggerDelay={0.05}
-          className="py-4 border-t border-white/10 flex flex-wrap items-center justify-center gap-4 sm:gap-6"
+          className="order-2 flex flex-wrap items-center justify-center gap-2"
         >
           {/* VISA (Vetor puro) */}
           <StaggerItem>
             <motion.div
               whileHover={{ y: -2, scale: 1.05 }}
               transition={SPRING_ELASTIC}
-              className="h-9 px-3.5 rounded-lg bg-white/[0.05] border border-white/10 flex items-center justify-center text-white opacity-90 hover:opacity-100"
+              className="h-8 px-3 rounded-lg bg-white/[0.05] border border-white/10 flex items-center justify-center text-white opacity-90 hover:opacity-100"
               title="Visa"
             >
               <svg viewBox="0 0 780 250" className="h-4 w-auto fill-current" aria-label="Visa">
@@ -298,7 +290,7 @@ export function Footer() {
             <motion.div
               whileHover={{ y: -2, scale: 1.05 }}
               transition={SPRING_ELASTIC}
-              className="h-9 px-3.5 rounded-lg bg-white/[0.05] border border-white/10 flex items-center justify-center opacity-90 hover:opacity-100"
+              className="h-8 px-3 rounded-lg bg-white/[0.05] border border-white/10 flex items-center justify-center opacity-90 hover:opacity-100"
               title="Mastercard"
             >
               <svg viewBox="0 0 48 30" className="h-5 w-auto" aria-label="Mastercard">
@@ -317,7 +309,7 @@ export function Footer() {
             <motion.div
               whileHover={{ y: -2, scale: 1.05 }}
               transition={SPRING_ELASTIC}
-              className="h-9 px-3 rounded-lg bg-white/[0.05] border border-white/10 flex items-center justify-center opacity-90 hover:opacity-100"
+              className="h-8 px-2.5 rounded-lg bg-white/[0.05] border border-white/10 flex items-center justify-center opacity-90 hover:opacity-100"
               title="American Express"
             >
               <svg viewBox="0 0 64 26" className="h-5 w-auto" aria-label="American Express">
@@ -335,7 +327,7 @@ export function Footer() {
             <motion.div
               whileHover={{ y: -2, scale: 1.05 }}
               transition={SPRING_ELASTIC}
-              className="h-9 px-3.5 rounded-lg bg-white/[0.05] border border-white/10 flex items-center justify-center text-white opacity-90 hover:opacity-100"
+              className="h-8 px-3 rounded-lg bg-white/[0.05] border border-white/10 flex items-center justify-center text-white opacity-90 hover:opacity-100"
               title="Elo"
             >
               <svg viewBox="0 0 100 38" className="h-5 w-auto fill-current" aria-label="Elo">
@@ -349,7 +341,7 @@ export function Footer() {
             <motion.div
               whileHover={{ y: -2, scale: 1.05 }}
               transition={SPRING_ELASTIC}
-              className="h-9 px-3 rounded-lg bg-white/[0.05] border border-white/10 flex items-center justify-center opacity-90 hover:opacity-100"
+              className="h-8 px-2.5 rounded-lg bg-white/[0.05] border border-white/10 flex items-center justify-center opacity-90 hover:opacity-100"
               title="Hipercard"
             >
               <svg viewBox="0 0 112 34" className="h-5 w-auto" aria-label="Hipercard">
@@ -367,7 +359,7 @@ export function Footer() {
             <motion.div
               whileHover={{ y: -2, scale: 1.05 }}
               transition={SPRING_ELASTIC}
-              className="h-9 px-3.5 rounded-lg bg-white/[0.05] border border-white/10 flex items-center gap-2 opacity-90 hover:opacity-100"
+              className="h-8 px-3 rounded-lg bg-white/[0.05] border border-white/10 flex items-center gap-2 opacity-90 hover:opacity-100"
               title="Pix"
             >
               <svg viewBox="0 0 32 32" className="h-5 w-5 shrink-0" aria-label="Pix">
@@ -386,6 +378,7 @@ export function Footer() {
             </motion.div>
           </StaggerItem>
         </StaggerContainer>
+        </div>
 
         {/* BARRA LEGAL INFERIOR + SELETOR DE IDIOMA (/pt, /us, /es) */}
         <RevealSection
@@ -468,7 +461,7 @@ export function Footer() {
               aria-label={t.backToTop}
             >
               <span>{t.backToTop}</span>
-              <ArrowUp className="w-3.5 h-3.5 transition-transform duration-200 group-hover:-translate-y-1 group-hover:animate-bounce" />
+              <ArrowUp className="w-3.5 h-3.5 transition-transform duration-200 group-hover:-translate-y-0.5" aria-hidden="true" />
             </motion.button>
           </div>
         </RevealSection>

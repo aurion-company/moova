@@ -107,6 +107,24 @@ export function GastronomiaEditorialClient({
   const [menuHtmlContent, setMenuHtmlContent] = useState<string>("");
   const [menuEditorMode, setMenuEditorMode] = useState(false);
   const [menuSavedNotice, setMenuSavedNotice] = useState<string | null>(null);
+  const [canManageMenus, setCanManageMenus] = useState(false);
+
+  useEffect(() => {
+    try {
+      const role = (window.localStorage.getItem("moova_role") ?? "").toUpperCase();
+      const params = new URLSearchParams(window.location.search);
+      const isAuthorizedRole =
+        role === "ADMIN" ||
+        role === "SUPER_ADMIN" ||
+        role === "PRODUCER" ||
+        role === "OWNER";
+      const isAuthorizedParam =
+        params.get("admin") === "1" || params.get("parceiro") === "1";
+      setCanManageMenus(isAuthorizedRole || isAuthorizedParam);
+    } catch {
+      setCanManageMenus(false);
+    }
+  }, []);
 
   useEffect(() => {
     try {
@@ -184,9 +202,13 @@ export function GastronomiaEditorialClient({
     const existing = getRestaurantHtmlMenu(venue.slug);
     setMenuHtmlContent(
       existing ||
-        `<!doctype html>\n<html lang="pt-BR">\n<body style="font-family:system-ui;padding:24px;">\n  <h2>${venue.name} — Cardápio Oficial</h2>\n  <p>Suba seu arquivo .html ou edite este cardápio diretamente aqui.</p>\n</body>\n</html>`
+        `<!doctype html>\n<html lang="pt-BR">\n<body style="font-family:system-ui;padding:24px;">\n  <h2>${venue.name} — Cardápio Oficial</h2>\n  <p>${
+          canManageMenus
+            ? "Suba seu arquivo .html ou edite este cardápio diretamente aqui."
+            : "O cardápio digital deste estabelecimento estará disponível em breve."
+        }</p>\n</body>\n</html>`
     );
-    setMenuEditorMode(startInEdit);
+    setMenuEditorMode(canManageMenus ? startInEdit : false);
     setMenuSavedNotice(null);
   }
 
@@ -241,18 +263,20 @@ export function GastronomiaEditorialClient({
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => openHtmlMenuModal(allRestaurants[0], true)}
-                className={`px-4 py-2.5 rounded-full border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-                  isDark
-                    ? "bg-white/5 border-white/15 hover:border-violet-400 text-white"
-                    : "bg-white border-zinc-300 hover:border-violet-500 text-zinc-800"
-                }`}
-              >
-                <Code2 className="w-4 h-4 text-violet-500" />
-                Subir Cardápio em HTML
-              </button>
+              {canManageMenus && (
+                <button
+                  type="button"
+                  onClick={() => openHtmlMenuModal(allRestaurants[0], true)}
+                  className={`px-4 py-2.5 rounded-full border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                    isDark
+                      ? "bg-white/5 border-white/15 hover:border-violet-400 text-white"
+                      : "bg-white border-zinc-300 hover:border-violet-500 text-zinc-800"
+                  }`}
+                >
+                  <Code2 className="w-4 h-4 text-violet-500" />
+                  Subir Cardápio em HTML
+                </button>
+              )}
               <Link
                 href="/cadastre-seu-negocio"
                 className="px-4 py-2.5 rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white text-xs font-black shadow-md"
@@ -516,19 +540,27 @@ export function GastronomiaEditorialClient({
                 </div>
 
                 <div className="px-5 pb-5 pt-2 flex flex-col gap-2">
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => openHtmlMenuModal(venue, false)}
-                      className={`py-2.5 px-3 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
-                        isDark
-                          ? "bg-white/5 border-white/15 hover:border-violet-400 text-zinc-200"
-                          : "bg-zinc-50 border-zinc-200 hover:border-violet-500 text-zinc-800"
-                      }`}
-                    >
-                      <FileCode2 className="w-3.5 h-3.5 text-violet-500" />
-                      {hasHtmlMenu ? "Cardápio HTML" : "Subir HTML"}
-                    </button>
+                  <div
+                    className={
+                      hasHtmlMenu || canManageMenus
+                        ? "grid grid-cols-2 gap-2"
+                        : "grid grid-cols-1 gap-2"
+                    }
+                  >
+                    {(hasHtmlMenu || canManageMenus) && (
+                      <button
+                        type="button"
+                        onClick={() => openHtmlMenuModal(venue, false)}
+                        className={`py-2.5 px-3 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                          isDark
+                            ? "bg-white/5 border-white/15 hover:border-violet-400 text-zinc-200"
+                            : "bg-zinc-50 border-zinc-200 hover:border-violet-500 text-zinc-800"
+                        }`}
+                      >
+                        <FileCode2 className="w-3.5 h-3.5 text-violet-500" />
+                        {hasHtmlMenu ? "Ver Cardápio" : "Subir HTML"}
+                      </button>
+                    )}
 
                     <Link
                       href={`/${venue.citySlug}/gastro/${venue.slug}?data=${reservationDate}&pessoas=${partySize}`}
@@ -601,14 +633,16 @@ export function GastronomiaEditorialClient({
                 <h2 className="text-xl font-black">{menuModalVenue.name}</h2>
               </div>
               <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setMenuEditorMode((m) => !m)}
-                  className="px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-black inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Upload className="w-3.5 h-3.5" />
-                  {menuEditorMode ? "Ver Preview" : "Subir / Editar HTML"}
-                </button>
+                {canManageMenus && (
+                  <button
+                    type="button"
+                    onClick={() => setMenuEditorMode((m) => !m)}
+                    className="px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-black inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Upload className="w-3.5 h-3.5" />
+                    {menuEditorMode ? "Ver Preview" : "Subir / Editar HTML"}
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setMenuModalVenue(null)}

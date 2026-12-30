@@ -149,15 +149,18 @@ export function GlobalNavbar() {
     return () => window.removeEventListener("moova-theme-change", onThemeChange);
   }, []);
 
+  // Normaliza prefixo de idioma (/us, /es, /pt) para verificar a rota real corretamente
+  const normalizedPath =
+    pathname.replace(/^\/(pt|us|es)(?=\/|$)/, "") || "/";
+
   const isHomeOwned =
-    pathname === "/" ||
-    HOME_FILTER_TEMA_PATHS.has(pathname) ||
-    HOME_OWNED_PREFIXES.some(
-      (p) => pathname === p || pathname.startsWith(`${p}/`)
-    );
+    normalizedPath === "/" || HOME_FILTER_TEMA_PATHS.has(normalizedPath);
 
   const isHiddenSystem = SYSTEM_OR_AUTH_PREFIXES.some(
-    (p) => pathname === p || pathname.startsWith(`${p}/`) || pathname.startsWith(p)
+    (p) =>
+      normalizedPath === p ||
+      normalizedPath.startsWith(`${p}/`) ||
+      normalizedPath.startsWith(p)
   );
 
   if (isHomeOwned || isHiddenSystem) {

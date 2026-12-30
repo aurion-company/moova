@@ -21,9 +21,7 @@ import {
   Music2,
   Navigation,
   Phone,
-  Share2,
-  Sparkles,
-  Star,
+  Share2,Star,
   Ticket,
   Users,
   X,
@@ -675,7 +673,7 @@ export function PlaceShowcaseClient({ house }: { house: PlaceHouseDTO }) {
           {/* CTA PARA DONOS DE LOCAL */}
           <div className="rounded-3xl bg-gradient-to-br from-violet-950 via-[#151226] to-fuchsia-950 border border-violet-500/35 p-6 text-white space-y-3 shadow-lg">
             <p className="text-[11px] font-black uppercase tracking-wider text-lime-300 inline-flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5" /> Para Donos de Local
+              Para Donos de Local
             </p>
             <h3 className="text-base font-black leading-snug">
               Divulgue seu local, agenda semanal ou venda ingressos com lotes

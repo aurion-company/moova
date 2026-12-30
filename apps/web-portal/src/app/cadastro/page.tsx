@@ -10,6 +10,15 @@ export default function CadastroPage() {
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [nationality, setNationality] = useState<"BR" | "FOREIGN">("BR");
   const [name, setName] = useState("");
+  const [nickname, setNickname] = useState("");
+  const [nickStatus, setNickStatus] = useState<{
+    checking: boolean;
+    available?: boolean;
+    message?: string;
+    suggestions?: string[];
+  }>({ checking: false });
+  const [registerError, setRegisterError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const [document, setDocument] = useState("");
   const [birthDate, setBirthDate] = useState("");
   const [phone, setPhone] = useState("");
@@ -21,18 +30,85 @@ export default function CadastroPage() {
   const [acceptTerms, setAcceptTerms] = useState(false);
   const [acceptPrivacy, setAcceptPrivacy] = useState(false);
 
+  const normalizedNick = nickname
+    .trim()
+    .replace(/^@+/, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9._]/g, "");
+
   const canAdvanceStep2 =
     name.trim().length > 2 &&
+    normalizedNick.length >= 3 &&
+    nickStatus.available !== false &&
     document.trim().length >= 6 &&
     email.includes("@") &&
     password.length >= 6 &&
     password === confirmPassword;
 
-  function handleFinish() {
-    setStep(4);
-    setTimeout(() => {
-      router.push("/conta");
-    }, 1800);
+  async function handleCheckNickname(raw: string) {
+    setNickname(raw);
+    const clean = raw
+      .trim()
+      .replace(/^@+/, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9._]/g, "");
+    if (clean.length < 3) {
+      setNickStatus({
+        checking: false,
+        available: false,
+        message: "Mínimo de 3 caracteres",
+      });
+      return;
+    }
+    setNickStatus({ checking: true });
+    try {
+      const res = await fetch(`/api/auth/check-nickname?u=${encodeURIComponent(clean)}`);
+      const data = await res.json();
+      setNickStatus({
+        checking: false,
+        available: Boolean(data.available),
+        message: data.available
+          ? data.dbChecked
+            ? `@${clean} disponível no banco!`
+            : `@${clean} formato válido!`
+          : data.reason,
+        suggestions: data.suggestions,
+      });
+    } catch {
+      setNickStatus({ checking: false, available: true, message: `@${clean}` });
+    }
+  }
+
+  async function handleFinish() {
+    setRegisterError(null);
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: name.trim(),
+          nickname: normalizedNick,
+          email: email.trim().toLowerCase(),
+          cpf: document.trim(),
+          phone: phone.trim(),
+          password,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        setRegisterError(data.error || "Não foi possível concluir o cadastro.");
+        setSubmitting(false);
+        return;
+      }
+      setStep(4);
+      setTimeout(() => {
+        router.push("/conta");
+      }, 1600);
+    } catch {
+      setRegisterError("Falha de conexão com a API de cadastro.");
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -134,6 +210,50 @@ export default function CadastroPage() {
                   placeholder="Insira seu nome"
                   className="w-full px-4 py-3 rounded-xl bg-[#1A1A1F] border border-white/10 text-sm outline-none focus:border-amber-400"
                 />
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-bold text-zinc-300 flex items-center justify-between">
+                  <span>Seu @nickname (público no Match &amp; Squad)</span>
+                  {nickStatus.checking && (
+                    <span className="text-[10px] text-zinc-400">Verificando...</span>
+                  )}
+                </label>
+                <div className="relative">
+                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-amber-400 font-black text-sm">
+                    @
+                  </span>
+                  <input
+                    type="text"
+                    value={nickname.replace(/^@+/, "")}
+                    onChange={(e) => handleCheckNickname(e.target.value)}
+                    placeholder="seu.apelido (ex: anaclara.bsb)"
+                    className="w-full pl-8 pr-4 py-3 rounded-xl bg-[#1A1A1F] border border-white/10 text-sm outline-none focus:border-amber-400 font-mono"
+                  />
+                </div>
+                {nickStatus.message && (
+                  <p
+                    className={`text-[11px] font-semibold ${
+                      nickStatus.available ? "text-emerald-400" : "text-rose-400"
+                    }`}
+                  >
+                    {nickStatus.message}
+                  </p>
+                )}
+                {nickStatus.suggestions && nickStatus.suggestions.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-0.5">
+                    {nickStatus.suggestions.map((sug) => (
+                      <button
+                        key={sug}
+                        type="button"
+                        onClick={() => handleCheckNickname(sug)}
+                        className="px-2 py-0.5 rounded-full bg-white/10 hover:bg-white/20 text-[10px] text-amber-300 cursor-pointer"
+                      >
+                        @{sug}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -319,13 +439,19 @@ export default function CadastroPage() {
               </label>
             </div>
 
+            {registerError && (
+              <div className="rounded-xl bg-rose-500/15 border border-rose-500/40 px-3.5 py-2.5 text-xs text-rose-200 font-semibold">
+                {registerError}
+              </div>
+            )}
+
             <button
               type="button"
-              disabled={!acceptTerms || !acceptPrivacy}
+              disabled={!acceptTerms || !acceptPrivacy || submitting}
               onClick={handleFinish}
               className="w-full py-3.5 rounded-full bg-amber-400 hover:bg-amber-300 text-zinc-950 disabled:bg-white/10 disabled:text-zinc-500 text-xs font-black uppercase tracking-wider cursor-pointer disabled:cursor-not-allowed transition-colors"
             >
-              FINALIZAR CADASTRO
+              {submitting ? "SALVANDO NO BANCO..." : "FINALIZAR CADASTRO"}
             </button>
           </div>
         )}

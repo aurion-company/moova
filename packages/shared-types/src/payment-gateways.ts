@@ -135,9 +135,11 @@ export function createGatewayCharge(
 
 export type SoftPosProvider =
   | "STONE_TAP"
+  | "MERCADO_PAGO_TAP"
   | "CIELO_TAP"
   | "STRIPE_TERMINAL"
   | "PAGBANK_TAP"
+  | "MOOVA_PAY_NFC_QR"
   | "ADYEN_TAP"
   | "FISERV_TAP";
 
@@ -154,10 +156,18 @@ export const SOFTPOS_PROVIDERS: SoftPosProviderInfo[] = [
   {
     id: "STONE_TAP",
     name: "Stone TapStone",
-    sdkName: "TapStone SDK (Android NFC)",
+    sdkName: "TapStone SDK (Android/iOS NFC)",
     pinOnGlass: true,
     requiresNativeSdk: true,
-    supportedOs: "Android 10+ NFC",
+    supportedOs: "Android 10+ / iOS XS+",
+  },
+  {
+    id: "MERCADO_PAGO_TAP",
+    name: "Mercado Pago Tap to Pay",
+    sdkName: "Mercado Pago Point/Tap SDK + Split",
+    pinOnGlass: true,
+    requiresNativeSdk: true,
+    supportedOs: "Android 10+ / iOS XS+",
   },
   {
     id: "CIELO_TAP",
@@ -170,7 +180,7 @@ export const SOFTPOS_PROVIDERS: SoftPosProviderInfo[] = [
   {
     id: "STRIPE_TERMINAL",
     name: "Stripe Tap to Pay",
-    sdkName: "Stripe Terminal SDK",
+    sdkName: "Stripe Terminal SDK + Connect",
     pinOnGlass: true,
     requiresNativeSdk: true,
     supportedOs: "Android 10+ / iOS XS+",
@@ -182,6 +192,14 @@ export const SOFTPOS_PROVIDERS: SoftPosProviderInfo[] = [
     pinOnGlass: true,
     requiresNativeSdk: true,
     supportedOs: "Android 10+ NFC",
+  },
+  {
+    id: "MOOVA_PAY_NFC_QR",
+    name: "MOOVA Pay (Wallet NFC / QR 15s)",
+    sdkName: "MOOVA TOTP 15s + Pulseira/HCE NFC",
+    pinOnGlass: false,
+    requiresNativeSdk: false,
+    supportedOs: "Todos (Web PWA + Android + iOS)",
   },
 ];
 

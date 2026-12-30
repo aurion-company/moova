@@ -1,4 +1,5 @@
 import { prisma } from "@moova/database";
+import type { StoredTranslationsMap } from "@moova/i18n";
 import { canQueryDb, markDbOffline, withDbTimeout } from "./db-guard";
 
 export interface HomeEventDTO {
@@ -16,6 +17,7 @@ export interface HomeEventDTO {
   batchBadge: string;
   cashbackPercent: number;
   goingAvatars: { name: string; initials: string }[];
+  translationsJson?: StoredTranslationsMap | null;
 }
 
 export interface HomeVenueDTO {
@@ -32,6 +34,7 @@ export interface HomeVenueDTO {
   acceptsMoovsDiscount: boolean;
   maxMoovsDiscountCents: number;
   benefitTitle: string | null;
+  translationsJson?: StoredTranslationsMap | null;
 }
 
 export interface HomeSquadPollDTO {
@@ -235,6 +238,8 @@ export async function getHomeData(): Promise<HomeDataPayload> {
           { name: "Bruno Costa", initials: "BC" },
           { name: "Diego Nunes", initials: "DN" },
         ],
+        translationsJson:
+          (ev.translationsJson as StoredTranslationsMap | null) ?? null,
       };
     });
 
@@ -259,6 +264,8 @@ export async function getHomeData(): Promise<HomeDataPayload> {
         acceptsMoovsDiscount: v.acceptsMoovsDiscount,
         maxMoovsDiscountCents: v.maxMoovsDiscountCents,
         benefitTitle: v.benefits[0]?.title ?? (v.acceptsMoovsDiscount ? "Aceita Moovs na conta" : null),
+        translationsJson:
+          (v.translationsJson as StoredTranslationsMap | null) ?? null,
       };
     });
 

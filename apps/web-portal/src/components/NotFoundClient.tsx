@@ -7,7 +7,6 @@ import {
   ArrowLeft,
   Compass,
   MapPin,
-  Sparkles,
   Ticket,
 } from "lucide-react";
 import { GENRE_CATEGORIES } from "@/lib/genres-data";
@@ -57,11 +56,11 @@ export function NotFoundClient() {
         </div>
 
         <div className="space-y-2">
-          <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-violet-500/15 border border-violet-500/30 text-violet-400 text-[11px] font-black uppercase tracking-widest">
-            <Sparkles className="w-3.5 h-3.5" /> Erro 404 • Página não encontrada
+          <span className="inline-block text-[11px] font-semibold uppercase tracking-widest text-violet-500">
+            Erro 404 · Página não encontrada
           </span>
 
-          <h1 className="text-7xl sm:text-9xl font-black tracking-tighter bg-gradient-to-r from-violet-500 via-fuchsia-500 to-amber-400 bg-clip-text text-transparent leading-none select-none">
+          <h1 className="text-7xl sm:text-9xl font-black tracking-tighter text-violet-500 leading-none select-none">
             404
           </h1>
 

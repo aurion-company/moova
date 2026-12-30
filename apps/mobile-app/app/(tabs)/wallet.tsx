@@ -24,6 +24,7 @@ import {
   WalletTicket,
   formatBRL,
 } from '@/data/moova-mobile-data';
+import { useMobileLang } from '@/i18n/MobileLangContext';
 
 const TOPUP_AMOUNTS = [20, 50, 100, 200];
 const TOTP_WINDOW_SECONDS = 15;
@@ -79,6 +80,7 @@ function buildQrMatrix(seed: string, size = 15): boolean[][] {
 }
 
 export default function WalletScreen() {
+  const { t } = useMobileLang();
   const [cashlessBalance, setCashlessBalance] = useState(
     INITIAL_CASHLESS_BALANCE
   );
@@ -161,7 +163,7 @@ export default function WalletScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* Header */}
-        <Text style={styles.pageTitle}>Carteira Offline</Text>
+        <Text style={styles.pageTitle}>{t.wallet.title}</Text>
 
         {/* Banner Modo Offline Pronto */}
         <View style={styles.offlineBanner}>
@@ -170,10 +172,10 @@ export default function WalletScreen() {
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.offlineTitle}>
-              Modo Offline Pronto (funciona até sem sinal)
+              {t.wallet.dynamicQrBadge}
             </Text>
             <Text style={styles.offlineSubtitle}>
-              Chaves TOTP criptografadas localmente • Sincronizado {activeTicket?.offlineSyncedAt}
+              {t.wallet.subtitle} • {activeTicket?.offlineSyncedAt}
             </Text>
           </View>
         </View>
@@ -183,7 +185,7 @@ export default function WalletScreen() {
           <View style={styles.cashlessTop}>
             <View style={styles.cashlessLabelRow}>
               <WalletIcon color="#FBBF24" size={18} />
-              <Text style={styles.cashlessLabel}>Saldo Cashless MOOVA</Text>
+              <Text style={styles.cashlessLabel}>{t.wallet.cashlessBalance}</Text>
             </View>
             <View style={styles.nfcBadge}>
               <Text style={styles.nfcBadgeText}>Pulseira / QR Bar</Text>

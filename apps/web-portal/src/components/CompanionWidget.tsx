@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Users, Sparkles, CheckCircle2, MessageCircle, Gift } from "lucide-react";
+import { Users, CheckCircle2, MessageCircle, Gift } from "lucide-react";
 
 interface CompanionWidgetProps {
   targetTitle: string;
@@ -89,7 +89,7 @@ export function CompanionWidget({
             </>
           ) : (
             <>
-              <Sparkles className="w-4 h-4" /> Procuro Companhia para este rolê
+              Procuro Companhia para este rolê
             </>
           )}
         </button>

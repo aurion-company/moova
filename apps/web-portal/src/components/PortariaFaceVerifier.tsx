@@ -186,7 +186,7 @@ export function PortariaFaceVerifier({
               <div
                 className={`h-36 w-28 rounded-[50%] border-2 border-dashed ${
                   result?.matched
-                    ? "border-emerald-400 shadow-[0_0_24px_rgba(52,211,153,0.5)]"
+                    ? "border-emerald-400"
                     : result && !result.matched
                       ? "border-red-500"
                       : "border-violet-400"

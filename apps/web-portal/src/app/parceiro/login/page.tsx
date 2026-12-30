@@ -24,7 +24,7 @@ export default function PartnerLoginPage() {
         className="pointer-events-none absolute -top-32 -left-32 w-[520px] h-[520px] rounded-full opacity-45 blur-3xl"
         style={{
           background:
-            "radial-gradient(circle, rgba(124,58,237,0.85) 0%, rgba(56,189,248,0.35) 45%, rgba(22,23,28,0) 75%)",
+            "radial-gradient(circle, rgba(150,62,191,0.85) 0%, rgba(56,189,248,0.35) 45%, rgba(22,23,28,0) 75%)",
         }}
       />
 
@@ -52,7 +52,7 @@ export default function PartnerLoginPage() {
       {/* Card Central */}
       <main className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 pb-16">
         <div className="text-center mb-6 space-y-1">
-          <h1 className="text-2xl sm:text-3xl font-black">Oi de novo 👋</h1>
+          <h1 className="text-2xl sm:text-3xl font-black">Oi de novo</h1>
           <p className="text-xs text-zinc-400">
             Entrar na sua conta de produtor ou restaurante
           </p>

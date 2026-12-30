@@ -18,6 +18,7 @@ import {
   Upload,
   UserPlus,
   Users,
+  X,
 } from "lucide-react";
 import {
   MOOVA_BAR_PHOTO_BASE,
@@ -109,9 +110,15 @@ export function BarSupplierManager() {
   const [excelPaste, setExcelPaste] = useState("");
   const [aiReading, setAiReading] = useState(false);
 
-  // 3. Conferência Pré-Evento & Trava de Estoque
+  // 3. Conferência Pré-Evento & Trava de Estoque + Desconto Antecipado
   const [stockLocked, setStockLocked] = useState(false);
   const [lockedMeta, setLockedMeta] = useState<string | null>(null);
+  const [presaleEventSlug, setPresaleEventSlug] = useState(
+    "eclipse-techno-setor-de-clubes"
+  );
+  const [globalPresaleDiscount, setGlobalPresaleDiscount] = useState(18);
+  const [presaleCutoffHours, setPresaleCutoffHours] = useState(2);
+  const [publishingMenu, setPublishingMenu] = useState(false);
 
   // 4. Combos / Bebidas Cortesia (Exclusivo Produtor e Coordenador)
   const [courtesies, setCourtesies] = useState<BarCourtesyRecord[]>([
@@ -269,6 +276,48 @@ export function BarSupplierManager() {
     showToast("Estoque destravado pelo perfil autorizado.");
   }
 
+  async function handlePublishPresaleMenu() {
+    setPublishingMenu(true);
+    try {
+      const payloadItems = products.map((p) => {
+        const presalePriceCents = Math.max(
+          100,
+          Math.round(p.priceCents * (1 - globalPresaleDiscount / 100))
+        );
+        return {
+          name: p.name,
+          category: p.category.toUpperCase(),
+          onSitePriceCents: p.priceCents,
+          presalePriceCents,
+          presaleDiscountPercent: globalPresaleDiscount,
+          stockQty: p.checkedStock,
+          imageUrl: p.photoUrl,
+          pickupStation: "Bar Pista Central",
+        };
+      });
+
+      const res = await fetch("/api/bar-presale", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          eventSlug: presaleEventSlug,
+          cutoffHoursBeforeEvent: presaleCutoffHours,
+          items: payloadItems,
+        }),
+      });
+      const data = await res.json();
+      if (data?.ok) {
+        showToast(
+          `Cardápio publicado com -${globalPresaleDiscount}% OFF antecipado (encerra ${presaleCutoffHours}h antes do evento)! ${
+            data.persisted ? "Salvo no PostgreSQL." : "Sincronizado no modo preview."
+          }`
+        );
+      }
+    } finally {
+      setPublishingMenu(false);
+    }
+  }
+
   function handleIssueBarCourtesy(e: React.FormEvent) {
     e.preventDefault();
     if (!canGrantCourtesy) {
@@ -354,7 +403,8 @@ export function BarSupplierManager() {
             onClick={() => setToast(null)}
             className="cursor-pointer"
           >
-            ✕
+            <X className="w-4 h-4" aria-hidden="true" />
+            <span className="sr-only">Fechar</span>
           </button>
         </div>
       )}
@@ -603,14 +653,22 @@ export function BarSupplierManager() {
                 <tr>
                   <th className="px-3 py-2.5">Foto Base MOOVA</th>
                   <th className="px-3 py-2.5">Produto (Excel)</th>
-                  <th className="px-3 py-2.5">Preço</th>
+                  <th className="px-3 py-2.5">Preço No Dia</th>
+                  <th className="px-3 py-2.5 text-lime-300">
+                    Antecipado (-{globalPresaleDiscount}%)
+                  </th>
                   <th className="px-3 py-2.5">Estoque Planilha</th>
                   <th className="px-3 py-2.5">Estoque Conferido</th>
                   <th className="px-3 py-2.5 text-right">Conferência</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
-                {products.map((item) => (
+                {products.map((item) => {
+                  const presalePreview = Math.max(
+                    100,
+                    Math.round(item.priceCents * (1 - globalPresaleDiscount / 100))
+                  );
+                  return (
                   <tr key={item.id} className="hover:bg-white/[0.02]">
                     <td className="px-3 py-2.5">
                       <div className="flex items-center gap-2">
@@ -631,8 +689,11 @@ export function BarSupplierManager() {
                         {item.category}
                       </span>
                     </td>
-                    <td className="px-3 py-2.5 font-black text-lime-300">
+                    <td className="px-3 py-2.5 font-semibold text-zinc-300">
                       {formatBRL(item.priceCents)}
+                    </td>
+                    <td className="px-3 py-2.5 font-black text-lime-300">
+                      {formatBRL(presalePreview)}
                     </td>
                     <td className="px-3 py-2.5 text-zinc-400">
                       {item.expectedStock} un
@@ -662,13 +723,77 @@ export function BarSupplierManager() {
                             : "bg-white/5 text-zinc-400 border border-white/10 hover:text-white"
                         }`}
                       >
-                        {item.checkedOk ? "✓ Conferido" : "Marcar OK"}
+                        {item.checkedOk ? "Conferido" : "Marcar OK"}
                       </button>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
+          </div>
+
+          {/* 3B. CONFIGURAR DESCONTO ANTECIPADO & PUBLICAR NA PÁGINA DO EVENTO */}
+          <div className="rounded-xl bg-gradient-to-r from-lime-400/10 via-emerald-500/5 to-violet-600/10 border border-lime-400/30 p-4 flex flex-col lg:flex-row lg:items-end justify-between gap-4 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1">
+              <label className="space-y-1">
+                <span className="text-[10px] font-black uppercase text-lime-300">
+                  Evento Vinculado (slug)
+                </span>
+                <input
+                  type="text"
+                  value={presaleEventSlug}
+                  onChange={(e) => setPresaleEventSlug(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg bg-[#0A0A0C] border border-white/10 text-white font-mono text-[11px]"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="text-[10px] font-black uppercase text-lime-300">
+                  Desconto Antecipado (%)
+                </span>
+                <input
+                  type="number"
+                  min={0}
+                  max={50}
+                  value={globalPresaleDiscount}
+                  onChange={(e) =>
+                    setGlobalPresaleDiscount(
+                      Math.max(0, Math.min(50, Number(e.target.value) || 0))
+                    )
+                  }
+                  className="w-full px-3 py-2 rounded-lg bg-[#0A0A0C] border border-lime-400/35 text-lime-300 font-black font-mono"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="text-[10px] font-black uppercase text-violet-300">
+                  Encerrar Pré-venda (horas antes)
+                </span>
+                <input
+                  type="number"
+                  min={0}
+                  max={48}
+                  value={presaleCutoffHours}
+                  onChange={(e) =>
+                    setPresaleCutoffHours(
+                      Math.max(0, Math.min(48, Number(e.target.value) || 0))
+                    )
+                  }
+                  className="w-full px-3 py-2 rounded-lg bg-[#0A0A0C] border border-white/10 text-white font-mono"
+                />
+              </label>
+            </div>
+
+            <button
+              type="button"
+              disabled={publishingMenu}
+              onClick={handlePublishPresaleMenu}
+              className="px-5 py-2.5 rounded-xl bg-lime-400 hover:bg-lime-300 disabled:opacity-50 text-zinc-950 font-black text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+            >
+              <Sparkles className="w-4 h-4" />
+              {publishingMenu
+                ? "Publicando..."
+                : "Publicar Cardápio no Evento"}
+            </button>
           </div>
         </div>
       </div>

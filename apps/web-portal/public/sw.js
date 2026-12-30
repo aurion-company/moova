@@ -1,6 +1,8 @@
-const CACHE_NAME = "moova-pro-pwa-v1";
+const CACHE_NAME = "moova-pro-pwa-v3";
 const CORE_ASSETS = [
   "/portaria",
+  "/ingressos",
+  "/wallet",
   "/manifest.webmanifest",
   "/brand/Favicon.svg",
 ];
@@ -71,7 +73,12 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          if (response && response.ok && url.pathname.startsWith("/portaria")) {
+          if (
+            response &&
+            response.ok &&
+            (url.pathname.startsWith("/portaria") ||
+              url.pathname.startsWith("/wallet"))
+          ) {
             const copy = response.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
           }

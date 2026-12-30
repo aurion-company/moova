@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { PortariaFaceVerifier } from "@/components/PortariaFaceVerifier";
+import { PortariaOperationsExtras } from "@/components/PortariaOperationsExtras";
 import {
   createSoftPosCharge,
   SOFTPOS_PROVIDERS,
@@ -2728,7 +2729,7 @@ export default function MoovaProPwaClient() {
                   disabled={syncing || pendingSyncCount === 0}
                   className="inline-flex items-center gap-1.5 rounded-xl bg-violet-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-violet-500 disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
                 >
-                  <CloudUpload className={`w-4 h-4 ${syncing ? "animate-bounce" : ""}`} />
+                  <CloudUpload className={`w-4 h-4 ${syncing ? "animate-pulse" : ""}`} />
                   {syncing
                     ? "Sincronizando..."
                     : `Sincronizar com Servidor${pendingSyncCount > 0 ? ` (${pendingSyncCount})` : ""}`}
@@ -3521,7 +3522,7 @@ export default function MoovaProPwaClient() {
                         }`}
                       >
                         {cartTotal >= 200
-                          ? "⚠️ Acima de R$ 200 exige PIN on Glass nesta cobrança."
+                          ? "Acima de R$ 200 exige PIN on Glass nesta cobrança."
                           : "ℹ️ Acima de R$ 200 exige PIN on Glass (PCI MPoC)."}
                       </p>
                     </div>
@@ -4628,6 +4629,9 @@ export default function MoovaProPwaClient() {
             </div>
           </div>
         )}
+
+        {/* MOOVA Pay (QR 15s), Cancela Estacionamento & Baixa Parcial de Bar */}
+        <PortariaOperationsExtras />
 
         {/* Security footer notice */}
         <footer className="mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-4 text-[11px] text-slate-500">

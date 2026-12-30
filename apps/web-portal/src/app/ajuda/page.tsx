@@ -89,7 +89,7 @@ export default function AjudaPage() {
         <section className="space-y-4">
           <div className="space-y-1.5">
             <h1 className="text-2xl sm:text-4xl font-black tracking-tight">
-              Olá 👋, bem-vindo(a) à Central de Suporte ao Cliente.
+              Olá, bem-vindo(a) à Central de Suporte ao Cliente.
             </h1>
             <p className="text-xs sm:text-sm text-zinc-400">
               Pesquise os artigos aqui ou navegue pelas categorias abaixo.

@@ -15,9 +15,7 @@ import {
   Coins,
   CheckCircle2,
   X,
-  Clock,
-  Sparkles,
-  ChevronRight,
+  Clock,ChevronRight,
   Sun,
   Receipt,
   Beer,
@@ -25,11 +23,14 @@ import {
   Package,
   Droplets,
   UtensilsCrossed,
+  Printer,
 } from "lucide-react";
+import { printThermalBarTokens58mm } from "@/lib/thermal-print";
 import {
   BAR_CATEGORIES,
   DEFAULT_BAR_MENU,
   formatBRL,
+  saveWalletBarVoucher,
   type BarCategory,
   type BarEventInfo,
   type BarMenuItem,
@@ -61,7 +62,7 @@ function CategoryIcon({ category }: { category: "Todos" | BarCategory }) {
     case "Comidas":
       return <UtensilsCrossed className="w-3.5 h-3.5" />;
     default:
-      return <Sparkles className="w-3.5 h-3.5" />;
+      return null;
   }
 }
 
@@ -205,11 +206,22 @@ export function BarDigitalClient({ eventInfo }: { eventInfo: BarEventInfo }) {
   const totalCents = useMemo(
     () =>
       cartEntries.reduce(
-        (acc, entry) => acc + entry.item.priceCents * entry.qty,
+        (acc, entry) => acc + entry.item.presalePriceCents * entry.qty,
         0
       ),
     [cartEntries]
   );
+
+  const totalOnSiteCents = useMemo(
+    () =>
+      cartEntries.reduce(
+        (acc, entry) => acc + entry.item.onSitePriceCents * entry.qty,
+        0
+      ),
+    [cartEntries]
+  );
+
+  const totalSavingsCents = Math.max(0, totalOnSiteCents - totalCents);
 
   function addItem(id: string) {
     setCart((prev) => ({ ...prev, [id]: (prev[id] ?? 0) + 1 }));
@@ -273,6 +285,49 @@ export function BarDigitalClient({ eventInfo }: { eventInfo: BarEventInfo }) {
 
       setVouchers((prev) => [newVoucher, ...prev]);
       setActiveVoucher(newVoucher);
+      saveWalletBarVoucher({
+        id: `bar-${Date.now()}`,
+        eventSlug: eventInfo.slug,
+        eventTitle: eventInfo.eventName,
+        pickupCode: newVoucher.code.replace(/^#/, ""),
+        isPresale: true,
+        totalCents,
+        subtotalOnSiteCents: totalOnSiteCents,
+        savingsCents: totalSavingsCents,
+        unusedPolicy: "CONVERT_MOOVS",
+        status: "PAID",
+        createdAt: new Date().toISOString(),
+        items: cartEntries.map((entry, idx) => ({
+          id: `bi-${Date.now()}-${idx}`,
+          menuItemId: entry.item.id,
+          itemName: entry.item.name,
+          pickupStation: entry.item.pickupStation,
+          photoUrl: entry.item.photoUrl,
+          unitPriceCents: entry.item.presalePriceCents,
+          onSitePriceCents: entry.item.onSitePriceCents,
+          qtyPurchased: entry.qty,
+          qtyRedeemed: 0,
+        })),
+      });
+      fetch("/api/bar-presale", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          eventSlug: eventInfo.slug,
+          eventTitle: eventInfo.eventName,
+          isPresale: true,
+          paymentMethod,
+          items: cartEntries.map((e) => ({
+            menuItemId: e.item.id,
+            name: e.item.name,
+            pickupStation: e.item.pickupStation,
+            photoUrl: e.item.photoUrl,
+            qty: e.qty,
+            unitPriceCents: e.item.presalePriceCents,
+            onSitePriceCents: e.item.onSitePriceCents,
+          })),
+        }),
+      }).catch(() => {});
       setCart({});
       setIsProcessing(false);
       setCheckoutOpen(false);
@@ -439,7 +494,7 @@ export function BarDigitalClient({ eventInfo }: { eventInfo: BarEventInfo }) {
                 onClick={() => setSelectedCategory(cat)}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap border transition-all cursor-pointer ${
                   active
-                    ? "bg-lime-400 text-zinc-950 border-lime-400 shadow-[0_0_20px_rgba(163,230,53,0.25)]"
+                    ? "bg-lime-400 text-zinc-950 border-lime-400"
                     : "bg-[#141418] text-zinc-300 border-white/10 hover:border-white/20"
                 }`}
               >
@@ -519,11 +574,23 @@ export function BarDigitalClient({ eventInfo }: { eventInfo: BarEventInfo }) {
                       </div>
                     </div>
 
-                    {/* Preço + Controles + / - */}
-                    <div className="flex flex-col items-end justify-between gap-3 shrink-0">
-                      <p className="text-base sm:text-lg font-black text-white">
-                        {formatBRL(item.priceCents)}
-                      </p>
+                    {/* Preço Antecipado + Economia + Controles + / - */}
+                    <div className="flex flex-col items-end justify-between gap-2.5 shrink-0">
+                      <div className="text-right">
+                        {item.presaleEnabled && (
+                          <div className="flex items-center justify-end gap-1.5">
+                            <span className="text-[11px] text-zinc-500 line-through">
+                              {formatBRL(item.onSitePriceCents)}
+                            </span>
+                            <span className="px-1.5 py-0.5 rounded bg-lime-400 text-zinc-950 text-[10px] font-black leading-none">
+                              -{item.presaleDiscountPercent}%
+                            </span>
+                          </div>
+                        )}
+                        <p className="text-base sm:text-lg font-black text-lime-300">
+                          {formatBRL(item.presalePriceCents)}
+                        </p>
+                      </div>
 
                       {qty === 0 ? (
                         <button
@@ -795,7 +862,7 @@ export function BarDigitalClient({ eventInfo }: { eventInfo: BarEventInfo }) {
               className={`w-full max-w-md rounded-3xl p-6 space-y-5 relative ${
                 counterMode
                   ? "bg-white border-2 border-zinc-900 shadow-2xl"
-                  : "bg-[#141418] border border-lime-400/35 shadow-[0_0_60px_rgba(163,230,53,0.18)]"
+                  : "bg-[#141418] border border-lime-400/35"
               }`}
             >
               <button
@@ -903,6 +970,32 @@ export function BarDigitalClient({ eventInfo }: { eventInfo: BarEventInfo }) {
                       ? "Sair do Modo Balcão (Alto Brilho)"
                       : "Apresentar no Balcão (Alto Contraste)"}
                   </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    printThermalBarTokens58mm({
+                      eventTitle: eventInfo.eventName,
+                      pickupCode: activeVoucher.code,
+                      paymentMethod: activeVoucher.paymentMethod,
+                      totalCents: activeVoucher.totalCents,
+                      items: activeVoucher.items.map((x) => ({
+                        name: x.item.name,
+                        qty: x.qty,
+                        unitPriceCents: x.item.priceCents,
+                      })),
+                      paperWidth: "58mm",
+                    })
+                  }
+                  className={`w-full py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors ${
+                    counterMode
+                      ? "bg-zinc-200 text-zinc-900 hover:bg-zinc-300"
+                      : "bg-white/10 hover:bg-white/15 text-white"
+                  }`}
+                >
+                  <Printer className="w-4 h-4" />
+                  <span>Imprimir Ficha Térmica (58mm)</span>
                 </button>
 
                 {!activeVoucher.redeemed && (

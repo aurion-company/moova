@@ -18,9 +18,13 @@ import {
   KeyRound,
   Bot,
   BellRing,
+  X,
 } from "lucide-react";
 import { ContentAgentAdminPanel } from "@/components/ContentAgentAdminPanel";
 import { ThemeAlertAdminPanel } from "@/components/ThemeAlertAdminPanel";
+import { AdminPayoutReservePanel } from "@/components/AdminPayoutReservePanel";
+import { AdminOAuthVaultPanel } from "@/components/AdminOAuthVaultPanel";
+import { AdminSafetyModerationPanel } from "@/components/AdminSafetyModerationPanel";
 import { COMMERCIAL_PLANS } from "@moova/shared-types";
 import {
   updateOrgFeesAction,
@@ -33,6 +37,12 @@ import {
 } from "@/app/actions/email-connector-actions";
 import type { EmailProviderType } from "@/lib/email-service";
 import { EmailHygienePanel } from "@/components/EmailHygienePanel";
+import { LanguageSwitcherPill } from "@/components/LanguageSwitcherPill";
+import {
+  ADMIN_I18N,
+  useMoovaLang,
+  type StoredTranslationsMap,
+} from "@/lib/i18n";
 
 interface PartnerRow {
   id: string;
@@ -83,10 +93,14 @@ const INITIAL_PARTNERS: PartnerRow[] = [
 ];
 
 export function AdminDashboardClient() {
-  const [tab, setTab] = useState<"OVERVIEW" | "FEES" | "PARTNERS" | "CMS" | "EMAIL" | "CONTENT_AGENT" | "AI_ALERTS">("OVERVIEW");
+  const lang = useMoovaLang();
+  const at = ADMIN_I18N[lang];
+  const [tab, setTab] = useState<"OVERVIEW" | "FEES" | "PARTNERS" | "CMS" | "EMAIL" | "OAUTH_VPS" | "SAFETY" | "CONTENT_AGENT" | "AI_ALERTS">("OVERVIEW");
   const [partners, setPartners] = useState<PartnerRow[]>(INITIAL_PARTNERS);
   const [guideTitle, setGuideTitle] = useState("");
   const [guideSummary, setGuideSummary] = useState("");
+  const [lastGuideTranslations, setLastGuideTranslations] =
+    useState<StoredTranslationsMap | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -188,8 +202,9 @@ export function AdminDashboardClient() {
     e.preventDefault();
     if (!guideTitle.trim()) return;
     startTransition(async () => {
-      await createEditorialGuideAction(guideTitle, guideSummary);
-      setToast(`Guia Editorial "${guideTitle}" publicado na Home!`);
+      const res = await createEditorialGuideAction(guideTitle, guideSummary);
+      setLastGuideTranslations(res.translationsJson);
+      setToast(at.cms.autoTranslatedToast(res.slug));
       setGuideTitle("");
       setGuideSummary("");
     });
@@ -203,19 +218,27 @@ export function AdminDashboardClient() {
             href="/"
             className="text-zinc-400 hover:text-white inline-flex items-center gap-1.5 text-xs font-bold"
           >
-            <ArrowLeft className="w-4 h-4" /> Portal B2C
+            <ArrowLeft className="w-4 h-4" /> {at.backToPortal}
           </Link>
-          <span className="inline-flex items-center gap-1.5 text-xs font-black text-amber-400">
-            <Shield className="w-4 h-4" /> SUPER ADMIN • TORRE DE CONTROLE
+          <span className="inline-flex items-center gap-1.5 text-xs font-black text-amber-400 uppercase">
+            <Shield className="w-4 h-4" /> {at.controlTowerBadge}
+          </span>
+          <span className="hidden md:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-black text-emerald-300">
+            {at.autoTranslateActiveBadge}
           </span>
         </div>
 
-        <div className="flex items-center gap-2 text-xs">
+        <div className="flex items-center gap-2.5 text-xs">
+          <LanguageSwitcherPill isDark />
           <Link
             href="/parceiro"
             className="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-zinc-300 font-semibold"
           >
-            Visão Parceiro
+            {lang === "en"
+              ? "Partner View"
+              : lang === "es"
+                ? "Vista Socio"
+                : "Visão Parceiro"}
           </Link>
         </div>
       </header>
@@ -229,7 +252,8 @@ export function AdminDashboardClient() {
               onClick={() => setToast(null)}
               className="font-bold cursor-pointer"
             >
-              ✕
+              <X className="w-4 h-4" aria-hidden="true" />
+              <span className="sr-only">Fechar</span>
             </button>
           </div>
         )}
@@ -238,13 +262,15 @@ export function AdminDashboardClient() {
         <div className="flex flex-wrap gap-2 border-b border-white/10 pb-4">
           {(
             [
-              { id: "OVERVIEW", label: "Visão Executiva 360º", icon: TrendingUp },
-              { id: "FEES", label: "Planos & Taxas", icon: Percent },
-              { id: "PARTNERS", label: "Aprovação de Parceiros", icon: Users },
-              { id: "CMS", label: "CMS Editorial & Ads", icon: BookOpen },
-              { id: "CONTENT_AGENT", label: "Agente de Conteúdo (1x/dia)", icon: Bot },
-              { id: "AI_ALERTS", label: "Alertas IA (Temas)", icon: BellRing },
-              { id: "EMAIL", label: "Conectores de E-mail & API", icon: Mail },
+              { id: "OVERVIEW", label: at.tabs.OVERVIEW, icon: TrendingUp },
+              { id: "FEES", label: at.tabs.FEES, icon: Percent },
+              { id: "PARTNERS", label: at.tabs.PARTNERS, icon: Users },
+              { id: "CMS", label: at.tabs.CMS, icon: BookOpen },
+              { id: "CONTENT_AGENT", label: at.tabs.CONTENT_AGENT, icon: Bot },
+              { id: "AI_ALERTS", label: at.tabs.AI_ALERTS, icon: BellRing },
+              { id: "EMAIL", label: at.tabs.EMAIL, icon: Mail },
+              { id: "OAUTH_VPS", label: at.tabs.OAUTH_VPS, icon: KeyRound },
+              { id: "SAFETY", label: at.tabs.SAFETY, icon: Shield },
             ] as const
           ).map((item) => {
             const Icon = item.icon;
@@ -270,10 +296,10 @@ export function AdminDashboardClient() {
           <div className="space-y-6">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {[
-                { label: "GMV Total (Mês)", value: "R$ 412.800,00", sub: "+28% vs mês anterior" },
-                { label: "Receita Líquida MOOVA", value: "R$ 49.420,00", sub: "Taxas + Pass + Ads" },
-                { label: "Passivo Moovs Ativo", value: "R$ 8.940,00", sub: "Expira em até 30 dias" },
-                { label: "Assinantes Moova Pass", value: "642 VIPs", sub: "MRR R$ 21.840/mês" },
+                { label: at.kpis.gmv30d, value: "R$ 412.800,00", sub: "+28% vs mês anterior" },
+                { label: at.kpis.netPlatformRevenue, value: "R$ 49.420,00", sub: "Taxas + Pass + Ads" },
+                { label: at.kpis.moovsIssued, value: "R$ 8.940,00", sub: "Expira em até 30 dias" },
+                { label: at.kpis.activePasses, value: "642 VIPs", sub: "MRR R$ 21.840/mês" },
               ].map((kpi) => (
                 <div
                   key={kpi.label}
@@ -327,6 +353,8 @@ export function AdminDashboardClient() {
               ))}
             </div>
 
+            <AdminPayoutReservePanel onSaved={(msg) => setToast(msg)} />
+
             <div className="rounded-2xl bg-[#141418] border border-white/10 p-6 space-y-4">
               <h2 className="text-base font-bold">Customização Individual por Parceiro</h2>
               <div className="space-y-3">
@@ -362,7 +390,7 @@ export function AdminDashboardClient() {
                             : "bg-white/5 border-white/10 text-zinc-400"
                         }`}
                       >
-                        {p.showInFooter ? "★ No Rodapé" : "+ Tag Rodapé"}
+                        {p.showInFooter ? "No Rodapé" : "+ Tag Rodapé"}
                       </button>
 
                       <label className="flex items-center gap-1.5">
@@ -444,20 +472,21 @@ export function AdminDashboardClient() {
             >
               <h2 className="text-base font-bold flex items-center gap-2">
                 <BookOpen className="w-4 h-4 text-emerald-400" />
-                Publicar Guia Editorial (estilo DeBoa)
+                {at.cms.publishGuideTitle}
               </h2>
+              <p className="text-xs text-zinc-400">{at.cms.publishGuideSub}</p>
               <input
                 type="text"
                 value={guideTitle}
                 onChange={(e) => setGuideTitle(e.target.value)}
-                placeholder="Ex: Os 10 melhores brunches de Brasília"
+                placeholder={at.cms.guideTitlePlaceholder}
                 className="w-full px-3.5 py-2.5 rounded-lg bg-[#0A0A0C] border border-white/10 text-sm outline-none focus:border-violet-500"
               />
               <textarea
                 rows={3}
                 value={guideSummary}
                 onChange={(e) => setGuideSummary(e.target.value)}
-                placeholder="Resumo editorial com links para reservas e ingressos..."
+                placeholder={at.cms.guideSummaryPlaceholder}
                 className="w-full px-3.5 py-2.5 rounded-lg bg-[#0A0A0C] border border-white/10 text-sm outline-none focus:border-violet-500"
               />
               <button
@@ -465,8 +494,22 @@ export function AdminDashboardClient() {
                 disabled={isPending}
                 className="px-5 py-2.5 rounded-lg bg-white text-zinc-950 font-black text-xs cursor-pointer"
               >
-                Publicar na Home
+                {isPending ? at.cms.publishingBtn : at.cms.publishBtn}
               </button>
+
+              {lastGuideTranslations && (
+                <div
+                  data-no-i18n="true"
+                  className="rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-3.5 text-xs space-y-1.5"
+                >
+                  <p className="font-black text-emerald-300">
+                    🇺🇸 EN: {lastGuideTranslations.en?.title}
+                  </p>
+                  <p className="font-black text-amber-300">
+                    🇪🇸 ES: {lastGuideTranslations.es?.title}
+                  </p>
+                </div>
+              )}
             </form>
 
             <div className="rounded-2xl bg-[#141418] border border-white/10 p-6 space-y-4">
@@ -745,6 +788,8 @@ export function AdminDashboardClient() {
           </div>
         )}
 
+        {tab === "OAUTH_VPS" && <AdminOAuthVaultPanel />}
+        {tab === "SAFETY" && <AdminSafetyModerationPanel />}
         {tab === "CONTENT_AGENT" && <ContentAgentAdminPanel />}
         {tab === "AI_ALERTS" && <ThemeAlertAdminPanel />}
       </main>

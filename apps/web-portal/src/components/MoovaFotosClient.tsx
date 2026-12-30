@@ -76,7 +76,7 @@ function WatermarkAntiAIOverlay() {
         className="absolute inset-[14%] rounded-xl border border-white/25"
         style={{
           backgroundImage:
-            "repeating-linear-gradient(-45deg, rgba(168,85,247,0.14) 0px, rgba(168,85,247,0.14) 2px, transparent 2px, transparent 12px)",
+            "repeating-linear-gradient(-45deg, rgba(177,94,219,0.14) 0px, rgba(177,94,219,0.14) 2px, transparent 2px, transparent 12px)",
         }}
       />
 
@@ -371,8 +371,13 @@ export function MoovaFotosClient({ albums }: MoovaFotosClientProps) {
     setDismissedIds((prev) => (prev.includes(photo.id) ? prev : [...prev, photo.id]));
     setSelectedIds((prev) => prev.filter((id) => id !== photo.id));
     setLgpdNotice(
-      `Foto "${photo.title}" desvinculada do seu match facial 128d conforme LGPD.`
+      `Foto "${photo.title}" desvinculada do seu match facial 128d conforme LGPD (rejectedByUser = true).`
     );
+    fetch("/api/fotos/reject-match", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ photoId: photo.id }),
+    }).catch(() => {});
   };
 
   const handleRestoreDismissed = () => {
@@ -416,11 +421,34 @@ export function MoovaFotosClient({ albums }: MoovaFotosClientProps) {
     });
   };
 
-  const handleDownloadOriginal = (photo: EventPhotoDTO) => {
+  const handleDownloadOriginal = async (photo: EventPhotoDTO) => {
     setDownloadedId(photo.id);
+    let targetUrl = photo.originalDownloadUrl;
+    try {
+      const res = await fetch("/api/fotos/download-url", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          photoId: photo.id,
+          orderStatus: "PAID",
+          originalR2Key: `events/${activeAlbum.id}/orig/${photo.id}.jpg`,
+        }),
+      });
+      const json = (await res.json()) as {
+        ok?: boolean;
+        downloadUrl?: string;
+        mode?: string;
+      };
+      if (json.ok && json.downloadUrl && json.mode === "CLOUDFLARE_R2_SIGNED") {
+        targetUrl = json.downloadUrl;
+      }
+    } catch {
+      // Fallback para URL direta em modo sandbox local
+    }
+
     try {
       const link = document.createElement("a");
-      link.href = photo.originalDownloadUrl;
+      link.href = targetUrl;
       link.target = "_blank";
       link.rel = "noopener noreferrer";
       link.download = `${photo.id}-moova-4k.jpg`;
@@ -428,7 +456,7 @@ export function MoovaFotosClient({ albums }: MoovaFotosClientProps) {
       link.click();
       document.body.removeChild(link);
     } catch {
-      window.open(photo.originalDownloadUrl, "_blank", "noopener,noreferrer");
+      window.open(targetUrl, "_blank", "noopener,noreferrer");
     }
     window.setTimeout(() => {
       setDownloadedId((current) => (current === photo.id ? null : current));
@@ -879,7 +907,7 @@ export function MoovaFotosClient({ albums }: MoovaFotosClientProps) {
                 <div className="relative w-20 h-20 rounded-2xl bg-violet-600/15 border border-violet-500/40 flex items-center justify-center">
                   <ScanFace className="w-10 h-10 text-violet-500 animate-pulse" />
                   <motion.div
-                    className="absolute inset-x-2 h-0.5 bg-fuchsia-500 shadow-[0_0_12px_rgba(217,70,239,0.9)]"
+                    className="absolute inset-x-2 h-0.5 bg-fuchsia-500"
                     animate={{ top: ["15%", "85%", "15%"] }}
                     transition={{ duration: 0.9, repeat: Infinity, ease: "easeInOut" }}
                   />
@@ -1094,7 +1122,7 @@ export function MoovaFotosClient({ albums }: MoovaFotosClientProps) {
                                     : "bg-zinc-900 hover:bg-zinc-800 text-white"
                                 }`}
                               >
-                                {isSelected ? "Selecionada ✓" : "Selecionar"}
+                                {isSelected ? "Selecionada" : "Selecionar"}
                               </button>
                             </div>
                           )}

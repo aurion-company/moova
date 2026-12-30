@@ -23,11 +23,13 @@ import {
   INITIAL_GALERA_GROUPS,
   MATCH_PROFILES,
 } from '@/data/moova-mobile-data';
+import { useMobileLang } from '@/i18n/MobileLangContext';
 
 type MainTab = 'galera' | 'match';
 type MatchScope = 'evento' | 'geral';
 
 export default function GaleraScreen() {
+  const { t, lang } = useMobileLang();
   const [activeTab, setActiveTab] = useState<MainTab>('galera');
   const [groups, setGroups] = useState<GaleraGroup[]>(INITIAL_GALERA_GROUPS);
 
@@ -96,7 +98,7 @@ export default function GaleraScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={styles.pageTitle}>Social & Squads</Text>
+        <Text style={styles.pageTitle}>{t.squad.title}</Text>
 
         {/* Switcher Principal */}
         <View style={styles.segmentedControl}>
@@ -117,7 +119,7 @@ export default function GaleraScreen() {
                 activeTab === 'galera' && styles.segmentTextActive,
               ]}
             >
-              Minha Galera
+              {t.squad.title}
             </Text>
           </Pressable>
 
@@ -138,7 +140,11 @@ export default function GaleraScreen() {
                 activeTab === 'match' && styles.segmentTextActive,
               ]}
             >
-              Match no Rolê
+              {lang === 'en'
+                ? 'Event Match'
+                : lang === 'es'
+                  ? 'Match de Salida'
+                  : 'Match no Rolê'}
             </Text>
           </Pressable>
         </View>

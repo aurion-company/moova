@@ -4,6 +4,11 @@ import { useState } from "react";
 import Link from "next/link";
 import { BarSupplierManager } from "@/components/BarSupplierManager";
 import { RestaurantScheduleIntegrationPanel } from "@/components/RestaurantScheduleIntegrationPanel";
+import { PartnerPhotosIaPanel } from "@/components/PartnerPhotosIaPanel";
+import { PartnerGrowthCrmPanel } from "@/components/PartnerGrowthCrmPanel";
+import { PartnerTeamRbacPanel } from "@/components/PartnerTeamRbacPanel";
+import { PartnerAiEventBuilderPanel } from "@/components/PartnerAiEventBuilderPanel";
+import { PartnerByoGatewayPanel } from "@/components/PartnerByoGatewayPanel";
 import {
   Calendar,
   Store,
@@ -55,7 +60,14 @@ import {
   Smartphone,
   UserCheck,
   Clock,
+  Download,
 } from "lucide-react";
+import {
+  exportBorderoCsv,
+  exportBorderoPdf,
+  exportBuyersCsv,
+  exportPromotersCsv,
+} from "@/lib/partner-export";
 import {
   calculateOrderSplit,
   simulateAnticipation,
@@ -71,6 +83,13 @@ import {
   type BarCategory,
   type BarMenuItem,
 } from "@/lib/bar-digital-data";
+import { LanguageSwitcherPill } from "@/components/LanguageSwitcherPill";
+import { createPartnerEventWithAutoI18nAction } from "@/app/actions/admin-partner-actions";
+import {
+  PARTNER_I18N,
+  useMoovaLang,
+  type StoredTranslationsMap,
+} from "@/lib/i18n";
 
 type TopTab =
   | "EVENTS"
@@ -78,6 +97,7 @@ type TopTab =
   | "MERCH_STORE"
   | "MOOVA_FOTOS"
   | "COUPONS"
+  | "CRM_GROWTH"
   | "COURTESY_FISCAL"
   | "WHITE_LABEL"
   | "MY_PAGE"
@@ -380,6 +400,11 @@ const COLOR_PRESETS = [
 ];
 
 export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
+  const lang = useMoovaLang();
+  const pt = PARTNER_I18N[lang];
+  const [lastEventTranslations, setLastEventTranslations] =
+    useState<StoredTranslationsMap | null>(null);
+  const [isAutoTranslating, setIsAutoTranslating] = useState(false);
   const [topTab, setTopTab] = useState<TopTab>("ANALYTICS");
   const [sideSection, setSideSection] = useState<SideSection>("OVERVIEW");
   const [selectedEventId, setSelectedEventId] = useState<string>("ALL");
@@ -583,13 +608,14 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
     { label: "> 24 meses", count: Math.round(614 * multiplier), pct: "6%" },
   ];
 
-  function handleQuickCreateEvent(e: React.FormEvent) {
+  async function handleQuickCreateEvent(e: React.FormEvent) {
     e.preventDefault();
     if (!newEventTitle.trim()) return;
+    const titleToCreate = newEventTitle.trim();
 
     if (newEventPublishMode === "PROMO_ONLY") {
       setCreatedBanner(
-        `Festa "${newEventTitle}" publicada em Modo Divulgação na página /locais da sua casa (sem venda de ingressos)!`
+        `Festa "${titleToCreate}" publicada em Modo Divulgação na página /locais da sua casa (sem venda de ingressos)!`
       );
       setNewEventTitle("");
       return;
@@ -599,9 +625,10 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
       100,
       Math.round(Number(newEventTierPrice || 0) * 100)
     );
+    const batchId = `batch-${Date.now()}`;
     const createdBatch: EventBatchConfig = {
-      id: `batch-${Date.now()}`,
-      eventTitle: newEventTitle.trim(),
+      id: batchId,
+      eventTitle: titleToCreate,
       batchName: "1º Lote",
       priceCents,
       turnRule: newEventBatchRule,
@@ -610,12 +637,32 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
       capacity: 300,
     };
     setEventBatches((prev) => [createdBatch, ...prev]);
-    setCreatedBanner(
-      `Evento "${newEventTitle}" criado com 1º Lote (${formatBRL(priceCents)}), limite de ${newEventCpfLimit} ingressos por CPF e virada automática por ${
-        newEventBatchRule === "STOCK" ? "Estoque" : "Data"
-      }!`
-    );
     setNewEventTitle("");
+
+    setIsAutoTranslating(true);
+    try {
+      const res = await createPartnerEventWithAutoI18nAction({
+        title: titleToCreate,
+        category: "Festas & Shows",
+        description: `${titleToCreate} — ingressos oficiais com virada automática de lote e cashback Moovs.`,
+        venueName: "BSB Pulse Arena",
+        neighborhood: "Asa Sul",
+        tiers: [
+          {
+            id: batchId,
+            name: "1º Lote",
+            priceCents,
+            quantityTotal: 300,
+          },
+        ],
+      });
+      setLastEventTranslations(res.translationsJson);
+      setCreatedBanner(
+        `Evento "${titleToCreate}" criado com 1º Lote (${formatBRL(priceCents)}) + tradução automática EN ("${res.translationsJson.en?.title ?? titleToCreate}") e ES ("${res.translationsJson.es?.title ?? titleToCreate}") salva!`
+      );
+    } finally {
+      setIsAutoTranslating(false);
+    }
   }
 
   function handleIssueCourtesy(e: React.FormEvent) {
@@ -699,6 +746,7 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
       Math.round(Number(newItemPrice || 0) * 100)
     );
     const stockQty = Math.max(1, Math.round(Number(newItemStock || 50)));
+    const presalePriceCents = Math.round(priceCents * 0.85);
     const newItem: BarMenuItem = {
       id: `bar-custom-${Date.now()}`,
       sku: `NEW-${String(barMenu.length + 1).padStart(3, "0")}`,
@@ -706,10 +754,21 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
       description: "Item cadastrado via Painel do Produtor (Bar Digital & PDV).",
       category: newItemCategory,
       priceCents,
+      onSitePriceCents: priceCents,
+      presalePriceCents,
+      presaleDiscountPercent: 15,
+      presaleEnabled: true,
       stockQty,
       available: true,
+      isAlcoholic:
+        newItemCategory === "Cervejas" ||
+        newItemCategory === "Drinks" ||
+        newItemCategory === "Combos",
+      isCombo: newItemCategory === "Combos",
       badge: newItemBadge.trim() || undefined,
       pickupStation: "Bar Pista Central",
+      photoUrl:
+        "https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?w=500&auto=format&fit=crop&q=80",
     };
     setBarMenu((prev) => [newItem, ...prev]);
     setCreatedBanner(
@@ -985,33 +1044,38 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
           <nav className="flex items-center gap-1 sm:gap-1.5">
             {(
               [
-                { id: "ANALYTICS", label: "Analytics", icon: BarChart3 },
-                { id: "EVENTS", label: "Eventos", icon: Calendar },
-                { id: "BAR_PDV", label: "Bar Digital & PDV", icon: Beer },
-                { id: "MERCH_STORE", label: "Loja & Merch", icon: ShoppingBag },
+                { id: "ANALYTICS", label: pt.topTabs.ANALYTICS, icon: BarChart3 },
+                { id: "EVENTS", label: pt.topTabs.EVENTS, icon: Calendar },
+                { id: "BAR_PDV", label: pt.topTabs.BAR_PDV, icon: Beer },
+                { id: "MERCH_STORE", label: pt.topTabs.MERCH_STORE, icon: ShoppingBag },
                 {
                   id: "MOOVA_FOTOS",
-                  label: "MOOVA Fotos (IA + R2)",
+                  label: pt.topTabs.MOOVA_FOTOS,
                   icon: Camera,
                 },
                 {
                   id: "COUPONS",
-                  label: "Cupons & Promoters",
+                  label: pt.topTabs.COUPONS,
                   icon: TicketPercent,
                 },
                 {
+                  id: "CRM_GROWTH",
+                  label: pt.topTabs.CRM_GROWTH,
+                  icon: Sparkles,
+                },
+                {
                   id: "COURTESY_FISCAL",
-                  label: "Cortesias & Fiscal (NFC-e)",
+                  label: pt.topTabs.COURTESY_FISCAL,
                   icon: FileText,
                 },
                 {
                   id: "WHITE_LABEL",
-                  label: "White Label & Pixels",
+                  label: pt.topTabs.WHITE_LABEL,
                   icon: Palette,
                 },
-                { id: "MARKETING", label: "Marketing", icon: Megaphone },
-                { id: "FINANCE", label: "Financeiro & Split", icon: Landmark },
-                { id: "MY_PAGE", label: "Minha Página", icon: Store },
+                { id: "MARKETING", label: pt.topTabs.MARKETING, icon: Megaphone },
+                { id: "FINANCE", label: pt.topTabs.FINANCE, icon: Landmark },
+                { id: "MY_PAGE", label: pt.topTabs.MY_PAGE, icon: Store },
               ] as const
             ).map((item) => {
               const Icon = item.icon;
@@ -1035,25 +1099,30 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
           </nav>
         </div>
 
-        {/* Direita: News, Help, Organizer */}
-        <div className="hidden xl:flex items-center gap-4 text-xs text-zinc-400 shrink-0">
-          <button
-            type="button"
-            className="inline-flex items-center gap-1.5 hover:text-white cursor-pointer"
-          >
-            <Bell className="w-3.5 h-3.5" />
-            <span>Novidades</span>
-            <span className="w-4 h-4 rounded-full bg-violet-600 text-[10px] font-bold text-white flex items-center justify-center">
-              3
-            </span>
-          </button>
-          <HelpCircle className="w-4 h-4 hover:text-white cursor-pointer" />
-          <div className="flex items-center gap-2 pl-2 border-l border-white/10">
-            <span className="w-6 h-6 rounded-md bg-white/10 text-[11px] font-black text-white flex items-center justify-center">
-              B
-            </span>
-            <span className="text-zinc-200 font-semibold">BSB Pulse</span>
-            <ChevronDown className="w-3.5 h-3.5" />
+        {/* Direita: Idioma + News, Help, Organizer */}
+        <div className="flex items-center gap-3 text-xs text-zinc-400 shrink-0">
+          <LanguageSwitcherPill isDark />
+          <div className="hidden xl:flex items-center gap-4">
+            <button
+              type="button"
+              className="inline-flex items-center gap-1.5 hover:text-white cursor-pointer"
+            >
+              <Bell className="w-3.5 h-3.5" />
+              <span>
+                {lang === "en" ? "Updates" : lang === "es" ? "Novedades" : "Novidades"}
+              </span>
+              <span className="w-4 h-4 rounded-full bg-violet-600 text-[10px] font-bold text-white flex items-center justify-center">
+                3
+              </span>
+            </button>
+            <HelpCircle className="w-4 h-4 hover:text-white cursor-pointer" />
+            <div className="flex items-center gap-2 pl-2 border-l border-white/10">
+              <span className="w-6 h-6 rounded-md bg-white/10 text-[11px] font-black text-white flex items-center justify-center">
+                B
+              </span>
+              <span className="text-zinc-200 font-semibold">BSB Pulse</span>
+              <ChevronDown className="w-3.5 h-3.5" />
+            </div>
           </div>
         </div>
       </header>
@@ -1063,25 +1132,7 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
         {/* LEFT SIDEBAR */}
         <aside className="hidden md:flex w-60 bg-[#0E0E11] border-r border-white/5 flex-col py-6 shrink-0">
           <p className="px-6 text-sm font-bold text-zinc-200 mb-6">
-            {topTab === "ANALYTICS"
-              ? "Analytics"
-              : topTab === "EVENTS"
-                ? "Gestão de Eventos"
-                : topTab === "BAR_PDV"
-                  ? "Bar Digital & PDV"
-                  : topTab === "MERCH_STORE"
-                    ? "Loja & Merch"
-                    : topTab === "MOOVA_FOTOS"
-                      ? "MOOVA Fotos (IA + R2)"
-                      : topTab === "COUPONS"
-                        ? "Cupons & Promoters"
-                        : topTab === "COURTESY_FISCAL"
-                          ? "Cortesias & Fiscal (NFC-e)"
-                    : topTab === "WHITE_LABEL" || topTab === "MY_PAGE"
-                      ? "White Label & Pixels"
-                      : topTab === "FINANCE"
-                        ? "Financeiro & Split"
-                        : "Painel Parceiro"}
+            {pt.topTabs[topTab]}
           </p>
 
           <div className="space-y-1 text-xs">
@@ -1097,20 +1148,20 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
                   : "text-zinc-400 hover:text-zinc-200"
               }`}
             >
-              <span>Vendas & Lotes</span>
+              <span>{pt.sideSections.SALES}</span>
               <ChevronDown className="w-3.5 h-3.5 opacity-60" />
             </button>
 
             <div className="pt-2">
               <p className="px-6 py-1.5 text-[11px] font-semibold text-violet-400">
-                Comunidade
+                {lang === "en" ? "Community" : lang === "es" ? "Comunidad" : "Comunidade"}
               </p>
               {(
                 [
-                  { id: "OVERVIEW", label: "Overview" },
-                  { id: "DEMOGRAPHICS", label: "Perfil Sociodemográfico" },
-                  { id: "TRAFFIC", label: "Tráfego & Promoters" },
-                  { id: "RESERVATIONS", label: "Reservas (Restaurantes)" },
+                  { id: "OVERVIEW", label: pt.sideSections.OVERVIEW },
+                  { id: "DEMOGRAPHICS", label: pt.sideSections.DEMOGRAPHICS },
+                  { id: "TRAFFIC", label: pt.sideSections.TRAFFIC },
+                  { id: "RESERVATIONS", label: pt.sideSections.RESERVATIONS },
                 ] as const
               ).map((sub) => {
                 const active =
@@ -1183,6 +1234,17 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
                 }`}
               >
                 Cupons & Ranking Promoters
+              </button>
+              <button
+                type="button"
+                onClick={() => setTopTab("CRM_GROWTH")}
+                className={`w-full text-left pl-9 pr-6 py-2.5 cursor-pointer transition-colors ${
+                  topTab === "CRM_GROWTH"
+                    ? "bg-violet-500/10 text-violet-300 border-r-2 border-violet-500 font-semibold"
+                    : "text-zinc-400 hover:text-zinc-200"
+                }`}
+              >
+                CRM, NPS &amp; Certificados
               </button>
               <button
                 type="button"
@@ -1301,8 +1363,10 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
           )}
 
           {topTab === "MOOVA_FOTOS" ? (
-            /* ABA MOOVA FOTOS (IA FACIAL 128D + CLOUDFLARE R2 + AURION CO. MAIL) */
+            /* ABA FOTOS & IA (UPLOAD R2 PRESIGNED + MARCA D'ÁGUA ANTI-IA + MATCH FACIAL) */
             <div className="space-y-6">
+              <PartnerPhotosIaPanel />
+
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-violet-300 uppercase tracking-wider">
@@ -3149,13 +3213,55 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
           ) : topTab === "EVENTS" ? (
             /* CRIADOR RÁPIDO DE EVENTOS & LOTES AUTOMÁTICOS */
             <div className="space-y-6">
-              <div>
-                <h1 className="text-xl font-bold">Criar Evento & Lotes</h1>
-                <p className="text-xs text-zinc-400 mt-0.5">
-                  Configure virada automática por estoque ou data e split
-                  nativo.
-                </p>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h1 className="text-xl font-bold">{pt.quickTranslateBox.title}</h1>
+                  <p className="text-xs text-zinc-400 mt-0.5">
+                    {pt.quickTranslateBox.subtitle}
+                  </p>
+                </div>
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[11px] font-black text-emerald-300">
+                  <Globe className="w-3.5 h-3.5" />
+                  {isAutoTranslating
+                    ? pt.quickTranslateBox.translatingBtn
+                    : pt.autoTranslateHint}
+                </span>
               </div>
+
+              {lastEventTranslations && (
+                <div
+                  data-no-i18n="true"
+                  className="rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-4 max-w-2xl space-y-2 text-xs"
+                >
+                  <p className="font-black text-emerald-300">
+                    {pt.quickTranslateBox.savedBadge}
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <div className="rounded-lg bg-[#0A0A0C] border border-white/10 p-3 space-y-1">
+                      <p className="text-[10px] font-bold uppercase text-zinc-400">
+                        🇺🇸 {pt.quickTranslateBox.previewEnLabel}
+                      </p>
+                      <p className="font-bold text-white">
+                        {lastEventTranslations.en?.title}
+                      </p>
+                      <p className="text-[11px] text-zinc-400">
+                        {lastEventTranslations.en?.description}
+                      </p>
+                    </div>
+                    <div className="rounded-lg bg-[#0A0A0C] border border-white/10 p-3 space-y-1">
+                      <p className="text-[10px] font-bold uppercase text-zinc-400">
+                        🇪🇸 {pt.quickTranslateBox.previewEsLabel}
+                      </p>
+                      <p className="font-bold text-white">
+                        {lastEventTranslations.es?.title}
+                      </p>
+                      <p className="text-[11px] text-zinc-400">
+                        {lastEventTranslations.es?.description}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               <form
                 onSubmit={handleQuickCreateEvent}
@@ -3329,11 +3435,34 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
                     href="/parceiro/mapa-builder"
                     className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-zinc-950 text-xs font-black transition-colors"
                   >
-                    <Sparkles className="w-4 h-4" /> Abrir Montador de Mapa
+                    Abrir Montador de Mapa
                     Premium (IA)
+                  </Link>
+
+                  <Link
+                    href="/parceiro/estacionamento-builder"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-sky-400 hover:bg-sky-300 text-zinc-950 text-xs font-black transition-colors"
+                  >
+                    <ExternalLink className="w-4 h-4" /> Desenhar Estacionamento
+                  </Link>
+
+                  <Link
+                    href="/developers"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-bold transition-colors"
+                  >
+                    <Globe className="w-4 h-4 text-lime-300" /> API &amp; Developers
                   </Link>
                 </div>
               </form>
+
+              {/* AI Event Builder (criar evento e lotes via prompt) */}
+              <PartnerAiEventBuilderPanel
+                onApplyDraft={(draft) =>
+                  setCreatedBanner(
+                    `Rascunho IA "${draft.title}" aplicado com ${draft.tiers.length} lotes prontos para publicação!`
+                  )
+                }
+              />
 
               {/* Lista de Lotes Ativos com Badges de Limite por CPF */}
               <div className="rounded-xl bg-[#141418] border border-white/5 p-6 space-y-4">
@@ -3395,6 +3524,8 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
                 </div>
               </div>
             </div>
+          ) : topTab === "CRM_GROWTH" ? (
+            <PartnerGrowthCrmPanel />
           ) : topTab === "COURTESY_FISCAL" ? (
             /* ABA: CORTESIAS NOMINAIS, EMISSÃO FISCAL NFC-e & OPERAÇÃO PRESENCIAL */
             <div className="space-y-6">
@@ -4031,13 +4162,187 @@ export function PartnerDashboardClient({ data }: { data: HomeDataPayload }) {
                   Solicitar Antecipação via Pix
                 </button>
               </div>
+
+              {/* Central de Exportações (Borderô CSV/PDF, Compradores & Promoters) */}
+              <div className="rounded-xl bg-[#141418] border border-white/10 p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-sm font-bold flex items-center gap-2">
+                      <FileText className="w-4 h-4 text-violet-400" />
+                      Central de Exportações (Borderô, Compradores &amp; Promoters)
+                    </h2>
+                    <p className="text-xs text-zinc-400 mt-0.5">
+                      Baixe relatórios compatíveis com Excel (CSV UTF-8) ou imprima o Borderô oficial em PDF.
+                    </p>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const activeEv = data.events[0];
+                      exportBorderoCsv(activeEv?.title ?? "Evento Moova", [
+                        {
+                          lote: "Pista — 1º Lote",
+                          vendidos: 210,
+                          valorUnitarioCents: 10000,
+                          brutoCents: 2100000,
+                          taxaMoovaCents: 210000,
+                          liquidoProdutorCents: 2100000,
+                        },
+                        {
+                          lote: "VIP Open Bar — 1º Lote",
+                          vendidos: 120,
+                          valorUnitarioCents: 22000,
+                          brutoCents: 2640000,
+                          taxaMoovaCents: 264000,
+                          liquidoProdutorCents: 2640000,
+                        },
+                        {
+                          lote: "Pré-carga Cashless + Estacionamento",
+                          vendidos: 44,
+                          valorUnitarioCents: 8500,
+                          brutoCents: 374000,
+                          taxaMoovaCents: 0,
+                          liquidoProdutorCents: 374000,
+                        },
+                      ]);
+                      setCreatedBanner("Borderô Financeiro exportado em CSV (UTF-8)!");
+                    }}
+                    className="p-3.5 rounded-xl bg-white/5 hover:bg-violet-600/20 border border-white/10 hover:border-violet-500/40 text-left space-y-1 cursor-pointer transition-colors"
+                  >
+                    <p className="text-xs font-bold text-white flex items-center gap-1.5">
+                      <Download className="w-3.5 h-3.5 text-violet-400" /> Borderô (CSV)
+                    </p>
+                    <p className="text-[11px] text-zinc-400">Lotes, taxas e líquido por setor</p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const activeEv = data.events[0];
+                      exportBorderoPdf(
+                        activeEv?.title ?? "Evento Moova",
+                        "Produtora Parceira Moova",
+                        [
+                          {
+                            lote: "Pista — 1º Lote",
+                            vendidos: 210,
+                            valorUnitarioCents: 10000,
+                            brutoCents: 2100000,
+                            taxaMoovaCents: 210000,
+                            liquidoProdutorCents: 2100000,
+                          },
+                          {
+                            lote: "VIP Open Bar — 1º Lote",
+                            vendidos: 120,
+                            valorUnitarioCents: 22000,
+                            brutoCents: 2640000,
+                            taxaMoovaCents: 264000,
+                            liquidoProdutorCents: 2640000,
+                          },
+                          {
+                            lote: "Pré-carga Cashless + Estacionamento",
+                            vendidos: 44,
+                            valorUnitarioCents: 8500,
+                            brutoCents: 374000,
+                            taxaMoovaCents: 0,
+                            liquidoProdutorCents: 374000,
+                          },
+                        ]
+                      );
+                      setCreatedBanner("Borderô PDF aberto para impressão / salvamento!");
+                    }}
+                    className="p-3.5 rounded-xl bg-white/5 hover:bg-lime-400/15 border border-white/10 hover:border-lime-400/40 text-left space-y-1 cursor-pointer transition-colors"
+                  >
+                    <p className="text-xs font-bold text-white flex items-center gap-1.5">
+                      <FileText className="w-3.5 h-3.5 text-lime-300" /> Borderô (PDF)
+                    </p>
+                    <p className="text-[11px] text-zinc-400">Fechamento gerencial imprimível</p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const activeEv = data.events[0];
+                      exportBuyersCsv(activeEv?.title ?? "Evento Moova", [
+                        {
+                          pedido: "ORD-9012",
+                          nome: "Ana Clara Silva",
+                          email: "ana.clara@moova.app",
+                          lote: "Pista — 1º Lote",
+                          pagamento: "PIX",
+                          reembolsavel: "Sim (+12%)",
+                          cashlessPreloadCents: 10000,
+                          statusCheckin: "Pendente",
+                        },
+                        {
+                          pedido: "ORD-9013",
+                          nome: "Bruno Costa (Guest)",
+                          email: "bruno.guest@gmail.com",
+                          lote: "VIP Open Bar — 1º Lote",
+                          pagamento: "CREDIT_CARD",
+                          reembolsavel: "Não",
+                          cashlessPreloadCents: 5000,
+                          statusCheckin: "Validado",
+                        },
+                      ]);
+                      setCreatedBanner("Lista de Compradores & Check-in exportada em CSV!");
+                    }}
+                    className="p-3.5 rounded-xl bg-white/5 hover:bg-sky-500/15 border border-white/10 hover:border-sky-400/40 text-left space-y-1 cursor-pointer transition-colors"
+                  >
+                    <p className="text-xs font-bold text-white flex items-center gap-1.5">
+                      <Download className="w-3.5 h-3.5 text-sky-400" /> Compradores (CSV)
+                    </p>
+                    <p className="text-[11px] text-zinc-400">Titulares, Guest, Cashless e check-in</p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const activeEv = data.events[0];
+                      exportPromotersCsv(activeEv?.title ?? "Evento Moova", [
+                        {
+                          promoter: "Léo Promo BSB",
+                          codigo: "LEOBSB",
+                          cliques: 412,
+                          vendas: 48,
+                          comissaoPercent: 5,
+                          comissaoTotalCents: 24000,
+                        },
+                        {
+                          promoter: "Amigas VIP Asa Sul",
+                          codigo: "AMIGASVIP",
+                          cliques: 689,
+                          vendas: 73,
+                          comissaoPercent: 7,
+                          comissaoTotalCents: 51100,
+                        },
+                      ]);
+                      setCreatedBanner("Relatório de Promoters & Comissões exportado em CSV!");
+                    }}
+                    className="p-3.5 rounded-xl bg-white/5 hover:bg-amber-500/15 border border-white/10 hover:border-amber-400/40 text-left space-y-1 cursor-pointer transition-colors"
+                  >
+                    <p className="text-xs font-bold text-white flex items-center gap-1.5">
+                      <Download className="w-3.5 h-3.5 text-amber-400" /> Promoters (CSV)
+                    </p>
+                    <p className="text-[11px] text-zinc-400">Links, vendas e comissões</p>
+                  </button>
+                </div>
+              </div>
+
+              {/* BYO Gateway (Recebimento Imediato na conta do produtor) */}
+              <PartnerByoGatewayPanel />
+
+              {/* Gestão de Equipe & Permissões (RBAC por Organização) */}
+              <PartnerTeamRbacPanel />
             </div>
           ) : topTab === "MARKETING" ? (
             /* COMUNIDADE VIP / EMBAIXADORAS (ESTILO AMIGAS VIP BRASÍLIA) */
             <div className="space-y-6">
               <div>
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-pink-400 uppercase tracking-wider">
-                  <Sparkles className="w-3.5 h-3.5" /> Comunidade de Divulgação
+                  Comunidade de Divulgação
                   & Permuta
                 </span>
                 <h1 className="text-xl font-bold mt-1">

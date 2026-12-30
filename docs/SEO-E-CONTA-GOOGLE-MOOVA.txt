@@ -1,0 +1,76 @@
+====================================================================
+MOOVA TICKETS (moovatickets.com.br) — GUIA DE SEO E CONTA GOOGLE
+====================================================================
+
+1. O QUE JA ESTA PRONTO NO CODIGO (NAO PRECISA REFASAR NO FINAL)
+--------------------------------------------------------------------
+- Sitemap Dinamico (/sitemap.xml):
+  Arquivo: apps/web-portal/src/app/sitemap.ts
+  Inclui automaticamente:
+  * Home (/)
+  * /gastronomia, /guias, /para-produtores, /moova-pass, /fotos,
+    /squads, /ajuda, /cadastre-seu-negocio
+  * Todos os eventos ativos (/eventos/[slug], prioridade 0.95)
+  * Todos os restaurantes (/lugares/[slug], prioridade 0.80)
+  * 11 cidades em destaque (/cidades/[slug])
+  * Temas e generos (/temas/[slug])
+  * Artigos editoriais (/guias/[slug])
+
+- Robots.txt (/robots.txt):
+  Arquivo: apps/web-portal/src/app/robots.ts
+  Libera paginas publicas e bloqueia indexacao de areas internas:
+  /admin, /mestre, /parceiro, /portaria, /kds, /totem, /wallet,
+  /conta, /api/
+
+- Dados Estruturados (JSON-LD / Rich Snippets):
+  Arquivo: apps/web-portal/src/lib/seo.ts
+  * Organization, WebSite (com SearchAction no Google)
+  * MusicEvent / TheaterEvent / ComedyEvent / SportsEvent
+  * AggregateOffer (preco minimo, maximo e disponibilidade em tempo real)
+
+- OpenGraph Dinamico:
+  Arquivo: apps/web-portal/src/app/eventos/[slug]/opengraph-image.tsx
+
+
+2. O QUE FALTA AJUSTAR NO SITEMAP ANTES DO DEPLOY OFICIAL
+--------------------------------------------------------------------
+No arquivo apps/web-portal/src/app/sitemap.ts:
+[ ] Adicionar /locais e /locais/[slug]
+[ ] Adicionar /regioes/[slug] (Asa Sul, Asa Norte, Lago Sul, etc.)
+[ ] Completar FEATURED_CITIES com os 26 estados + DF
+[ ] Adicionar /developers (se desejar indexar a documentacao da API)
+[ ] Garantir NEXT_PUBLIC_SITE_URL="https://moovatickets.com.br" no .env
+
+
+3. CONTA GOOGLE: GMAIL PROPRIO DA MOOVA OU AURION?
+--------------------------------------------------------------------
+RECOMENDACAO: Criar uma conta Google propria da marca MOOVA
+(preferencialmente Google Workspace ex: contato@moovatickets.com.br
+ou Gmail dedicado ex: moovatickets@gmail.com) como PROPRIETARIO
+PRINCIPAL, e adicionar o e-mail da AURION como Administrador/Delegado.
+
+MOTIVOS:
+1. Patrimonio da marca: Search Console, Google Analytics 4 (GA4),
+   Google Tag Manager e Perfil da Empresa no Google ficam vinculados
+   a MOOVA (facilita se entrar socio, investidor ou venda futura).
+2. Google Cloud / OAuth / Google Wallet NFC:
+   A tela de "Entrar com Google" e o console do Google Pay & Wallet
+   (Smart Tap NFC) exibem e validam o projeto em nome da MOOVA.
+3. Praticidade:
+   Ao dar permissao de Administrador para o e-mail da Aurion dentro
+   do Search Console e do GA4, voce gerencia tudo pelo painel da
+   Aurion sem precisar ficar trocando de conta.
+
+
+4. CHECKLIST POS-DEPLOY (QUANDO O DOMINIO ESTIVER NO AR)
+--------------------------------------------------------------------
+[ ] 1. Criar conta Google dedicada da MOOVA + delegar acesso a Aurion
+[ ] 2. Acessar Google Search Console -> Adicionar propriedade
+       (tipo Dominio: moovatickets.com.br)
+[ ] 3. Verificar dominio via registro TXT no DNS
+[ ] 4. Enviar o Sitemap: https://moovatickets.com.br/sitemap.xml
+[ ] 5. Testar URLs principais no "Teste de Pesquisa Aprimorada"
+       (Rich Results Test) do Google para validar Event JSON-LD
+[ ] 6. Configurar Google Analytics 4 (GA4) e Google Tag Manager
+[ ] 7. Configurar Google Cloud OAuth + Google Wallet Issuer ID (NFC)
+====================================================================

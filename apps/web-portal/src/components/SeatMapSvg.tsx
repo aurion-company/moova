@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { ZoomIn, ZoomOut } from "lucide-react";
+import { Eye, ZoomIn, ZoomOut } from "lucide-react";
 
 interface SeatMapSvgProps {
   selectedSeats: string[];
   onToggleSeat: (seatId: string) => void;
+  isDark?: boolean;
+  onInspectSector360?: (sectorKey: string) => void;
 }
 
 const SOLD_SEATS = new Set([
@@ -17,26 +19,51 @@ const PLATEIA_B_ROWS = ["C", "D"];
 const COLS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 const CAMAROTES = ["CAM-1", "CAM-2", "CAM-3", "CAM-4"];
 
-export function SeatMapSvg({ selectedSeats, onToggleSeat }: SeatMapSvgProps) {
+export function SeatMapSvg({
+  selectedSeats,
+  onToggleSeat,
+  isDark = true,
+  onInspectSector360,
+}: SeatMapSvgProps) {
   const [zoom, setZoom] = useState(1);
 
   return (
-    <div className="rounded-3xl border border-white/10 bg-[#141418] p-5 space-y-4">
-      <div className="flex items-center justify-between gap-3">
+    <div
+      className={`rounded-3xl border p-5 space-y-4 transition-colors ${
+        isDark
+          ? "border-white/10 bg-[#141418] text-white"
+          : "border-[#E7E5E0] bg-white text-[#141416] shadow-sm"
+      }`}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="font-bold text-base text-white">
+          <h3 className="font-bold text-base">
             Mapa de Assentos Interativo
           </h3>
-          <p className="text-xs text-zinc-400">
-            Clique nas poltronas disponíveis para reservar seus lugares
+          <p className={`text-xs ${isDark ? "text-zinc-400" : "text-zinc-500"}`}>
+            Clique nas poltronas ou visualize a visão real do palco em 360°
           </p>
         </div>
 
         <div className="flex items-center gap-1.5">
+          {onInspectSector360 && (
+            <button
+              type="button"
+              onClick={() => onInspectSector360("plateia-a")}
+              className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:opacity-95 text-white text-[11px] font-black inline-flex items-center gap-1.5 cursor-pointer shadow-sm mr-1"
+            >
+              <Eye className="w-3.5 h-3.5" />
+              Visão do Palco 360°
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setZoom((z) => Math.max(0.85, z - 0.15))}
-            className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-zinc-300 cursor-pointer"
+            className={`p-2 rounded-xl cursor-pointer ${
+              isDark
+                ? "bg-white/5 hover:bg-white/10 text-zinc-300"
+                : "bg-zinc-100 hover:bg-zinc-200 text-zinc-700"
+            }`}
             aria-label="Diminuir zoom"
           >
             <ZoomOut className="w-4 h-4" />
@@ -44,13 +71,46 @@ export function SeatMapSvg({ selectedSeats, onToggleSeat }: SeatMapSvgProps) {
           <button
             type="button"
             onClick={() => setZoom((z) => Math.min(1.4, z + 0.15))}
-            className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-zinc-300 cursor-pointer"
+            className={`p-2 rounded-xl cursor-pointer ${
+              isDark
+                ? "bg-white/5 hover:bg-white/10 text-zinc-300"
+                : "bg-zinc-100 hover:bg-zinc-200 text-zinc-700"
+            }`}
             aria-label="Aumentar zoom"
           >
             <ZoomIn className="w-4 h-4" />
           </button>
         </div>
       </div>
+
+      {/* Botões rápidos de Visão 360° por setor do mapa */}
+      {onInspectSector360 && (
+        <div className="flex flex-wrap items-center gap-2">
+          {[
+            { key: "plateia-a", label: "Plateia A • 360°", dot: "#7C3AED" },
+            { key: "plateia-b", label: "Plateia B • 360°", dot: "#EC4899" },
+            { key: "camarote-vip", label: "Camarotes VIP • 360°", dot: "#FBBF24" },
+          ].map((sec) => (
+            <button
+              key={sec.key}
+              type="button"
+              onClick={() => onInspectSector360(sec.key)}
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold border transition-colors cursor-pointer ${
+                isDark
+                  ? "bg-white/5 border-white/10 text-zinc-200 hover:border-violet-400"
+                  : "bg-[#FAF9F6] border-zinc-200 text-zinc-700 hover:border-violet-500"
+              }`}
+            >
+              <span
+                className="w-2 h-2 rounded-full"
+                style={{ backgroundColor: sec.dot }}
+              />
+              <Eye className="w-3 h-3 text-violet-500" />
+              {sec.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Área SVG com Zoom Suave */}
       <div className="overflow-auto rounded-2xl bg-[#0A0A0C] border border-white/5 p-4 flex justify-center">

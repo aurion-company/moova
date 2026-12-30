@@ -25,10 +25,12 @@ import {
   MOOVS_STATEMENT,
   formatBRL,
 } from '@/data/moova-mobile-data';
+import { MobileLangSwitcher, useMobileLang } from '@/i18n/MobileLangContext';
 
 const PRO_PWA_URL = 'https://moovatickets.gestaocomercial360.com.br/portaria';
 
 export default function PerfilScreen() {
+  const { t, lang } = useMobileLang();
   const [passTier, setPassTier] = useState<'Club' | 'Black'>(
     MOOVA_USER.passTier
   );
@@ -85,8 +87,36 @@ export default function PerfilScreen() {
           </View>
           <View style={styles.statsPill}>
             <Text style={styles.statsNumber}>{MOOVA_USER.eventsAttended}</Text>
-            <Text style={styles.statsLabel}>rolês</Text>
+            <Text style={styles.statsLabel}>
+              {lang === 'en' ? 'events' : lang === 'es' ? 'eventos' : 'rolês'}
+            </Text>
           </View>
+        </View>
+
+        {/* Seletor de Idioma do App (@moova/i18n) */}
+        <View
+          style={{
+            backgroundColor: '#14141A',
+            borderRadius: 18,
+            borderWidth: 1,
+            borderColor: 'rgba(255,255,255,0.08)',
+            padding: 14,
+            marginBottom: 16,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 10,
+          }}
+        >
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '800' }}>
+              {t.profile.languageSectionTitle}
+            </Text>
+            <Text style={{ color: '#A1A1AA', fontSize: 11, marginTop: 2 }}>
+              {t.profile.languageSectionSub}
+            </Text>
+          </View>
+          <MobileLangSwitcher />
         </View>
 
         {/* Cartão Digital Moova Pass (Club / Black) */}

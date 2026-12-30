@@ -24,6 +24,12 @@ import {
   ShieldCheck,
   RotateCcw,
   Compass,
+  Lock,
+  Unlock,
+  Instagram,
+  Phone,
+  Ban,
+  Beer,
 } from "lucide-react";
 import type { SquadsPageData, SquadFullDTO } from "@/lib/wallet-squad-data";
 import { USER_AREA_I18N, useMoovaLang } from "@/lib/i18n";
@@ -31,6 +37,7 @@ import {
   createSquadAction,
   voteSquadPollExtended,
 } from "@/app/actions/squad-actions";
+import { SquadLoungeSplitPanel } from "./SquadLoungeSplitPanel";
 
 const AFFINITY_OPTIONS = [
   "Eletrônica",
@@ -49,6 +56,7 @@ type MatchGoal = "FRIENDSHIP" | "CRUSH";
 interface CompanionProfile {
   id: string;
   name: string;
+  nickname: string;
   age: number;
   initials: string;
   neighborhood: string;
@@ -58,16 +66,31 @@ interface CompanionProfile {
   goals: MatchGoal[];
   tags: string[];
   mutual: boolean;
+  verifiedTicket: boolean;
+  instagramHandle: string;
+  whatsappDisplay: string;
+  peerAuthorizedContact: boolean;
   openingLine: string;
 }
 
 interface ActiveMatch {
   id: string;
   name: string;
+  nickname: string;
   initials: string;
   eventTitle: string;
   goal: MatchGoal;
+  verifiedTicket?: boolean;
+  instagramHandle?: string;
+  whatsappDisplay?: string;
+  peerAuthorizedContact?: boolean;
   superLiked?: boolean;
+}
+
+interface MatchConsentState {
+  shareWhatsapp: boolean;
+  shareInstagram: boolean;
+  requireMutual: boolean;
 }
 
 interface ChatMessage {
@@ -81,6 +104,7 @@ const COMPANION_PROFILES: CompanionProfile[] = [
   {
     id: "p-camila",
     name: "Camila Rocha",
+    nickname: "camila.bsb",
     age: 26,
     initials: "CR",
     neighborhood: "Asa Sul • BSB",
@@ -91,12 +115,17 @@ const COMPANION_PROFILES: CompanionProfile[] = [
     goals: ["FRIENDSHIP", "CRUSH"],
     tags: ["Eletrônica", "Esquenta", "Rooftops"],
     mutual: true,
+    verifiedTicket: true,
+    instagramHandle: "@camila.bsb",
+    whatsappDisplay: "(61) 99812-4410",
+    peerAuthorizedContact: true,
     openingLine:
       "Oi! Vi que você também vai nesse rolê. Bora combinar um esquenta antes?",
   },
   {
     id: "p-lucas",
     name: "Lucas Mendes",
+    nickname: "lucasmendes.df",
     age: 29,
     initials: "LM",
     neighborhood: "Sudoeste • BSB",
@@ -107,12 +136,17 @@ const COMPANION_PROFILES: CompanionProfile[] = [
     goals: ["FRIENDSHIP"],
     tags: ["Melodic Techno", "Bares", "After"],
     mutual: true,
+    verifiedTicket: true,
+    instagramHandle: "@lucasmendes.df",
+    whatsappDisplay: "(61) 99204-8821",
+    peerAuthorizedContact: true,
     openingLine:
       "Salve! Também já garanti meu ingresso. Vamos rachar o Uber na ida?",
   },
   {
     id: "p-mariana",
     name: "Mariana Alves",
+    nickname: "mari.alves",
     age: 25,
     initials: "MA",
     neighborhood: "Lago Norte • BSB",
@@ -123,12 +157,17 @@ const COMPANION_PROFILES: CompanionProfile[] = [
     goals: ["CRUSH", "FRIENDSHIP"],
     tags: ["Sunset", "Sertanejo", "Gastronomia"],
     mutual: true,
+    verifiedTicket: true,
+    instagramHandle: "@mari.alves",
+    whatsappDisplay: "(61) 99455-1903",
+    peerAuthorizedContact: false,
     openingLine:
       "Oii! Adorei o match antes do evento. Qual horário você pretende chegar?",
   },
   {
     id: "p-rafael",
     name: "Rafael Costa",
+    nickname: "rafa.cultura",
     age: 31,
     initials: "RC",
     neighborhood: "Asa Norte • BSB",
@@ -139,12 +178,17 @@ const COMPANION_PROFILES: CompanionProfile[] = [
     goals: ["FRIENDSHIP", "CRUSH"],
     tags: ["Stand-up", "Teatro", "Café"],
     mutual: false,
+    verifiedTicket: true,
+    instagramHandle: "@rafa.cultura",
+    whatsappDisplay: "(61) 98114-5092",
+    peerAuthorizedContact: false,
     openingLine:
       "E aí! Vi que você curte programação cultural também. Bora trocar ideia!",
   },
   {
     id: "p-beatriz",
     name: "Beatriz Lima",
+    nickname: "bia.lima",
     age: 27,
     initials: "BL",
     neighborhood: "Noroeste • BSB",
@@ -155,12 +199,17 @@ const COMPANION_PROFILES: CompanionProfile[] = [
     goals: ["CRUSH"],
     tags: ["Shows", "Vinho", "Jantar"],
     mutual: true,
+    verifiedTicket: true,
+    instagramHandle: "@bia.lima",
+    whatsappDisplay: "(61) 99670-3321",
+    peerAuthorizedContact: true,
     openingLine:
       "Oi! Que bom que deu match por aqui. Já sabe onde vai ser o pré-rolê?",
   },
   {
     id: "p-thiago",
     name: "Thiago Martins",
+    nickname: "thiago.m",
     age: 28,
     initials: "TM",
     neighborhood: "Águas Claras • BSB",
@@ -171,6 +220,10 @@ const COMPANION_PROFILES: CompanionProfile[] = [
     goals: ["FRIENDSHIP"],
     tags: ["Pagode", "Comédia", "Cerveja Artesanal"],
     mutual: true,
+    verifiedTicket: true,
+    instagramHandle: "@thiago.m",
+    whatsappDisplay: "(61) 98332-7740",
+    peerAuthorizedContact: true,
     openingLine:
       "Fala! Tamo no mesmo rolê. Se quiser colar junto lá na entrada, só avisar!",
   },
@@ -220,6 +273,16 @@ export function SquadsClient({ data }: { data: SquadsPageData }) {
   );
   const [matchGoal, setMatchGoal] = useState<MatchGoal>("FRIENDSHIP");
   const [crushOptIn, setCrushOptIn] = useState<boolean>(false);
+  const [onlyVerifiedTicket, setOnlyVerifiedTicket] = useState<boolean>(false);
+  const [ageFilter, setAgeFilter] = useState<"ALL" | "18-25" | "25-30" | "30+">("ALL");
+  const [poolVisible, setPoolVisible] = useState<boolean>(true);
+  const [copiedMyNick, setCopiedMyNick] = useState<boolean>(false);
+  const [checkinByMatch, setCheckinByMatch] = useState<
+    Record<
+      string,
+      { myCheckinAt: string | null; peerCheckinAt: string | null; bonusCredited: boolean }
+    >
+  >({});
   const [seenIds, setSeenIds] = useState<string[]>([]);
   const [actionFeedback, setActionFeedback] = useState<{
     type: "MATCH" | "LIKE" | "SUPERLIKE" | "PASS";
@@ -230,14 +293,23 @@ export function SquadsClient({ data }: { data: SquadsPageData }) {
     {
       id: "diego-nunes",
       name: "Diego Nunes",
+      nickname: "diego.nunes",
       initials: "DN",
       eventTitle: data.events[0]?.title ?? "ECLIPSE // Open Air Techno",
       goal: "FRIENDSHIP",
+      verifiedTicket: true,
+      instagramHandle: "@diego.nunes",
+      whatsappDisplay: "(61) 98888-1004",
+      peerAuthorizedContact: true,
     },
   ]);
   const [selectedMatchId, setSelectedMatchId] = useState<string>("diego-nunes");
   const [chatInput, setChatInput] = useState("");
+  const [chatWarning, setChatWarning] = useState<string | null>(null);
   const [rewardUnlocked, setRewardUnlocked] = useState(false);
+  const [consentByMatch, setConsentByMatch] = useState<
+    Record<string, MatchConsentState>
+  >({});
   const [chatsByMatch, setChatsByMatch] = useState<Record<string, ChatMessage[]>>({
     "diego-nunes": [
       {
@@ -258,6 +330,46 @@ export function SquadsClient({ data }: { data: SquadsPageData }) {
   const activeMatch =
     matches.find((m) => m.id === selectedMatchId) ?? matches[0] ?? null;
   const activeMessages = activeMatch ? (chatsByMatch[activeMatch.id] ?? []) : [];
+
+  // Carrega mensagens persistidas e status de check-in mútuo ao trocar de match
+  useEffect(() => {
+    if (!activeMatch) return;
+    let cancelled = false;
+    fetch(`/api/squads/messages?matchId=${encodeURIComponent(activeMatch.id)}`)
+      .then((r) => r.json())
+      .then((res: { ok?: boolean; messages?: { id: string; senderName: string; isMe: boolean; text: string }[] }) => {
+        if (!cancelled && res.ok && res.messages && res.messages.length > 0) {
+          setChatsByMatch((prev) => ({
+            ...prev,
+            [activeMatch.id]: res.messages!.map((m) => ({
+              id: m.id,
+              sender: m.senderName,
+              isMe: m.isMe,
+              text: m.text,
+            })),
+          }));
+        }
+      })
+      .catch(() => {});
+
+    fetch(`/api/squads/match-checkin?matchId=${encodeURIComponent(activeMatch.id)}`)
+      .then((r) => r.json())
+      .then(
+        (res: {
+          ok?: boolean;
+          status?: { myCheckinAt: string | null; peerCheckinAt: string | null; bonusCredited: boolean };
+        }) => {
+          if (!cancelled && res.ok && res.status) {
+            setCheckinByMatch((prev) => ({ ...prev, [activeMatch.id]: res.status! }));
+          }
+        }
+      )
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeMatch?.id]);
 
   // Mapeia perfis para os eventos reais do workspace
   const enrichedProfiles = useMemo(() => {
@@ -283,12 +395,16 @@ export function SquadsClient({ data }: { data: SquadsPageData }) {
     return enrichedProfiles.filter((p) => {
       if (seenIds.includes(p.id)) return false;
       if (!p.goals.includes(matchGoal)) return false;
+      if (onlyVerifiedTicket && !p.verifiedTicket) return false;
+      if (ageFilter === "18-25" && (p.age < 18 || p.age > 25)) return false;
+      if (ageFilter === "25-30" && (p.age < 25 || p.age > 30)) return false;
+      if (ageFilter === "30+" && p.age < 30) return false;
       if (matchScope === "EVENT" && selectedEventId !== "all") {
         return p.eventId === selectedEventId;
       }
       return true;
     });
-  }, [enrichedProfiles, seenIds, matchGoal, matchScope, selectedEventId]);
+  }, [enrichedProfiles, seenIds, matchGoal, onlyVerifiedTicket, ageFilter, matchScope, selectedEventId]);
 
   const currentProfile = filteredProfiles[0] ?? null;
 
@@ -318,9 +434,14 @@ export function SquadsClient({ data }: { data: SquadsPageData }) {
       const newMatch: ActiveMatch = {
         id: currentProfile.id,
         name: currentProfile.name,
+        nickname: currentProfile.nickname,
         initials: currentProfile.initials,
         eventTitle: currentProfile.eventTitle,
         goal: matchGoal,
+        verifiedTicket: currentProfile.verifiedTicket,
+        instagramHandle: currentProfile.instagramHandle,
+        whatsappDisplay: currentProfile.whatsappDisplay,
+        peerAuthorizedContact: currentProfile.peerAuthorizedContact,
         superLiked: isSuper,
       };
 
@@ -353,10 +474,131 @@ export function SquadsClient({ data }: { data: SquadsPageData }) {
     }
   }
 
+  function getMatchConsent(matchId: string): MatchConsentState {
+    return (
+      consentByMatch[matchId] ?? {
+        shareWhatsapp: false,
+        shareInstagram: false,
+        requireMutual: true,
+      }
+    );
+  }
+
+  function updateMatchConsent(
+    matchId: string,
+    patch: Partial<MatchConsentState>
+  ) {
+    const next: MatchConsentState = { ...getMatchConsent(matchId), ...patch };
+    setConsentByMatch((prev) => ({ ...prev, [matchId]: next }));
+    fetch("/api/squads/match-consent", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        matchId,
+        userId: data.activeUser.id,
+        shareWhatsapp: next.shareWhatsapp ? "SHARED" : "HIDDEN",
+        shareInstagram: next.shareInstagram ? "SHARED" : "HIDDEN",
+        requireMutual: next.requireMutual,
+      }),
+    }).catch(() => {});
+  }
+
+  function handleBlockAndReport(match: ActiveMatch) {
+    const reason =
+      window.prompt(
+        `Deseja bloquear e denunciar @${match.nickname}? Informe o motivo (ex: SPAM, ASSÉDIO, FAKE):`,
+        "SPAM"
+      ) ?? "";
+    if (!reason.trim()) return;
+    setMatches((prev) => prev.filter((m) => m.id !== match.id));
+    setActionFeedback({
+      type: "PASS",
+      text: `@${match.nickname} bloqueado e denunciado para moderação.`,
+    });
+    fetch("/api/squads/safety-report", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        reporterId: data.activeUser.id,
+        reportedUserId: match.id,
+        matchId: match.id,
+        reason: reason.trim().toUpperCase(),
+      }),
+    }).catch(() => {});
+  }
+
+  function sendQuickChatMessage(
+    text: string,
+    kind: "TEXT" | "BAR_TRANSFER" | "MEETING_POINT" | "BUCKET_SPLIT" = "TEXT"
+  ) {
+    if (!activeMatch) return;
+    setChatWarning(null);
+    setChatsByMatch((prev) => ({
+      ...prev,
+      [activeMatch.id]: [
+        ...(prev[activeMatch.id] ?? []),
+        { id: `me-${Date.now()}`, sender: "Você", isMe: true, text },
+      ],
+    }));
+    fetch("/api/squads/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        matchId: activeMatch.id,
+        senderId: "me",
+        senderName: "Você",
+        text,
+        kind,
+      }),
+    }).catch(() => {});
+  }
+
+  async function handleMutualCheckinStep(actor: "ME" | "PEER") {
+    if (!activeMatch) return;
+    try {
+      const res = await fetch("/api/squads/match-checkin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ matchId: activeMatch.id, actor }),
+      });
+      const json = (await res.json()) as {
+        ok?: boolean;
+        status?: { myCheckinAt: string | null; peerCheckinAt: string | null; bonusCredited: boolean };
+        message?: string;
+      };
+      if (json.ok && json.status) {
+        setCheckinByMatch((prev) => ({ ...prev, [activeMatch.id]: json.status! }));
+        if (json.status.bonusCredited) {
+          setRewardUnlocked(true);
+        }
+        if (json.message) {
+          setActionFeedback({ type: "MATCH", text: json.message });
+        }
+      }
+    } catch {
+      // Silencioso
+    }
+  }
+
   function handleSendChat(e: React.FormEvent) {
     e.preventDefault();
     if (!chatInput.trim() || !activeMatch) return;
     const text = chatInput.trim();
+    const consent = getMatchConsent(activeMatch.id);
+    const hasContactAuthorized = consent.shareWhatsapp || consent.shareInstagram;
+    // Trava anti-spam na 1ª mensagem do usuário sem autorização de contato
+    const myCount = activeMessages.filter((m) => m.isMe).length;
+    if (
+      myCount === 0 &&
+      !hasContactAuthorized &&
+      /(https?:\/\/|wa\.me|\b\d{8,}\b)/i.test(text)
+    ) {
+      setChatWarning(
+        "Por segurança, links e telefones na 1ª mensagem são bloqueados. Use o botão 'Autorizar Contato' acima quando quiser liberar seu WhatsApp ou Instagram."
+      );
+      return;
+    }
+    setChatWarning(null);
     setChatsByMatch((prev) => ({
       ...prev,
       [activeMatch.id]: [
@@ -364,6 +606,17 @@ export function SquadsClient({ data }: { data: SquadsPageData }) {
         { id: `m-${Date.now()}`, sender: "Você", isMe: true, text },
       ],
     }));
+    fetch("/api/squads/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        matchId: activeMatch.id,
+        senderId: "me",
+        senderName: "Você",
+        text,
+        kind: "TEXT",
+      }),
+    }).catch(() => {});
     setChatInput("");
   }
 
@@ -631,6 +884,81 @@ export function SquadsClient({ data }: { data: SquadsPageData }) {
                 </div>
               </div>
 
+              {/* Barra de Perfil @nickname + Filtros de Segurança & Faixa Etária */}
+              <div
+                className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 border text-xs ${
+                  isLight
+                    ? "bg-[#FAF9F6] border-[#E7E5E0]"
+                    : "bg-[#0A0A0C] border-white/10"
+                }`}
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-violet-500/15 text-violet-600 dark:text-violet-300 font-black text-[11px]">
+                    @ana.clara
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText("@ana.clara");
+                      setCopiedMyNick(true);
+                      setTimeout(() => setCopiedMyNick(false), 1800);
+                    }}
+                    className="inline-flex items-center gap-1 text-[11px] font-bold opacity-75 hover:opacity-100 cursor-pointer"
+                  >
+                    <Copy className="w-3 h-3" />
+                    {copiedMyNick ? "Copiado!" : "Copiar @handle"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPoolVisible((v) => !v)}
+                    className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase cursor-pointer border ${
+                      poolVisible
+                        ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-600 dark:text-emerald-300"
+                        : "bg-zinc-500/15 border-zinc-500/30 text-zinc-400"
+                    }`}
+                  >
+                    {poolVisible ? "Visível no Pool" : "Modo Invisível"}
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setOnlyVerifiedTicket((v) => !v)}
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-bold inline-flex items-center gap-1 border cursor-pointer ${
+                      onlyVerifiedTicket
+                        ? "bg-emerald-500 text-white border-emerald-500"
+                        : isLight
+                          ? "bg-white border-zinc-200 text-zinc-700"
+                          : "bg-white/5 border-white/10 text-zinc-300"
+                    }`}
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    Só Ingresso Verificado
+                  </button>
+
+                  <select
+                    value={ageFilter}
+                    onChange={(e) =>
+                      setAgeFilter(
+                        e.target.value as "ALL" | "18-25" | "25-30" | "30+"
+                      )
+                    }
+                    aria-label="Filtrar faixa etária"
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-bold border outline-none cursor-pointer ${
+                      isLight
+                        ? "bg-white border-zinc-200 text-zinc-700"
+                        : "bg-[#141418] border-white/10 text-zinc-200"
+                    }`}
+                  >
+                    <option value="ALL">Idade: 18+ (Todas)</option>
+                    <option value="18-25">18 – 25 anos</option>
+                    <option value="25-30">25 – 30 anos</option>
+                    <option value="30+">30+ anos</option>
+                  </select>
+                </div>
+              </div>
+
               {/* Aviso claro de Opt-in do modo selecionado */}
               <div
                 className={`flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-2.5 border text-xs ${
@@ -674,7 +1002,7 @@ export function SquadsClient({ data }: { data: SquadsPageData }) {
                           : "bg-white/10 text-rose-200 border border-rose-400/30"
                     }`}
                   >
-                    {crushOptIn ? "Opt-in Ativo ✓" : "Ativar Opt-in"}
+                    {crushOptIn ? "Opt-in Ativo" : "Ativar Opt-in"}
                   </button>
                 )}
               </div>
@@ -920,7 +1248,7 @@ export function SquadsClient({ data }: { data: SquadsPageData }) {
                             onClick={() => handleSwipeAction("SUPERLIKE")}
                             className="py-3 rounded-2xl bg-gradient-to-r from-lime-400 to-emerald-400 hover:brightness-105 text-zinc-950 font-black text-xs inline-flex items-center justify-center gap-1.5 transition-all shadow-sm cursor-pointer"
                           >
-                            <Sparkles className="w-4 h-4" /> SuperLike
+                            SuperLike
                           </button>
                         </div>
                       </div>
@@ -1006,14 +1334,17 @@ export function SquadsClient({ data }: { data: SquadsPageData }) {
                               </div>
                               <div className="min-w-0">
                                 <p className="font-bold text-sm truncate">
-                                  {m.name}
+                                  @{m.nickname}
                                 </p>
                                 <p
-                                  className={`text-[11px] truncate ${
+                                  className={`text-[11px] truncate flex items-center gap-1 ${
                                     isLight ? "text-violet-700" : "text-violet-300"
                                   }`}
                                 >
-                                  {m.eventTitle}
+                                  {m.verifiedTicket && (
+                                    <ShieldCheck className="w-3 h-3 text-emerald-500 shrink-0" />
+                                  )}
+                                  <span className="truncate">{m.eventTitle}</span>
                                 </p>
                               </div>
                             </div>
@@ -1034,27 +1365,76 @@ export function SquadsClient({ data }: { data: SquadsPageData }) {
                     })}
                   </div>
 
-                  {/* Benefício de Confirmar Rolê Junto */}
-                  {rewardUnlocked ? (
-                    <div
-                      className={`rounded-2xl border p-3 text-xs font-semibold flex items-center gap-2 ${
-                        isLight
-                          ? "bg-lime-50 border-lime-300 text-lime-900"
-                          : "bg-lime-400/15 border-lime-400/30 text-lime-200"
-                      }`}
-                    >
-                      <Gift className="w-4 h-4 shrink-0 text-emerald-600" />
-                      <span>+R$ 10,00 em Moovs creditados na sua Wallet!</span>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setRewardUnlocked(true)}
-                      className="w-full py-2.5 rounded-2xl bg-lime-400 hover:bg-lime-300 text-zinc-950 font-black text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
-                    >
-                      <Gift className="w-4 h-4" /> Confirmar Rolê Junto (+R$ 10 Moovs)
-                    </button>
-                  )}
+                  {/* Recompensa Real Anti-Fake: Check-in Mútuo na Portaria (QR TOTP) */}
+                  {activeMatch && (() => {
+                    const ck = checkinByMatch[activeMatch.id] ?? {
+                      myCheckinAt: null,
+                      peerCheckinAt: null,
+                      bonusCredited: rewardUnlocked,
+                    };
+                    return ck.bonusCredited ? (
+                      <div
+                        className={`rounded-2xl border p-3.5 text-xs font-semibold flex items-center gap-2 ${
+                          isLight
+                            ? "bg-lime-50 border-lime-300 text-lime-900"
+                            : "bg-lime-400/15 border-lime-400/30 text-lime-200"
+                        }`}
+                      >
+                        <Gift className="w-4 h-4 shrink-0 text-emerald-600" />
+                        <span>
+                          Check-in Mútuo validado na portaria! <strong>+R$ 10,00 em Moovs</strong> creditados para você e @{activeMatch.nickname}.
+                        </span>
+                      </div>
+                    ) : (
+                      <div
+                        className={`rounded-2xl border p-3.5 space-y-2.5 text-xs ${
+                          isLight
+                            ? "bg-lime-50/70 border-lime-300/80 text-zinc-800"
+                            : "bg-lime-400/10 border-lime-400/25 text-zinc-200"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-black inline-flex items-center gap-1.5">
+                            <Gift className="w-4 h-4 text-emerald-500" />
+                            Bônus Anti-Fake: +R$ 10 Moovs no Check-in Mútuo
+                          </span>
+                          <span className="text-[10px] font-bold opacity-75">
+                            QR TOTP Portaria
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2 text-[11px]">
+                          <button
+                            type="button"
+                            onClick={() => handleMutualCheckinStep("ME")}
+                            className={`px-3 py-2 rounded-xl font-bold border cursor-pointer transition-colors ${
+                              ck.myCheckinAt
+                                ? "bg-emerald-500/20 border-emerald-500/40 text-emerald-600 dark:text-emerald-300"
+                                : "bg-lime-400 text-zinc-950 border-lime-400 hover:bg-lime-300"
+                            }`}
+                          >
+                            {ck.myCheckinAt
+                              ? "Seu Check-in"
+                              : "Validar Meu Check-in"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleMutualCheckinStep("PEER")}
+                            className={`px-3 py-2 rounded-xl font-bold border cursor-pointer transition-colors ${
+                              ck.peerCheckinAt
+                                ? "bg-emerald-500/20 border-emerald-500/40 text-emerald-600 dark:text-emerald-300"
+                                : isLight
+                                  ? "bg-white border-zinc-200 text-zinc-700 hover:border-emerald-400"
+                                  : "bg-white/5 border-white/15 text-zinc-300 hover:border-emerald-400"
+                            }`}
+                          >
+                            {ck.peerCheckinAt
+                              ? `@${activeMatch.nickname}`
+                              : `Aguardando @${activeMatch.nickname}`}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 {/* Chat Rápido do Match */}
@@ -1064,32 +1444,212 @@ export function SquadsClient({ data }: { data: SquadsPageData }) {
                   >
                     <div className="space-y-3">
                       <div
-                        className={`pb-3 border-b flex items-center justify-between gap-2 ${
+                        className={`pb-3 border-b flex flex-wrap items-center justify-between gap-2 ${
                           isLight ? "border-[#E7E5E0]" : "border-white/10"
                         }`}
                       >
                         <div>
-                          <p className="font-bold text-sm">
-                            Chat com {activeMatch.name}
-                          </p>
+                          <div className="flex items-center gap-1.5">
+                            <p className="font-bold text-sm">
+                              Chat com @{activeMatch.nickname}
+                            </p>
+                            {activeMatch.verifiedTicket && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 text-[9px] font-black uppercase">
+                                <ShieldCheck className="w-3 h-3" /> Ingresso Verificado
+                              </span>
+                            )}
+                          </div>
                           <p className={`text-[11px] ${mutedText}`}>
                             Combinando: {activeMatch.eventTitle}
                           </p>
                         </div>
-                        <span
-                          className={`text-[10px] uppercase tracking-wider font-black px-2.5 py-1 rounded-full ${
-                            activeMatch.goal === "CRUSH"
-                              ? "bg-rose-500/15 text-rose-500"
-                              : isLight
-                                ? "bg-violet-100 text-violet-700"
-                                : "bg-violet-500/15 text-violet-300"
-                          }`}
-                        >
-                          {activeMatch.goal === "CRUSH"
-                            ? "Crush no Rolê"
-                            : "Amizade & Galera"}
-                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className={`text-[10px] uppercase tracking-wider font-black px-2.5 py-1 rounded-full ${
+                              activeMatch.goal === "CRUSH"
+                                ? "bg-rose-500/15 text-rose-500"
+                                : isLight
+                                  ? "bg-violet-100 text-violet-700"
+                                  : "bg-violet-500/15 text-violet-300"
+                            }`}
+                          >
+                            {activeMatch.goal === "CRUSH"
+                              ? "Crush no Rolê"
+                              : "Amizade & Galera"}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleBlockAndReport(activeMatch)}
+                            title="Bloquear e denunciar"
+                            className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 cursor-pointer"
+                          >
+                            <Ban className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </div>
+
+                      {/* Painel de Consentimento Granular de Contato (LGPD Opt-in) */}
+                      {(() => {
+                        const consent = getMatchConsent(activeMatch.id);
+                        const peerOk = Boolean(activeMatch.peerAuthorizedContact);
+                        const canRevealWhatsapp =
+                          consent.shareWhatsapp &&
+                          (!consent.requireMutual || peerOk);
+                        const canRevealInsta =
+                          consent.shareInstagram &&
+                          (!consent.requireMutual || peerOk);
+
+                        return (
+                          <div
+                            className={`rounded-2xl border p-3 space-y-2 text-[11px] ${
+                              isLight
+                                ? "bg-[#FAF9F6] border-[#E7E5E0]"
+                                : "bg-[#0A0A0C] border-white/10"
+                            }`}
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="font-bold inline-flex items-center gap-1.5">
+                                {canRevealWhatsapp || canRevealInsta ? (
+                                  <Unlock className="w-3.5 h-3.5 text-emerald-500" />
+                                ) : (
+                                  <Lock className="w-3.5 h-3.5 text-violet-400" />
+                                )}
+                                Autorizar Contato Externo (Opcional)
+                              </span>
+                              <label className="inline-flex items-center gap-1.5 cursor-pointer text-[10px] font-semibold opacity-80">
+                                <input
+                                  type="checkbox"
+                                  checked={consent.requireMutual}
+                                  onChange={(e) =>
+                                    updateMatchConsent(activeMatch.id, {
+                                      requireMutual: e.target.checked,
+                                    })
+                                  }
+                                  className="accent-violet-500"
+                                />
+                                Modo Recíproco
+                              </label>
+                            </div>
+
+                            <div className="flex flex-wrap gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateMatchConsent(activeMatch.id, {
+                                    shareWhatsapp: !consent.shareWhatsapp,
+                                  })
+                                }
+                                className={`px-2.5 py-1 rounded-full font-bold inline-flex items-center gap-1 border cursor-pointer transition-colors ${
+                                  consent.shareWhatsapp
+                                    ? "bg-emerald-500/20 border-emerald-500/50 text-emerald-600 dark:text-emerald-300"
+                                    : "bg-transparent border-current/15 opacity-75 hover:opacity-100"
+                                }`}
+                              >
+                                <Phone className="w-3 h-3" />
+                                {consent.shareWhatsapp
+                                  ? "WhatsApp Autorizado"
+                                  : "Liberar WhatsApp"}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateMatchConsent(activeMatch.id, {
+                                    shareInstagram: !consent.shareInstagram,
+                                  })
+                                }
+                                className={`px-2.5 py-1 rounded-full font-bold inline-flex items-center gap-1 border cursor-pointer transition-colors ${
+                                  consent.shareInstagram
+                                    ? "bg-fuchsia-500/20 border-fuchsia-500/50 text-fuchsia-600 dark:text-fuchsia-300"
+                                    : "bg-transparent border-current/15 opacity-75 hover:opacity-100"
+                                }`}
+                              >
+                                <Instagram className="w-3 h-3" />
+                                {consent.shareInstagram
+                                  ? "Instagram Autorizado"
+                                  : "Liberar Instagram"}
+                              </button>
+                            </div>
+
+                            {(canRevealWhatsapp || canRevealInsta) && (
+                              <div className="pt-1.5 border-t border-current/10 flex flex-wrap items-center gap-2 text-[11px]">
+                                <span className="font-bold text-emerald-500">
+                                  Contatos de @{activeMatch.nickname}:
+                                </span>
+                                {canRevealWhatsapp && activeMatch.whatsappDisplay && (
+                                  <span className="px-2 py-0.5 rounded-md bg-emerald-500/15 font-mono font-bold">
+                                    WhatsApp: {activeMatch.whatsappDisplay}
+                                  </span>
+                                )}
+                                {canRevealInsta && activeMatch.instagramHandle && (
+                                  <span className="px-2 py-0.5 rounded-md bg-fuchsia-500/15 font-bold">
+                                    Insta: {activeMatch.instagramHandle}
+                                  </span>
+                                )}
+                              </div>
+                            )}
+
+                            {consent.requireMutual &&
+                              (consent.shareWhatsapp || consent.shareInstagram) &&
+                              !peerOk && (
+                                <p className="text-[10px] text-amber-500 font-semibold">
+                                  Aguardando @{activeMatch.nickname} também autorizar no Modo Recíproco.
+                                </p>
+                              )}
+                          </div>
+                        );
+                      })()}
+
+                      {/* Atalhos Rápidos & Ações Interativas do Rolê */}
+                      <div className="flex flex-wrap gap-1.5 text-[11px]">
+                        {[
+                          "Bora rachar o Uber na ida?",
+                          "Anima um esquenta antes do show?",
+                          "Vamos dividir um Balde de Heineken (-22%)?",
+                        ].map((quick) => (
+                          <button
+                            key={quick}
+                            type="button"
+                            onClick={() => sendQuickChatMessage(quick)}
+                            className={`px-2.5 py-1 rounded-full border font-semibold cursor-pointer transition-colors ${
+                              isLight
+                                ? "bg-white border-zinc-200 hover:border-violet-400 text-zinc-700"
+                                : "bg-white/5 border-white/10 hover:border-violet-400 text-zinc-300"
+                            }`}
+                          >
+                            {quick}
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            sendQuickChatMessage(
+                              `🍺 Ficha do Bar transferida para @${activeMatch.nickname}: 1x Heineken Long Neck (Pré-venda -22% — pronta na Wallet!)`,
+                              "BAR_TRANSFER"
+                            )
+                          }
+                          className="px-2.5 py-1 rounded-full border border-amber-500/40 bg-amber-500/15 text-amber-600 dark:text-amber-300 font-bold inline-flex items-center gap-1 cursor-pointer hover:bg-amber-500/25"
+                        >
+                          <Beer className="w-3 h-3" /> Enviar Ficha do Bar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            sendQuickChatMessage(
+                              `📍 Ponto de Encontro sugerido: Portão Principal • 22h45 (QR TOTP pronto na tela)`,
+                              "MEETING_POINT"
+                            )
+                          }
+                          className="px-2.5 py-1 rounded-full border border-violet-500/40 bg-violet-500/15 text-violet-600 dark:text-violet-300 font-bold inline-flex items-center gap-1 cursor-pointer hover:bg-violet-500/25"
+                        >
+                          <MapPin className="w-3 h-3" /> Ponto de Encontro
+                        </button>
+                      </div>
+
+                      {chatWarning && (
+                        <div className="rounded-xl bg-amber-500/15 border border-amber-500/35 px-3 py-2 text-[11px] text-amber-500 font-semibold">
+                          {chatWarning}
+                        </div>
+                      )}
 
                       <div className="space-y-2.5 max-h-[210px] overflow-y-auto py-2">
                         {activeMessages.map((msg) => (
@@ -1316,6 +1876,12 @@ export function SquadsClient({ data }: { data: SquadsPageData }) {
                     ))
                   )}
                 </div>
+
+                {/* Compra Conjunta de Camarotes / Lounge / Área Separada (Anti-Calote) */}
+                <SquadLoungeSplitPanel
+                  isLight={isLight}
+                  eventTitle={data.events[0]?.title}
+                />
 
                 {/* Rateio de Lote */}
                 <div className="space-y-4">

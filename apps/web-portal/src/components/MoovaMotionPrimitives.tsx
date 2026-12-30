@@ -147,7 +147,7 @@ export function Tilt3DCard({
           className="pointer-events-none absolute inset-0 z-20 rounded-[inherit] transition-opacity duration-300"
           style={{
             opacity: spot.opacity,
-            background: `radial-gradient(320px circle at ${spot.x}% ${spot.y}%, rgba(167,139,250,0.16), rgba(245,158,11,0.06) 45%, transparent 72%)`,
+            background: `radial-gradient(320px circle at ${spot.x}% ${spot.y}%, rgba(199,132,235,0.16), rgba(235,203,127,0.06) 45%, transparent 72%)`,
           }}
         />
       )}

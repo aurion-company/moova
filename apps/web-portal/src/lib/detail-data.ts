@@ -1,4 +1,5 @@
 import { prisma } from "@moova/database";
+import type { StoredTranslationsMap } from "@moova/i18n";
 import { canQueryDb, withDbTimeout } from "./db-guard";
 import { getHomeData, type ActiveUserDTO } from "./home-data";
 
@@ -35,6 +36,7 @@ export interface EventDetailDTO {
   goingFriends: { name: string; initials: string; cpf: string }[];
   tiers: EventTierDTO[];
   activeUser: ActiveUserDTO;
+  translationsJson?: StoredTranslationsMap | null;
 }
 
 export interface VenueReviewDTO {
@@ -135,6 +137,8 @@ export async function getEventDetailBySlug(
           validUntil: t.validUntil ? t.validUntil.toISOString() : null,
         })),
         activeUser: home.activeUser,
+        translationsJson:
+          (ev.translationsJson as StoredTranslationsMap | null) ?? null,
       };
     }
   } catch {

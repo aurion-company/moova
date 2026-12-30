@@ -21,6 +21,15 @@ services:
     volumes:
       - moova_redisdata:/data
 
+  ledger-core:
+    build:
+      context: ./services/moova-ledger-core
+    container_name: moova-ledger-core
+    restart: unless-stopped
+    profiles: ["rust"]
+    ports:
+      - "8090:8090"
+
 volumes:
   moova_pgdata:
   moova_redisdata:

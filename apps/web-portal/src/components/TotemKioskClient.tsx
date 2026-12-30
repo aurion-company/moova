@@ -15,6 +15,7 @@ import {
   QrCode,
   RotateCcw,
   ShoppingBag,
+  Package,
   Sparkles,
   Trash2,
   UtensilsCrossed,
@@ -717,7 +718,7 @@ export function TotemKioskClient({ eventInfo }: { eventInfo: BarEventInfo }) {
                   >
                     {category === "Destaques" && <Flame className="w-4 h-4" />}
                     {category === "Bebidas" && <Wine className="w-4 h-4" />}
-                    {category === "Combos" && <Sparkles className="w-4 h-4" />}
+                    {category === "Combos" && <Package className="w-4 h-4" />}
                     {category === "Comidas / Cozinha" && (
                       <UtensilsCrossed className="w-4 h-4" />
                     )}

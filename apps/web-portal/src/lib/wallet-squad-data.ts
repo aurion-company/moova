@@ -14,6 +14,7 @@ export interface WalletTicketDTO {
   holderCpf: string;
   totpSecret: string;
   status: string;
+  isRefundable: boolean;
 }
 
 export interface WalletReservationDTO {
@@ -94,6 +95,7 @@ export async function getWalletPageData(): Promise<WalletPageData> {
       prisma.ticket.findMany({
         where: { ownerUserId: home.activeUser.id },
         include: {
+          order: { select: { isRefundable: true } },
           tier: { include: { event: true } },
         },
         orderBy: { createdAt: "desc" },
@@ -125,6 +127,7 @@ export async function getWalletPageData(): Promise<WalletPageData> {
         holderCpf: t.holderCpf,
         totpSecret: t.totpSecret,
         status: t.status,
+        isRefundable: t.order?.isRefundable ?? false,
       })),
       reservations: resRows.map((r) => ({
         id: r.id,
@@ -166,6 +169,7 @@ export async function getWalletPageData(): Promise<WalletPageData> {
           holderCpf: "111.222.333-01",
           totpSecret: "JBSWY3DPEHPK3PXP",
           status: "ACTIVE",
+          isRefundable: true,
         },
         {
           id: "seed-ticket-ana-ccbb-002",
@@ -179,6 +183,7 @@ export async function getWalletPageData(): Promise<WalletPageData> {
           holderCpf: "111.222.333-01",
           totpSecret: "KRSXG5CTMVRXEZLU",
           status: "ACTIVE",
+          isRefundable: false,
         },
       ],
       reservations: [

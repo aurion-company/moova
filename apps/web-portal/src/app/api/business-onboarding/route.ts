@@ -77,7 +77,7 @@ export async function POST(req: Request) {
         subject: `Cadastro recebido — ${tradeName} na MOOVA`,
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; background: #FAF9F6; color: #141416; border-radius: 16px; border: 1px solid #E4E4E7;">
-            <h2 style="margin: 0 0 10px; color: #6D28D9;">Bem-vindo(a) à MOOVA, ${tradeName}!</h2>
+            <h2 style="margin: 0 0 10px; color: #7F2FA4;">Bem-vindo(a) à MOOVA, ${tradeName}!</h2>
             <p style="font-size: 14px; line-height: 1.5;">Seu cadastro por CNPJ foi confirmado com sucesso e enviado para os contatos registrados.</p>
             <ul style="font-size: 13px; line-height: 1.7; padding-left: 18px;">
               <li><strong>CNPJ:</strong> ${body.cnpj || "-"}</li>

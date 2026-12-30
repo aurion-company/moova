@@ -15,6 +15,7 @@ import {
   Ticket,
 } from "lucide-react";
 import type { HomeEventDTO } from "@/lib/home-data";
+import { useMoovaLang, type LangCode } from "@/lib/i18n";
 import {
   CURATED_NATIONAL_TOURS,
   type NationalTourPoster,
@@ -59,20 +60,29 @@ interface PosterItem {
   tagColor: string;
 }
 
-function formatDatePtBR(isoDate: string): { date: string; time: string } {
+function formatDateLocalized(
+  isoDate: string,
+  lang: LangCode = "pt-BR"
+): { date: string; time: string } {
   const parsed = new Date(isoDate);
   if (Number.isNaN(parsed.getTime())) {
-    return { date: "Sáb, 18 Mai", time: "21h00" };
+    return lang === "en"
+      ? { date: "Sat, May 18", time: "9:00 PM" }
+      : lang === "es"
+        ? { date: "Sáb, 18 may", time: "21:00" }
+        : { date: "Sáb, 18 Mai", time: "21h00" };
   }
 
-  const weekday = new Intl.DateTimeFormat("pt-BR", {
+  const locale = lang === "en" ? "en-US" : lang === "es" ? "es-ES" : "pt-BR";
+
+  const weekday = new Intl.DateTimeFormat(locale, {
     weekday: "short",
     timeZone: "America/Sao_Paulo",
   })
     .format(parsed)
     .replace(".", "");
 
-  const dayMonth = new Intl.DateTimeFormat("pt-BR", {
+  const dayMonth = new Intl.DateTimeFormat(locale, {
     day: "2-digit",
     month: "short",
     timeZone: "America/Sao_Paulo",
@@ -80,13 +90,14 @@ function formatDatePtBR(isoDate: string): { date: string; time: string } {
     .format(parsed)
     .replace(".", "");
 
-  const time = new Intl.DateTimeFormat("pt-BR", {
-    hour: "2-digit",
+  const rawTime = new Intl.DateTimeFormat(locale, {
+    hour: lang === "en" ? "numeric" : "2-digit",
     minute: "2-digit",
+    hour12: lang === "en",
     timeZone: "America/Sao_Paulo",
-  })
-    .format(parsed)
-    .replace(":", "h");
+  }).format(parsed);
+
+  const time = lang === "pt-BR" ? rawTime.replace(":", "h") : rawTime;
 
   const capitalizedWeekday =
     weekday.charAt(0).toUpperCase() + weekday.slice(1);
@@ -97,12 +108,23 @@ function formatDatePtBR(isoDate: string): { date: string; time: string } {
   };
 }
 
-function formatPriceBRL(cents: number): string {
-  if (!cents || cents <= 0) return "Entrada Gratuita";
-  return `A partir de ${(cents / 100).toLocaleString("pt-BR", {
+function formatPriceLocalized(cents: number, lang: LangCode = "pt-BR"): string {
+  if (!cents || cents <= 0) {
+    return lang === "en"
+      ? "Free Entry"
+      : lang === "es"
+        ? "Entrada Gratis"
+        : "Entrada Gratuita";
+  }
+  const formatted = (cents / 100).toLocaleString("pt-BR", {
     style: "currency",
     currency: "BRL",
-  })}`;
+  });
+  return lang === "en"
+    ? `From ${formatted}`
+    : lang === "es"
+      ? `Desde ${formatted}`
+      : `A partir de ${formatted}`;
 }
 
 const COMPLEMENT_BENTO_CARDS = [
@@ -173,14 +195,17 @@ const COMPLEMENT_BENTO_CARDS = [
   },
 ];
 
-function buildBentoItems(events: HomeEventDTO[]): BentoItem[] {
+function buildBentoItems(
+  events: HomeEventDTO[],
+  lang: LangCode = "pt-BR"
+): BentoItem[] {
   const realSlugs =
     events.length > 0
       ? events.map((e) => e.slug)
       : ["eclipse-techno-setor-de-clubes"];
 
   const mapped: BentoItem[] = events.slice(0, 5).map((ev) => {
-    const { date, time } = formatDatePtBR(ev.startAt);
+    const { date, time } = formatDateLocalized(ev.startAt, lang);
     return {
       id: ev.id,
       title: ev.title,
@@ -191,7 +216,7 @@ function buildBentoItems(events: HomeEventDTO[]): BentoItem[] {
       venueLabel: ev.venueName,
       cityLabel: ev.neighborhood ? `${ev.neighborhood}, BSB` : "Brasília, DF",
       image: ev.coverImageUrl ?? FALLBACK_LIVE_IMAGE,
-      priceLabel: formatPriceBRL(ev.minPriceCents),
+      priceLabel: formatPriceLocalized(ev.minPriceCents, lang),
       badge: ev.batchBadge || "Lote Aberto",
     };
   });
@@ -219,7 +244,8 @@ export function LiveBentoShowcase({
   isEditorial: boolean;
   onViewAll?: () => void;
 }) {
-  const items = buildBentoItems(events);
+  const lang = useMoovaLang();
+  const items = buildBentoItems(events, lang);
   const heroItem = items[0];
   const secondaryItems = items.slice(1, 5);
 
@@ -235,10 +261,14 @@ export function LiveBentoShowcase({
               isEditorial ? "text-amber-600" : "text-lime-400"
             }`}
           >
-            EM DESTAQUE
+            {lang === "en" ? "FEATURED" : lang === "es" ? "DESTACADO" : "EM DESTAQUE"}
           </p>
           <h2 className="text-2xl sm:text-4xl font-black tracking-tight mt-1 leading-tight">
-            A vida é melhor ao vivo
+            {lang === "en"
+              ? "Life is better live"
+              : lang === "es"
+                ? "La vida es mejor en vivo"
+                : "A vida é melhor ao vivo"}
           </h2>
         </div>
       </RevealSection>
@@ -304,7 +334,7 @@ export function LiveBentoShowcase({
                     {heroItem.priceLabel}
                   </span>
                   <span className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-xs sm:text-sm font-black bg-gradient-to-r from-violet-600 via-fuchsia-600 to-amber-500 text-white shadow-lg shadow-violet-600/30 group-hover:brightness-110 transition-all">
-                    <span>Comprar</span>
+                    <span>{lang === "en" ? "Buy tickets" : "Comprar"}</span>
                     <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
                   </span>
                 </div>
@@ -391,7 +421,8 @@ export function LiveBentoShowcase({
 
 function buildPosters(
   events: HomeEventDTO[],
-  nationalTours: NationalTourPoster[]
+  nationalTours: NationalTourPoster[],
+  lang: LangCode = "pt-BR"
 ): PosterItem[] {
   const accentPalette = [
     {
@@ -413,7 +444,7 @@ function buildPosters(
   ];
 
   const fromEvents: PosterItem[] = events.slice(0, 4).map((ev, idx) => {
-    const { date, time } = formatDatePtBR(ev.startAt);
+    const { date, time } = formatDateLocalized(ev.startAt, lang);
     const palette = accentPalette[idx % accentPalette.length];
     return {
       id: `poster-ev-${ev.id}`,
@@ -463,6 +494,7 @@ export function FeaturedPostersCarousel({
   events: HomeEventDTO[];
   isEditorial: boolean;
 }) {
+  const lang = useMoovaLang();
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const [nationalTours, setNationalTours] = useState<NationalTourPoster[]>(
     CURATED_NATIONAL_TOURS
@@ -485,7 +517,7 @@ export function FeaturedPostersCarousel({
     };
   }, []);
 
-  const posters = buildPosters(events, nationalTours);
+  const posters = buildPosters(events, nationalTours, lang);
 
   function scrollByCard(dir: -1 | 1) {
     scrollRef.current?.scrollBy({ left: dir * 280, behavior: "smooth" });
@@ -499,11 +531,19 @@ export function FeaturedPostersCarousel({
           <p className="inline-flex items-center gap-2.5 text-xs font-black uppercase tracking-[0.22em]">
             <span className="inline-block w-6 h-[3px] rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-500" />
             <span className={isEditorial ? "text-violet-700" : "text-violet-400"}>
-              RADAR BRASIL • EM DESTAQUE
+              {lang === "en"
+                ? "BRAZIL RADAR • FEATURED"
+                : lang === "es"
+                  ? "RADAR BRASIL • DESTACADO"
+                  : "RADAR BRASIL • EM DESTAQUE"}
             </span>
           </p>
           <h2 className="text-2xl sm:text-3xl font-black tracking-tight mt-1">
-            Cartazes de Turnês &amp; Shows
+            {lang === "en"
+              ? "Tour & Concert Posters"
+              : lang === "es"
+                ? "Carteles de Giras & Shows"
+                : "Cartazes de Turnês & Shows"}
           </h2>
         </div>
 
@@ -515,7 +555,11 @@ export function FeaturedPostersCarousel({
           }`}
         >
           <Globe className="w-3.5 h-3.5 text-violet-500" />
-          Turnês oficiais da MOOVA &amp; bilheterias do Brasil todo
+          {lang === "en"
+            ? "Official MOOVA tours & box offices across Brazil"
+            : lang === "es"
+              ? "Giras oficiales de MOOVA y boleterías de Brasil"
+              : "Turnês oficiais da MOOVA & bilheterias do Brasil todo"}
         </span>
       </div>
 
@@ -622,8 +666,14 @@ export function FeaturedPostersCarousel({
                       <span className="inline-flex items-center justify-between w-full px-3.5 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-[0.14em] bg-white/15 backdrop-blur-md border border-white/25 text-white group-hover:bg-white group-hover:text-[#0A0A0C] transition-all">
                         <span>
                           {poster.isExternal
-                            ? "VER NA BILHETERIA"
-                            : "PRÓXIMOS SHOWS"}
+                            ? lang === "en"
+                              ? "VIEW AT BOX OFFICE"
+                              : lang === "es"
+                                ? "VER EN BOLETERÍA"
+                                : "VER NA BILHETERIA"
+                            : lang === "en"
+                              ? "UPCOMING SHOWS"
+                              : "PRÓXIMOS SHOWS"}
                         </span>
                         {poster.isExternal ? (
                           <ExternalLink className="w-3.5 h-3.5" />

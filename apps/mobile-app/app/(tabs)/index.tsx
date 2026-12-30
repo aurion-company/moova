@@ -31,10 +31,12 @@ import {
   TicketTier,
   formatBRL,
 } from '@/data/moova-mobile-data';
+import { MobileLangSwitcher, useMobileLang } from '@/i18n/MobileLangContext';
 
 type CheckoutStep = 1 | 2 | 3;
 
 export default function ExplorarScreen() {
+  const { t, tr } = useMobileLang();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<EventCategory>('Todos');
 
@@ -90,17 +92,22 @@ export default function ExplorarScreen() {
         {/* Header / Saudação */}
         <View style={styles.header}>
           <View>
-            <Text style={styles.greeting}>Olá, {MOOVA_USER.firstName} 👋</Text>
+            <Text style={styles.greeting}>
+              {t.explore.greeting(MOOVA_USER.firstName)}
+            </Text>
             <View style={styles.locationRow}>
               <MapPin color="#A78BFA" size={14} />
               <Text style={styles.locationText}>{MOOVA_USER.city}</Text>
             </View>
           </View>
-          <View style={styles.moovsPill}>
-            <Sparkles color="#F59E0B" size={14} />
-            <Text style={styles.moovsPillText}>
-              {INITIAL_MOOVS_BALANCE} Moovs
-            </Text>
+          <View style={{ alignItems: 'flex-end', gap: 6 }}>
+            <MobileLangSwitcher />
+            <View style={styles.moovsPill}>
+              <Sparkles color="#F59E0B" size={14} />
+              <Text style={styles.moovsPillText}>
+                {INITIAL_MOOVS_BALANCE} Moovs
+              </Text>
+            </View>
           </View>
         </View>
 
@@ -110,7 +117,7 @@ export default function ExplorarScreen() {
           <TextInput
             value={searchQuery}
             onChangeText={setSearchQuery}
-            placeholder="Buscar shows, DJs, locais em BSB..."
+            placeholder={t.explore.searchPlaceholder}
             placeholderTextColor="#71717A"
             style={styles.searchInput}
           />
@@ -141,7 +148,7 @@ export default function ExplorarScreen() {
                     active && styles.categoryTextActive,
                   ]}
                 >
-                  {cat}
+                  {cat === 'Todos' ? t.explore.categoriesAll : tr(cat)}
                 </Text>
               </Pressable>
             );
@@ -152,17 +159,14 @@ export default function ExplorarScreen() {
         <View style={styles.sectionHeader}>
           <View style={styles.sectionTitleRow}>
             <Flame color="#F59E0B" size={18} />
-            <Text style={styles.sectionTitle}>Em Alta em Brasília</Text>
+            <Text style={styles.sectionTitle}>{t.explore.featuredTitle}</Text>
           </View>
-          <Text style={styles.sectionCount}>{filteredEvents.length} rolês</Text>
+          <Text style={styles.sectionCount}>{filteredEvents.length}</Text>
         </View>
 
         {filteredEvents.length === 0 ? (
           <View style={styles.emptyCard}>
-            <Text style={styles.emptyTitle}>Nenhum evento encontrado</Text>
-            <Text style={styles.emptySubtitle}>
-              Tente outro termo ou limpe o filtro de categoria.
-            </Text>
+            <Text style={styles.emptyTitle}>{t.explore.noEventsFound}</Text>
           </View>
         ) : (
           filteredEvents.map((evt) => (
@@ -175,17 +179,17 @@ export default function ExplorarScreen() {
               >
                 <View style={styles.eventBannerTop}>
                   <View style={styles.categoryTag}>
-                    <Text style={styles.categoryTagText}>{evt.category}</Text>
+                    <Text style={styles.categoryTagText}>{tr(evt.category)}</Text>
                   </View>
                   {evt.badge && (
                     <View style={styles.hotBadge}>
-                      <Text style={styles.hotBadgeText}>{evt.badge}</Text>
+                      <Text style={styles.hotBadgeText}>{tr(evt.badge)}</Text>
                     </View>
                   )}
                 </View>
 
-                <Text style={styles.eventTitle}>{evt.title}</Text>
-                <Text style={styles.eventSubtitle}>{evt.subtitle}</Text>
+                <Text style={styles.eventTitle}>{tr(evt.title)}</Text>
+                <Text style={styles.eventSubtitle}>{tr(evt.subtitle)}</Text>
 
                 <View style={styles.metaRow}>
                   <View style={styles.metaItem}>

@@ -1,5 +1,7 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import { CityHubClient, type CityHubData } from "@/components/CityHubClient";
+import { absoluteUrl } from "@/lib/seo";
 
 const CITY_METADATA: Record<string, { name: string; state: string; hero: string }> = {
   "rio-branco": { name: "Rio Branco", state: "AC", hero: "https://images.unsplash.com/photo-1516026672322-bc52d61a55d5?w=1600" },
@@ -144,6 +146,28 @@ function buildCityData(slug: string): CityHubData {
         href: "/lugares/sol-brunch-sudoeste",
       },
     ],
+  };
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const city = buildCityData(slug);
+  const title = `Eventos, Shows e Gastronomia em ${city.name} (${city.state})`;
+  const description = `Agenda completa em ${city.name}: ingressos oficiais com cashback Moovs, bar antecipado com desconto, estacionamento reservado e restaurantes verificados.`;
+  return {
+    title,
+    description,
+    alternates: { canonical: `/cidades/${city.slug}` },
+    openGraph: {
+      url: absoluteUrl(`/cidades/${city.slug}`),
+      title,
+      description,
+      images: [{ url: city.heroImage }],
+    },
   };
 }
 

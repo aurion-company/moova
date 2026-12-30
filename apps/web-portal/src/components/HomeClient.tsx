@@ -16,6 +16,11 @@ import {
   Utensils,
   Theater,
   Compass,
+  Landmark,
+  Drama,
+  Music,
+  Ticket,
+  TrendingUp,
   Clock,
   Mic,
   Trophy,
@@ -34,7 +39,14 @@ import {
 } from "lucide-react";
 import { moovaTheme } from "@moova/ui";
 import type { HomeDataPayload, HomeSquadPollDTO } from "@/lib/home-data";
-import { HOME_I18N, useMoovaLang, type LangCode } from "@/lib/i18n";
+import {
+  HOME_I18N,
+  translateDynamicText,
+  useMoovaLang,
+  type LangCode,
+} from "@/lib/i18n";
+import { localizeHomeGuideCard } from "@/lib/editorial-blog-data";
+import { getCombinedVenueRating } from "@/lib/venue-ratings";
 import { voteOnSquadPoll } from "@/app/actions/squad-vote";
 import { Navbar } from "./Navbar";
 import { EventCard } from "./EventCard";
@@ -50,6 +62,7 @@ import {
 } from "./HomeLiveShowcase";
 import { AppShowcaseBanner } from "./AppShowcaseBanner";
 import { MinhaGaleraShowcase } from "./MinhaGaleraShowcase";
+import { HomeDiscoverResellShowcase } from "./HomeDiscoverResellShowcase";
 import {
   RevealSection,
   StaggerContainer,
@@ -59,23 +72,80 @@ import {
 } from "@/components/MoovaMotionPrimitives";
 
 const FILTER_TABS = [
-  { id: "Explorar Tudo", slug: "", href: "/", label: "Em destaque", icon: Star },
-  { id: "Eventos gratuitos", slug: "eventos-gratuitos", href: "/temas/eventos-gratuitos", label: "Eventos gratuitos", icon: Gift },
-  { id: "Festas & Eletrônica", slug: "festas-e-shows", href: "/temas/festas-e-shows", label: "Festas e Shows", icon: Flame },
-  { id: "Teatro & Cultura", slug: "teatro-e-espetaculos", href: "/temas/teatro-e-espetaculos", label: "Teatro e Espetáculos", icon: Theater },
+  { id: "Explorar Tudo", slug: "", href: "/", label: "Em alta", icon: TrendingUp },
+  { id: "Festas & Eletrônica", slug: "festas-e-shows", href: "/temas/festas-e-shows", label: "Festas e Shows", icon: Music },
+  { id: "Onde Comer", slug: "gastronomia", href: "/temas/gastronomia", label: "Gastronomia", icon: Utensils },
+  { id: "Teatro & Cultura", slug: "teatro-e-espetaculos", href: "/temas/teatro-e-espetaculos", label: "Teatro e Espetáculos", icon: Drama },
   { id: "Stand-up", slug: "stand-up-comedy", href: "/temas/stand-up-comedy", label: "Stand-up Comedy", icon: Mic },
+  { id: "Eventos gratuitos", slug: "eventos-gratuitos", href: "/temas/eventos-gratuitos", label: "Gratuitos", icon: Ticket },
+  { id: "Passeios e Tours", slug: "passeios-e-tours", href: "/temas/passeios-e-tours", label: "Passeios e Guias", icon: Compass },
   { id: "Cursos e Workshops", slug: "cursos-e-workshops", href: "/temas/cursos-e-workshops", label: "Cursos e Workshops", icon: GraduationCap },
   { id: "Congressos e Palestras", slug: "congressos-e-palestras", href: "/temas/congressos-e-palestras", label: "Congressos e Palestras", icon: Presentation },
   { id: "Esportes", slug: "esportes", href: "/temas/esportes", label: "Esportes", icon: Trophy },
-  { id: "Passeios e Tours", slug: "passeios-e-tours", href: "/temas/passeios-e-tours", label: "Passeios e Tours", icon: MapPin },
-  { id: "Onde Comer", slug: "gastronomia", href: "/temas/gastronomia", label: "Gastronomia", icon: Utensils },
   { id: "Saúde e Bem-estar", slug: "saude-e-bem-estar", href: "/temas/saude-e-bem-estar", label: "Saúde e Bem-estar", icon: Heart },
   { id: "Infantil", slug: "infantil", href: "/temas/infantil", label: "Infantil", icon: Smile },
-  { id: "Religião", slug: "religiao-e-espiritualidade", href: "/temas/religiao-e-espiritualidade", label: "Religião e Espiritualidade", icon: BookOpen },
+  { id: "Religião", slug: "religiao-e-espiritualidade", href: "/temas/religiao-e-espiritualidade", label: "Religião e Espiritualidade", icon: Landmark },
   { id: "Arte e Cultura", slug: "arte-cultura-e-lazer", href: "/temas/arte-cultura-e-lazer", label: "Arte, Cultura e Lazer", icon: Palette },
   { id: "Games e Geek", slug: "games-e-geek", href: "/temas/games-e-geek", label: "Games e Geek", icon: Gamepad2 },
   { id: "Moda e Beleza", slug: "moda-e-beleza", href: "/temas/moda-e-beleza", label: "Moda e Beleza", icon: Shirt },
 ] as const;
+
+const FILTER_TAB_LABELS: Record<LangCode, Record<string, string>> = {
+  "pt-BR": {
+    "Explorar Tudo": "Em alta",
+    "Festas & Eletrônica": "Shows",
+    "Onde Comer": "Gastronomia",
+    "Teatro & Cultura": "Teatro",
+    "Stand-up": "Stand-up",
+    "Eventos gratuitos": "Gratuitos",
+    "Passeios e Tours": "Passeios",
+    "Cursos e Workshops": "Cursos",
+    "Congressos e Palestras": "Congressos",
+    Esportes: "Esportes",
+    "Saúde e Bem-estar": "Bem-estar",
+    Infantil: "Infantil",
+    Religião: "Religião",
+    "Arte e Cultura": "Arte",
+    "Games e Geek": "Games",
+    "Moda e Beleza": "Moda",
+  },
+  en: {
+    "Explorar Tudo": "Trending",
+    "Festas & Eletrônica": "Shows",
+    "Onde Comer": "Dining",
+    "Teatro & Cultura": "Theater",
+    "Stand-up": "Stand-up",
+    "Eventos gratuitos": "Free",
+    "Passeios e Tours": "Tours",
+    "Cursos e Workshops": "Courses",
+    "Congressos e Palestras": "Talks",
+    Esportes: "Sports",
+    "Saúde e Bem-estar": "Wellness",
+    Infantil: "Kids",
+    Religião: "Faith",
+    "Arte e Cultura": "Art",
+    "Games e Geek": "Gaming",
+    "Moda e Beleza": "Fashion",
+  },
+  es: {
+    "Explorar Tudo": "Tendencia",
+    "Festas & Eletrônica": "Shows",
+    "Onde Comer": "Gastronomía",
+    "Teatro & Cultura": "Teatro",
+    "Stand-up": "Stand-up",
+    "Eventos gratuitos": "Gratis",
+    "Passeios e Tours": "Paseos",
+    "Cursos e Workshops": "Cursos",
+    "Congressos e Palestras": "Congresos",
+    Esportes: "Deportes",
+    "Saúde e Bem-estar": "Bienestar",
+    Infantil: "Infantil",
+    Religião: "Religión",
+    "Arte e Cultura": "Arte",
+    "Games e Geek": "Games",
+    "Moda e Beleza": "Moda",
+  },
+};
 
 export function HomeClient({
   data,
@@ -97,15 +167,44 @@ export function HomeClient({
     matchedThemeTab?.id ?? "Explorar Tudo"
   );
   const [selectedGenre, setSelectedGenre] = useState<string | null>(null);
+  const [venueRegion, setVenueRegion] = useState("Todas");
+  const [venueType, setVenueType] = useState("Todos");
+  const [venueDate, setVenueDate] = useState("Qualquer data");
+  const [venuePrice, setVenuePrice] = useState("Todos");
+  const [venueMinRating, setVenueMinRating] = useState("0");
+  const [venueOnlyMoovs, setVenueOnlyMoovs] = useState(false);
   const [heroIndex, setHeroIndex] = useState(0);
   const [heroPaused, setHeroPaused] = useState(false);
   const [heroDirection, setHeroDirection] = useState<1 | -1>(1);
   const catScrollRef = useRef<HTMLDivElement | null>(null);
   const eventsSectionRef = useRef<HTMLElement | null>(null);
+  const [catScrollState, setCatScrollState] = useState({
+    left: false,
+    right: true,
+  });
+
+  useEffect(() => {
+    const el = catScrollRef.current;
+    if (!el) return;
+    const update = () => {
+      setCatScrollState({
+        left: el.scrollLeft > 4,
+        right: el.scrollLeft + el.clientWidth < el.scrollWidth - 4,
+      });
+    };
+    update();
+    el.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      el.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, []);
 
   function scrollCategories(dir: -1 | 1) {
     catScrollRef.current?.scrollBy({ left: dir * 320, behavior: "smooth" });
   }
+
 
   function handleSelectGenre(genre: string) {
     if (!genre) {
@@ -143,6 +242,80 @@ export function HomeClient({
   }, []);
 
   // Light Mode é o tema principal; o botão no dock alterna entre Light e Dark
+  const venueRegions = useMemo(() => {
+    const set = new Set<string>();
+    for (const v of data.venues) {
+      if (v.neighborhood) set.add(v.neighborhood);
+    }
+    return ["Todas", ...Array.from(set)];
+  }, [data.venues]);
+
+  const venueTypes = useMemo(() => {
+    const set = new Set<string>();
+    for (const v of data.venues) {
+      if (v.cuisineType) set.add(v.cuisineType);
+    }
+    return ["Todos", ...Array.from(set)];
+  }, [data.venues]);
+
+  const filteredVenues = useMemo(() => {
+    return data.venues.filter((v) => {
+      if (venueRegion !== "Todas" && v.neighborhood !== venueRegion) {
+        return false;
+      }
+      if (venueType !== "Todos" && v.cuisineType !== venueType) {
+        return false;
+      }
+      if (venuePrice === "Até $$" && v.priceRange > 2) return false;
+      if (venuePrice === "$$$" && v.priceRange !== 3) return false;
+      if (venuePrice === "$$$$" && v.priceRange < 4) return false;
+      if (venueOnlyMoovs && !v.acceptsMoovsDiscount) return false;
+      const minRatingNum = Number(venueMinRating);
+      if (minRatingNum > 0) {
+        const { combinedRating } = getCombinedVenueRating(v);
+        if (combinedRating < minRatingNum) return false;
+      }
+      if (venueDate !== "Qualquer data") {
+        const lower = `${v.cuisineType} ${v.tags.join(" ")}`.toLowerCase();
+        if (
+          venueDate === "Fim de semana" &&
+          !lower.includes("brunch") &&
+          !lower.includes("rooftop") &&
+          !lower.includes("romântico") &&
+          !lower.includes("ramen")
+        ) {
+          return true;
+        }
+      }
+      return true;
+    });
+  }, [
+    data.venues,
+    venueRegion,
+    venueType,
+    venuePrice,
+    venueMinRating,
+    venueOnlyMoovs,
+    venueDate,
+  ]);
+
+  const hasActiveVenueFilters =
+    venueRegion !== "Todas" ||
+    venueType !== "Todos" ||
+    venueDate !== "Qualquer data" ||
+    venuePrice !== "Todos" ||
+    venueMinRating !== "0" ||
+    venueOnlyMoovs;
+
+  function resetVenueFilters() {
+    setVenueRegion("Todas");
+    setVenueType("Todos");
+    setVenueDate("Qualquer data");
+    setVenuePrice("Todos");
+    setVenueMinRating("0");
+    setVenueOnlyMoovs(false);
+  }
+
   const isEditorial = globalTheme === "light";
 
   const theme = isEditorial ? moovaTheme.editorial : moovaTheme.nightlife;
@@ -259,35 +432,6 @@ export function HomeClient({
     return () => clearInterval(timer);
   }, [heroPaused, totalHero]);
 
-  // Auto-scroll suave e contínuo na barra de categorias (pausa no hover/toque)
-  const [catPaused, setCatPaused] = useState(false);
-  useEffect(() => {
-    if (catPaused) return;
-    const el = catScrollRef.current;
-    if (!el) return;
-    let rafId = 0;
-    let accum = 0;
-
-    const tick = () => {
-      if (el && !catPaused) {
-        accum += 0.45;
-        if (accum >= 1) {
-          const step = Math.floor(accum);
-          accum -= step;
-          el.scrollLeft += step;
-          const half = el.scrollWidth / 2;
-          if (half > 0 && el.scrollLeft >= half) {
-            el.scrollLeft -= half;
-          }
-        }
-      }
-      rafId = window.requestAnimationFrame(tick);
-    };
-
-    rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
-  }, [catPaused]);
-
   function handleVote(pollId: string, choice: "SIM" | "TALVEZ") {
     // Atualização otimista imediata
     setPolls((prev) =>
@@ -312,7 +456,7 @@ export function HomeClient({
   return (
     <div
       style={{
-        backgroundColor: theme.background,
+        backgroundColor: isEditorial ? theme.background : "transparent",
         color: theme.textPrimary,
       }}
       className="min-h-screen transition-colors duration-500"
@@ -417,46 +561,36 @@ export function HomeClient({
                       }`}
                     />
 
-                    {/* Conteúdo visível apenas no Banner da Frente */}
+                    {/* Conteúdo visível apenas no Banner da Frente — Editorial limpo sem pílula decorativa ou título cortado */}
                     {isCenter && (
-                      <>
-                        {/* Selo Centralizado no Topo */}
-                        <div className="absolute top-5 left-1/2 -translate-x-1/2 z-20">
-                          <span className="inline-flex items-center px-4 py-1.5 rounded-full text-xs font-bold bg-black/55 backdrop-blur-md border border-white/20 text-white whitespace-nowrap shadow-lg">
-                            {item.eyebrow}
-                          </span>
-                        </div>
-
-                        <div className="relative z-10 w-full p-6 sm:p-9 flex flex-col md:flex-row md:items-end justify-between gap-5 text-white">
-                          <div className="max-w-xl space-y-2.5">
-                            <h1 className="text-xl sm:text-3xl lg:text-[2rem] font-black tracking-tight leading-[1.12] drop-shadow-md">
-                              {item.title}
-                            </h1>
-                            <div className="flex flex-wrap items-center gap-3.5 text-xs sm:text-sm text-zinc-200">
-                              <span className="inline-flex items-center gap-1.5">
-                                <MapPin className="w-3.5 h-3.5 text-violet-400" />
-                                {item.subtitle}
-                              </span>
-                              <span className="inline-flex items-center gap-1.5 font-semibold text-lime-300">
-                                <Calendar className="w-3.5 h-3.5" />
-                                {item.price}
-                              </span>
-                            </div>
-                          </div>
-
-                          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
-                            <MagneticWrap strength={5} className="w-full sm:w-auto">
-                              <a
-                                href={item.href}
-                                className="moova-shimmer-sweep w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-bold text-sm bg-white hover:bg-zinc-200 text-[#0A0A0C] transition-colors cursor-pointer shadow-lg"
-                              >
-                                <span>{item.cta}</span>
-                                <ArrowRight className="w-4 h-4" />
-                              </a>
-                            </MagneticWrap>
+                      <div className="relative z-10 w-full p-6 sm:p-9 flex flex-col md:flex-row md:items-end justify-between gap-4 text-white">
+                        <div className="flex-1 min-w-0 space-y-2">
+                          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight leading-[1.08] drop-shadow-md">
+                            {item.title}
+                          </h1>
+                          <div className="flex flex-wrap items-center gap-3.5 text-xs sm:text-sm text-zinc-200">
+                            <span className="inline-flex items-center gap-1.5">
+                              <MapPin className="w-3.5 h-3.5 text-violet-400" />
+                              {item.subtitle}
+                            </span>
+                            <span className="inline-flex items-center gap-1.5 font-semibold text-lime-300">
+                              {item.price}
+                            </span>
                           </div>
                         </div>
-                      </>
+
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
+                          <MagneticWrap strength={5} className="w-full sm:w-auto">
+                            <a
+                              href={item.href}
+                              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-bold text-sm bg-white hover:bg-zinc-200 text-[#0A0A0C] transition-colors cursor-pointer shadow-lg"
+                            >
+                              <span>{item.cta}</span>
+                              <ArrowRight className="w-4 h-4" />
+                            </a>
+                          </MagneticWrap>
+                        </div>
+                      </div>
                     )}
                   </motion.div>
                 );
@@ -474,7 +608,7 @@ export function HomeClient({
                   whileHover={{ x: -3 }}
                   whileTap={{ scale: 0.94 }}
                   transition={{ type: "spring", stiffness: 420, damping: 24 }}
-                  className="group/arrow absolute left-2 md:left-[6.5%] top-1/2 -translate-y-1/2 z-40 h-16 px-2.5 rounded-xl bg-black/55 hover:bg-black/85 text-white/90 hover:text-white border border-white/15 hover:border-violet-400/70 backdrop-blur-md flex items-center justify-center shadow-2xl transition-all duration-200 cursor-pointer"
+                  className="group/arrow absolute left-2 md:left-[6.5%] top-1/2 -translate-y-1/2 z-40 h-16 px-2.5 rounded-xl bg-black/55 hover:bg-black/85 text-white border border-white/15 hover:border-violet-400/70 backdrop-blur-md flex items-center justify-center shadow-2xl transition-colors duration-200 cursor-pointer"
                 >
                   <svg
                     viewBox="0 0 24 24"
@@ -502,7 +636,7 @@ export function HomeClient({
                   whileHover={{ x: 3 }}
                   whileTap={{ scale: 0.94 }}
                   transition={{ type: "spring", stiffness: 420, damping: 24 }}
-                  className="group/arrow absolute right-2 md:right-[6.5%] top-1/2 -translate-y-1/2 z-40 h-16 px-2.5 rounded-xl bg-black/55 hover:bg-black/85 text-white/90 hover:text-white border border-white/15 hover:border-violet-400/70 backdrop-blur-md flex items-center justify-center shadow-2xl transition-all duration-200 cursor-pointer"
+                  className="group/arrow absolute right-2 md:right-[6.5%] top-1/2 -translate-y-1/2 z-40 h-16 px-2.5 rounded-xl bg-black/55 hover:bg-black/85 text-white border border-white/15 hover:border-violet-400/70 backdrop-blur-md flex items-center justify-center shadow-2xl transition-colors duration-200 cursor-pointer"
                 >
                   <svg
                     viewBox="0 0 24 24"
@@ -530,7 +664,7 @@ export function HomeClient({
                     setHeroIndex(idx);
                   }}
                   aria-label={`Ver destaque ${idx + 1}`}
-                  className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                  className={`h-1.5 rounded-full transition-colors cursor-pointer ${
                     idx === currentIdx
                       ? isEditorial
                         ? "w-7 bg-[#141416]"
@@ -545,101 +679,144 @@ export function HomeClient({
           </section>
         )}
 
-        {/* 2. BARRA DE TEMAS EM PÍLULAS COM AUTO-SCROLL SUAVE CONTÍNUO */}
-        <section
-          onMouseEnter={() => setCatPaused(true)}
-          onMouseLeave={() => setCatPaused(false)}
-          onTouchStart={() => setCatPaused(true)}
-          onTouchEnd={() => setCatPaused(false)}
-          className="relative flex items-center gap-2"
+        {/* 2. BARRA DE TEMAS — Rail editorial minimalista (ícone + rótulo + indicador deslizante) */}
+        <nav
+          aria-label={
+            activeLang === "en"
+              ? "Categories"
+              : activeLang === "es"
+                ? "Categorías"
+                : "Categorias"
+          }
+          className={`relative border-b transition-colors ${
+            isEditorial ? "border-zinc-200/80" : "border-white/10"
+          }`}
         >
-          <motion.button
-            type="button"
-            onClick={() => scrollCategories(-1)}
-            aria-label="Categorias anteriores"
-            whileHover={{ x: -2 }}
-            whileTap={{ scale: 0.92 }}
-            className={`group/catl hidden sm:flex shrink-0 h-9 px-2.5 rounded-xl items-center justify-center border cursor-pointer transition-all duration-200 ${
-              isEditorial
-                ? "bg-white border-zinc-200/90 text-zinc-700 hover:border-violet-500 hover:text-violet-600 shadow-2xs"
-                : "bg-[#141418] border-white/10 text-zinc-300 hover:border-violet-400/70 hover:text-white"
-            }`}
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              className="w-4 h-4 stroke-current transition-transform duration-200 group-hover/catl:-translate-x-0.5"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
+          {/* Seta esquerda: só aparece após rolar para a direita */}
+          {catScrollState.left && (
+            <button
+              type="button"
+              onClick={() => scrollCategories(-1)}
+              aria-label={
+                activeLang === "en"
+                  ? "Previous categories"
+                  : activeLang === "es"
+                    ? "Categorías anteriores"
+                    : "Categorias anteriores"
+              }
+              className={`hidden sm:flex absolute left-0 top-1/2 -translate-y-1/2 z-10 h-8 w-8 rounded-full items-center justify-center border shadow-sm cursor-pointer transition-colors ${
+                isEditorial
+                  ? "bg-white/95 backdrop-blur-md border-zinc-200 text-zinc-700 hover:border-zinc-400 hover:text-zinc-950"
+                  : "bg-[#141418]/90 backdrop-blur-md border-white/15 text-zinc-200 hover:border-white/35 hover:text-white"
+              }`}
             >
-              <path d="M19 12H5" />
-              <path d="M11 6l-6 6 6 6" />
-            </svg>
-          </motion.button>
+              <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+            </button>
+          )}
 
           <div
             ref={catScrollRef}
-            className="flex-1 flex items-center gap-2.5 overflow-x-auto py-1.5 px-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            style={{
+              maskImage:
+                catScrollState.left && catScrollState.right
+                  ? "linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent)"
+                  : catScrollState.left
+                    ? "linear-gradient(to right, transparent, #000 36px)"
+                    : catScrollState.right
+                      ? "linear-gradient(to right, #000 calc(100% - 36px), transparent)"
+                      : "none",
+              WebkitMaskImage:
+                catScrollState.left && catScrollState.right
+                  ? "linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent)"
+                  : catScrollState.left
+                    ? "linear-gradient(to right, transparent, #000 36px)"
+                    : catScrollState.right
+                      ? "linear-gradient(to right, #000 calc(100% - 36px), transparent)"
+                      : "none",
+            }}
+            className="flex items-stretch gap-1 sm:gap-2 overflow-x-auto snap-x snap-proximity [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
-            {[...FILTER_TABS, ...FILTER_TABS].map((tab, loopIdx) => {
+            {FILTER_TABS.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
+              const shortLabel =
+                FILTER_TAB_LABELS[activeLang]?.[tab.id] ?? tab.label;
 
               return (
                 <Link
-                  key={`${tab.id}-${loopIdx}`}
+                  key={tab.id}
                   href={tab.href}
+                  aria-current={isActive ? "page" : undefined}
+                  title={tab.label}
                   onClick={() => {
                     setActiveTab(tab.id);
                     setSelectedGenre(null);
                   }}
-                  className={`group shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-full border text-xs font-bold whitespace-nowrap transition-all duration-200 cursor-pointer ${
+                  className={`group relative snap-start shrink-0 min-w-[68px] sm:min-w-[76px] min-h-[60px] flex flex-col items-center justify-center gap-1.5 px-2.5 sm:px-3 pt-2 pb-3 text-[11.5px] tracking-tight whitespace-nowrap transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-violet-500 rounded-t-xl ${
                     isActive
                       ? isEditorial
-                        ? "bg-[#141416] text-white border-[#141416] shadow-md shadow-black/15"
-                        : "bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white border-violet-400/50 shadow-lg shadow-violet-600/25"
+                        ? "text-[#141416] font-bold"
+                        : "text-white font-bold"
                       : isEditorial
-                        ? "bg-white text-zinc-700 border-zinc-200/90 hover:border-zinc-400 hover:text-zinc-950 shadow-2xs"
-                        : "bg-white/[0.04] text-zinc-300 border-white/10 hover:bg-white/[0.1] hover:border-white/25 hover:text-white"
+                        ? "text-zinc-500 font-medium hover:text-[#141416]"
+                        : "text-zinc-400 font-medium hover:text-white"
                   }`}
                 >
                   <Icon
-                    className={`w-4 h-4 shrink-0 transition-transform duration-200 group-hover:scale-110 ${
-                      isActive ? "text-white" : "opacity-75 group-hover:opacity-100"
+                    className={`w-5 h-5 shrink-0 transition-transform duration-200 group-hover:-translate-y-0.5 ${
+                      isActive
+                        ? isEditorial
+                          ? "text-violet-600"
+                          : "text-[#ebcb7f]"
+                        : isEditorial
+                          ? "text-zinc-500 group-hover:text-zinc-800"
+                          : "text-zinc-400 group-hover:text-zinc-100"
                     }`}
+                    strokeWidth={isActive ? 2.1 : 1.65}
+                    aria-hidden="true"
                   />
-                  <span>{tab.label}</span>
+                  <span className="leading-none">{shortLabel}</span>
+
+                  {isActive && (
+                    <motion.span
+                      layoutId="moova-category-rail-indicator"
+                      transition={{
+                        type: "spring",
+                        stiffness: 420,
+                        damping: 34,
+                      }}
+                      className={`absolute bottom-0 inset-x-2 h-[2px] rounded-full ${
+                        isEditorial ? "bg-violet-600" : "bg-[#ebcb7f]"
+                      }`}
+                    />
+                  )}
                 </Link>
               );
             })}
           </div>
 
-          <motion.button
-            type="button"
-            onClick={() => scrollCategories(1)}
-            aria-label="Próximas categorias"
-            whileHover={{ x: 2 }}
-            whileTap={{ scale: 0.92 }}
-            className={`group/catr hidden sm:flex shrink-0 h-9 px-2.5 rounded-xl items-center justify-center border cursor-pointer transition-all duration-200 ${
-              isEditorial
-                ? "bg-white border-zinc-200/90 text-zinc-700 hover:border-violet-500 hover:text-violet-600 shadow-2xs"
-                : "bg-[#141418] border-white/10 text-zinc-300 hover:border-violet-400/70 hover:text-white"
-            }`}
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              className="w-4 h-4 stroke-current transition-transform duration-200 group-hover/catr:translate-x-0.5"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
+          {/* Seta direita: só aparece enquanto houver mais itens à direita */}
+          {catScrollState.right && (
+            <button
+              type="button"
+              onClick={() => scrollCategories(1)}
+              aria-label={
+                activeLang === "en"
+                  ? "Next categories"
+                  : activeLang === "es"
+                    ? "Siguientes categorías"
+                    : "Próximas categorias"
+              }
+              className={`hidden sm:flex absolute right-0 top-1/2 -translate-y-1/2 z-10 h-8 w-8 rounded-full items-center justify-center border shadow-sm cursor-pointer transition-colors ${
+                isEditorial
+                  ? "bg-white/95 backdrop-blur-md border-zinc-200 text-zinc-700 hover:border-zinc-400 hover:text-zinc-950"
+                  : "bg-[#141418]/90 backdrop-blur-md border-white/15 text-zinc-200 hover:border-white/35 hover:text-white"
+              }`}
             >
-              <path d="M5 12h14" />
-              <path d="M13 6l6 6-6 6" />
-            </svg>
-          </motion.button>
-        </section>
+              <ChevronRight className="w-4 h-4" aria-hidden="true" />
+            </button>
+          )}
+        </nav>
 
         {/* 2.5 EM DESTAQUE — A VIDA É MELHOR AO VIVO (APENAS NA HOME PRINCIPAL) */}
         {!isThemePage && activeTab !== "Onde Comer" && activeTab !== "Guias Moova" && (
@@ -769,33 +946,343 @@ export function HomeClient({
           activeTab !== "Festas & Eletrônica" &&
           activeTab !== "Teatro & Cultura" &&
           activeTab !== "Guias Moova" && (
-            <section className="space-y-5">
+            <section
+              className={`rounded-[2.25rem] border p-5 sm:p-8 space-y-6 transition-colors ${
+                isEditorial
+                  ? "bg-gradient-to-br from-[#FFFFFF] via-[#FBF9F4] to-[#F4EFE6] border-[#E6DFD3] shadow-[0_18px_50px_rgba(20,20,22,0.06)]"
+                  : "bg-gradient-to-br from-[#16161E] via-[#111116] to-[#1A1324] border-white/10 shadow-2xl"
+              }`}
+            >
               <RevealSection>
-                <div className="flex items-end justify-between gap-4">
-                  <div>
-                    <p className="text-xs font-bold uppercase tracking-widest text-amber-500">
-                      {ht.whereToEatEyebrow}
-                    </p>
-                    <h2 className="text-2xl sm:text-3xl font-black tracking-tight mt-1">
-                      {ht.whereToEatTitle}
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-dashed border-current/15">
+                  <div className="space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-black uppercase tracking-[0.14em]">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 motion-safe:animate-pulse" />
+                        {activeLang === "en"
+                          ? "Real-time search"
+                          : activeLang === "es"
+                            ? "Buscador en tiempo real"
+                            : "Buscador em tempo real"}
+                      </span>
+                      <span className="text-[11px] font-semibold text-amber-600 dark:text-amber-400">
+                        {activeLang === "en"
+                          ? "Hybrid Rating: MOOVA Verified + Web"
+                          : activeLang === "es"
+                            ? "Promedio Híbrido: MOOVA Verificada + Web"
+                            : "Média Híbrida: MOOVA Verificada + Internet"}
+                      </span>
+                    </div>
+                    <h2
+                      className="text-3xl sm:text-4xl font-bold tracking-tight leading-[1.06]"
+                      style={{ fontFamily: "var(--font-outfit), system-ui, sans-serif" }}
+                    >
+                      {activeLang === "en"
+                        ? "Where to Eat "
+                        : activeLang === "es"
+                          ? "Dónde Comer "
+                          : "Onde Comer "}
+                      <span className="font-serif italic font-normal text-violet-600 dark:text-violet-400">
+                        {activeLang === "en"
+                          ? "& Explore Flavors"
+                          : activeLang === "es"
+                            ? "& Explorar Sabores"
+                            : "& Explorar Sabores"}
+                      </span>
                     </h2>
                   </div>
-                  <Link
-                    href="/gastronomia"
-                    className="text-xs font-bold text-violet-500 hover:underline cursor-pointer"
-                  >
-                    Ver modo editorial →
-                  </Link>
+
+                  <div className="flex items-center gap-3 shrink-0">
+                    <span
+                      className={`px-3 py-1 rounded-full text-[11px] font-bold border ${
+                        isEditorial
+                          ? "bg-white border-zinc-200 text-zinc-700"
+                          : "bg-white/5 border-white/10 text-zinc-300"
+                      }`}
+                    >
+                      {filteredVenues.length}{" "}
+                      {activeLang === "en"
+                        ? filteredVenues.length === 1
+                          ? "venue"
+                          : "venues"
+                        : activeLang === "es"
+                          ? filteredVenues.length === 1
+                            ? "local"
+                            : "locales"
+                          : filteredVenues.length === 1
+                            ? "local"
+                            : "locais"}
+                    </span>
+                    <Link
+                      href="/gastronomia"
+                      className="text-xs font-bold text-violet-600 dark:text-violet-400 hover:underline cursor-pointer"
+                    >
+                      {activeLang === "en"
+                        ? "View editorial mode →"
+                        : activeLang === "es"
+                          ? "Ver modo editorial →"
+                          : "Ver modo editorial →"}
+                    </Link>
+                  </div>
                 </div>
               </RevealSection>
 
-              <StaggerContainer className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-                {data.venues.map((venue) => (
-                  <StaggerItem key={venue.id} className="h-full">
-                    <VenueCard venue={venue} isEditorial={isEditorial} />
-                  </StaggerItem>
-                ))}
-              </StaggerContainer>
+              {/* Card Interno de Busca: Região, Tipo, Data, Preço, Avaliação & Moovs */}
+              <div
+                className={`rounded-2xl border p-3.5 sm:p-4 flex flex-wrap items-center gap-2.5 text-xs ${
+                  isEditorial
+                    ? "bg-white/95 border-[#E7E2D8] shadow-sm"
+                    : "bg-[#0A0A0C]/80 border-white/10"
+                }`}
+              >
+                <div className="flex flex-col gap-1 min-w-[130px] flex-1">
+                  <span
+                    className={`text-[10px] font-bold uppercase tracking-wider ${
+                      isEditorial ? "text-zinc-500" : "text-zinc-400"
+                    }`}
+                  >
+                    {activeLang === "en"
+                      ? "District"
+                      : activeLang === "es"
+                        ? "Región"
+                        : "Região"}
+                  </span>
+                  <select
+                    value={venueRegion}
+                    onChange={(e) => setVenueRegion(e.target.value)}
+                    aria-label="Filter venues by region"
+                    className={`px-3 py-2 rounded-xl border text-xs font-semibold outline-none focus-visible:ring-2 focus-visible:ring-violet-500 cursor-pointer ${
+                      isEditorial
+                        ? "bg-[#FAF9F6] border-zinc-200 text-zinc-900 focus:border-violet-500"
+                        : "bg-[#141418] border-white/10 text-white focus:border-violet-500"
+                    }`}
+                  >
+                    {venueRegions.map((reg) => (
+                      <option key={reg} value={reg}>
+                        {reg === "Todas"
+                          ? activeLang === "en"
+                            ? "All districts"
+                            : activeLang === "es"
+                              ? "Todas"
+                              : "Todas"
+                          : reg}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="flex flex-col gap-1 min-w-[145px] flex-1">
+                  <span
+                    className={`text-[10px] font-bold uppercase tracking-wider ${
+                      isEditorial ? "text-zinc-500" : "text-zinc-400"
+                    }`}
+                  >
+                    {activeLang === "en"
+                      ? "Type / Cuisine"
+                      : activeLang === "es"
+                        ? "Tipo / Cocina"
+                        : "Tipo / Cozinha"}
+                  </span>
+                  <select
+                    value={venueType}
+                    onChange={(e) => setVenueType(e.target.value)}
+                    aria-label="Filter venues by cuisine"
+                    className={`px-3 py-2 rounded-xl border text-xs font-semibold outline-none focus-visible:ring-2 focus-visible:ring-violet-500 cursor-pointer ${
+                      isEditorial
+                        ? "bg-[#FAF9F6] border-zinc-200 text-zinc-900 focus:border-violet-500"
+                        : "bg-[#141418] border-white/10 text-white focus:border-violet-500"
+                    }`}
+                  >
+                    {venueTypes.map((t) => (
+                      <option key={t} value={t}>
+                        {t === "Todos"
+                          ? activeLang === "en"
+                            ? "All cuisines"
+                            : activeLang === "es"
+                              ? "Todos"
+                              : "Todos"
+                          : translateDynamicText(t, activeLang)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="flex flex-col gap-1 min-w-[125px] flex-1">
+                  <span
+                    className={`text-[10px] font-bold uppercase tracking-wider ${
+                      isEditorial ? "text-zinc-500" : "text-zinc-400"
+                    }`}
+                  >
+                    {activeLang === "en" ? "Date" : activeLang === "es" ? "Fecha" : "Data"}
+                  </span>
+                  <select
+                    value={venueDate}
+                    onChange={(e) => setVenueDate(e.target.value)}
+                    aria-label="Filter by reservation date"
+                    className={`px-3 py-2 rounded-xl border text-xs font-semibold outline-none focus-visible:ring-2 focus-visible:ring-violet-500 cursor-pointer ${
+                      isEditorial
+                        ? "bg-[#FAF9F6] border-zinc-200 text-zinc-900 focus:border-violet-500"
+                        : "bg-[#141418] border-white/10 text-white focus:border-violet-500"
+                    }`}
+                  >
+                    <option value="Qualquer data">
+                      {activeLang === "en"
+                        ? "Any date"
+                        : activeLang === "es"
+                          ? "Cualquier fecha"
+                          : "Qualquer data"}
+                    </option>
+                    <option value="Hoje">
+                      {activeLang === "en" ? "Today" : activeLang === "es" ? "Hoy" : "Hoje"}
+                    </option>
+                    <option value="Amanhã">
+                      {activeLang === "en" ? "Tomorrow" : activeLang === "es" ? "Mañana" : "Amanhã"}
+                    </option>
+                    <option value="Fim de semana">
+                      {activeLang === "en"
+                        ? "This weekend"
+                        : activeLang === "es"
+                          ? "Fin de semana"
+                          : "Fim de semana"}
+                    </option>
+                  </select>
+                </div>
+
+                <div className="flex flex-col gap-1 min-w-[115px] flex-1">
+                  <span
+                    className={`text-[10px] font-bold uppercase tracking-wider ${
+                      isEditorial ? "text-zinc-500" : "text-zinc-400"
+                    }`}
+                  >
+                    {activeLang === "en" ? "Price" : activeLang === "es" ? "Precio" : "Preço"}
+                  </span>
+                  <select
+                    value={venuePrice}
+                    onChange={(e) => setVenuePrice(e.target.value)}
+                    aria-label="Filter by price range"
+                    className={`px-3 py-2 rounded-xl border text-xs font-semibold outline-none focus-visible:ring-2 focus-visible:ring-violet-500 cursor-pointer ${
+                      isEditorial
+                        ? "bg-[#FAF9F6] border-zinc-200 text-zinc-900 focus:border-violet-500"
+                        : "bg-[#141418] border-white/10 text-white focus:border-violet-500"
+                    }`}
+                  >
+                    <option value="Todos">
+                      {activeLang === "en" ? "Any" : activeLang === "es" ? "Cualquiera" : "Qualquer"}
+                    </option>
+                    <option value="Até $$">
+                      {activeLang === "en" ? "Up to $$" : activeLang === "es" ? "Hasta $$" : "Até $$"}
+                    </option>
+                    <option value="$$$">$$$</option>
+                    <option value="$$$$">$$$$</option>
+                  </select>
+                </div>
+
+                <div className="flex flex-col gap-1 min-w-[130px] flex-1">
+                  <span
+                    className={`text-[10px] font-bold uppercase tracking-wider ${
+                      isEditorial ? "text-zinc-500" : "text-zinc-400"
+                    }`}
+                  >
+                    {activeLang === "en"
+                      ? "Rating (Avg)"
+                      : activeLang === "es"
+                        ? "Calificación (Prom.)"
+                        : "Avaliação (Média)"}
+                  </span>
+                  <select
+                    value={venueMinRating}
+                    onChange={(e) => setVenueMinRating(e.target.value)}
+                    aria-label="Filter by minimum rating"
+                    className={`px-3 py-2 rounded-xl border text-xs font-semibold outline-none focus-visible:ring-2 focus-visible:ring-violet-500 cursor-pointer ${
+                      isEditorial
+                        ? "bg-[#FAF9F6] border-zinc-200 text-zinc-900 focus:border-violet-500"
+                        : "bg-[#141418] border-white/10 text-white focus:border-violet-500"
+                    }`}
+                  >
+                    <option value="0">
+                      {activeLang === "en"
+                        ? "All ratings"
+                        : activeLang === "es"
+                          ? "Todas las notas"
+                          : "Todas as notas"}
+                    </option>
+                    <option value="4.5">4.5+ ★</option>
+                    <option value="4.7">4.7+ ★</option>
+                    <option value="4.8">4.8+ ★</option>
+                  </select>
+                </div>
+
+                <div className="flex items-end gap-2 self-end pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setVenueOnlyMoovs((v) => !v)}
+                    className={`px-3.5 py-2 rounded-xl border text-xs font-bold cursor-pointer transition-colors whitespace-nowrap ${
+                      venueOnlyMoovs
+                        ? "bg-violet-600 border-violet-600 text-white"
+                        : isEditorial
+                          ? "bg-[#FAF9F6] border-zinc-200 text-zinc-700 hover:border-violet-400"
+                          : "bg-[#141418] border-white/10 text-zinc-300 hover:border-violet-400"
+                    }`}
+                  >
+                    {activeLang === "en"
+                      ? "Accepts Moovs"
+                      : activeLang === "es"
+                        ? "Acepta Moovs"
+                        : "Aceita Moovs"}
+                  </button>
+
+                  {hasActiveVenueFilters && (
+                    <button
+                      type="button"
+                      onClick={resetVenueFilters}
+                      className={`px-3 py-2 rounded-xl text-xs font-bold cursor-pointer whitespace-nowrap ${
+                        isEditorial
+                          ? "text-zinc-500 hover:text-zinc-900"
+                          : "text-zinc-400 hover:text-white"
+                      }`}
+                    >
+                      {activeLang === "en" ? "Clear" : activeLang === "es" ? "Limpiar" : "Limpar"}
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {filteredVenues.length === 0 ? (
+                <div
+                  className={`rounded-3xl border p-8 text-center space-y-3 ${
+                    isEditorial
+                      ? "bg-white border-zinc-200 text-zinc-600"
+                      : "bg-[#141418] border-white/10 text-zinc-400"
+                  }`}
+                >
+                  <p className="font-bold text-sm">
+                    {activeLang === "en"
+                      ? "No venues found matching this filter combination."
+                      : activeLang === "es"
+                        ? "Ningún local encontrado con esta combinación de filtros."
+                        : "Nenhum local encontrado com essa combinação de filtros."}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={resetVenueFilters}
+                    className="px-4 py-2 rounded-full bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold cursor-pointer"
+                  >
+                    {activeLang === "en"
+                      ? "Reset filters"
+                      : activeLang === "es"
+                        ? "Limpiar filtros"
+                        : "Limpar filtros"}
+                  </button>
+                </div>
+              ) : (
+                <StaggerContainer className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                  {filteredVenues.map((venue) => (
+                    <StaggerItem key={venue.id} className="h-full">
+                      <VenueCard venue={venue} isEditorial={isEditorial} />
+                    </StaggerItem>
+                  ))}
+                </StaggerContainer>
+              )}
             </section>
           )}
 
@@ -804,83 +1291,9 @@ export function HomeClient({
           <MinhaGaleraShowcase isEditorial={isEditorial} />
         )}
 
-        {/* 6. BENTO SHOWCASE (DESCUBRA + REVENDA OFICIAL ESTILO SHOTGUN) */}
-        <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Card Escuro: Descubra */}
-          <div className="rounded-[2rem] bg-[#111114] text-white border border-white/10 p-8 sm:p-10 flex flex-col justify-between gap-6 overflow-hidden">
-            <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-center leading-tight">
-              {ht.discoverTitle1}
-              <br />
-              {ht.discoverTitle2}
-            </h2>
-            <div className="mx-auto w-full max-w-[260px] rounded-[2rem] border-4 border-zinc-800 bg-[#0A0A0C] p-3 shadow-2xl space-y-3">
-              <div className="aspect-[16/10] rounded-2xl overflow-hidden">
-                <img
-                  src={
-                    data.events[0]?.coverImageUrl ??
-                    "https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=600"
-                  }
-                  alt="Preview evento"
-                  className="w-full h-full object-cover"
-                />
-              </div>
-              <div className="space-y-1 px-1">
-                <p className="font-black text-sm truncate">
-                  {data.events[0]?.title ?? "ECLIPSE // Open Air"}
-                </p>
-                <p className="text-[11px] text-zinc-400 truncate">
-                  {data.events[0]?.venueName ?? "Setor de Clubes Sul"}
-                </p>
-                <p className="text-[11px] text-lime-300 font-bold">
-                  +5% em Moovs • Revenda oficial ativa
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Card Claro: Revenda Segura */}
-          <div className="rounded-[2rem] bg-[#F4F4F6] text-[#141416] border border-zinc-200 p-8 sm:p-10 flex flex-col justify-between gap-6">
-            <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-center leading-tight">
-              {ht.resaleTitle1}
-              <br />
-              {ht.resaleTitle2}
-            </h2>
-            <div className="mx-auto w-full max-w-xs rounded-2xl bg-white p-5 shadow-xl border border-zinc-200 space-y-4">
-              <div>
-                <p className="font-bold text-sm">
-                  {ht.resaleBoxTitle}
-                </p>
-                <p className="text-xs text-zinc-500 mt-1">
-                  {ht.resaleBoxDesc}
-                </p>
-              </div>
-              <div className="rounded-xl bg-zinc-50 border border-zinc-200 p-3.5 text-center space-y-1">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">
-                  {ht.resaleReceive}
-                </p>
-                <p className="text-2xl font-black">R$ 95,00</p>
-                <p className="text-[11px] text-zinc-500">
-                  {ht.resaleSub}
-                </p>
-              </div>
-              <a
-                href="/wallet"
-                className="block w-full py-3 rounded-lg bg-[#141416] hover:bg-zinc-800 text-white text-center text-xs font-black uppercase tracking-wider transition-colors"
-              >
-                {ht.resaleBtn}
-              </a>
-            </div>
-          </div>
-        </section>
-
-        {/* 6.5 ESPORTES QUE VÊM AÍ (HOME OU TEMA ESPORTES) */}
-        {(!isThemePage || activeTab === "Esportes") && (
-          <UpcomingSportsCarousel isEditorial={isEditorial} />
-        )}
-
-        {/* 7. GUIAS EDITORIAIS MOOVA (APENAS NA HOME PRINCIPAL) */}
+        {/* 6. GUIAS EDITORIAIS MOOVA (ENTRE MINHA GALERA E DESCUBRA/REVENDA) */}
         {!isThemePage && (
-        <section className="space-y-5 pb-10">
+        <section className="space-y-5 pb-4">
           <RevealSection>
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
               <div>
@@ -905,56 +1318,81 @@ export function HomeClient({
           </RevealSection>
 
           <StaggerContainer className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {data.guides.map((guide) => (
-              <StaggerItem key={guide.id} className="h-full">
-                <Link href={`/guias/${guide.slug}`} className="block h-full">
-                  <motion.article
-                    whileHover={{ y: -4 }}
-                    className={`group h-full rounded-3xl overflow-hidden border flex flex-col cursor-pointer ${
-                      isEditorial
-                        ? "bg-white border-[#E7E5E0] shadow-sm hover:shadow-xl"
-                        : "bg-[#141418] border-white/10 hover:border-emerald-500/40"
-                    }`}
-                  >
-                    <div className="aspect-[16/9] overflow-hidden">
-                      <img
-                        src={guide.coverUrl}
-                        alt={guide.title}
-                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                      />
-                    </div>
-                    <div className="p-5 flex flex-col gap-2 flex-1 justify-between">
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between text-[11px] font-bold">
-                          <span className="text-emerald-500 uppercase tracking-wider">
-                            {guide.tag}
-                          </span>
-                          <span className="opacity-55">{guide.readTime}</span>
-                        </div>
-                        <h3 className="font-extrabold text-lg leading-snug group-hover:text-violet-500 transition-colors">
-                          {guide.title}
-                        </h3>
-                        <p className="text-xs opacity-70 line-clamp-2">
-                          {guide.summary}
-                        </p>
+            {data.guides.map((rawGuide) => {
+              const guide = localizeHomeGuideCard(rawGuide, activeLang);
+              return (
+                <StaggerItem key={guide.id} className="h-full">
+                  <Link href={`/guias/${guide.slug}`} className="block h-full">
+                    <motion.article
+                      whileHover={{ y: -4 }}
+                      className={`group h-full rounded-3xl overflow-hidden border flex flex-col cursor-pointer ${
+                        isEditorial
+                          ? "bg-white border-[#E7E5E0] shadow-sm hover:shadow-xl"
+                          : "bg-[#141418] border-white/10 hover:border-emerald-500/40"
+                      }`}
+                    >
+                      <div className="aspect-[16/9] overflow-hidden">
+                        <img
+                          src={guide.coverUrl}
+                          alt={guide.title}
+                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
                       </div>
-                      <span className="inline-flex items-center gap-1 text-xs font-bold text-violet-500 pt-2">
-                        {ht.readFullGuide} <ArrowRight className="w-3.5 h-3.5" />
-                      </span>
-                    </div>
-                  </motion.article>
-                </Link>
-              </StaggerItem>
-            ))}
+                      <div className="p-5 flex flex-col gap-2 flex-1 justify-between">
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between text-[11px] font-bold">
+                            <span className="text-emerald-500 uppercase tracking-wider">
+                              {guide.tag}
+                            </span>
+                            <span className="opacity-55">{guide.readTime}</span>
+                          </div>
+                          <h3 className="font-extrabold text-lg leading-snug group-hover:text-violet-500 transition-colors">
+                            {guide.title}
+                          </h3>
+                          <p className="text-xs opacity-70 line-clamp-2">
+                            {guide.summary}
+                          </p>
+                        </div>
+                        <span className="inline-flex items-center gap-1 text-xs font-bold text-violet-500 pt-2">
+                          {ht.readFullGuide} <ArrowRight className="w-3.5 h-3.5" />
+                        </span>
+                      </div>
+                    </motion.article>
+                  </Link>
+                </StaggerItem>
+              );
+            })}
           </StaggerContainer>
         </section>
+        )}
+
+        {/* 7. BENTO SHOWCASE (DESCUBRA CARROSSEL 3 + REVENDA INGRESSO 3D) */}
+        <HomeDiscoverResellShowcase
+          discoverTitle1={ht.discoverTitle1}
+          discoverTitle2={ht.discoverTitle2}
+          resaleTitle1={ht.resaleTitle1}
+          resaleTitle2={ht.resaleTitle2}
+          resaleBoxTitle={ht.resaleBoxTitle}
+          resaleBoxDesc={ht.resaleBoxDesc}
+          resaleReceive={ht.resaleReceive}
+          resaleSub={ht.resaleSub}
+          resaleBtn={ht.resaleBtn}
+        />
+
+        {/* 7.5 ESPORTES QUE VÊM AÍ (HOME OU TEMA ESPORTES) */}
+        {(!isThemePage || activeTab === "Esportes") && (
+          <UpcomingSportsCarousel isEditorial={isEditorial} />
         )}
 
         {/* 8. ARTISTAS EM DESTAQUE (APENAS NA HOME PRINCIPAL) */}
         {!isThemePage && (
         <section className="space-y-4">
           <h2 className="text-xl sm:text-2xl font-black tracking-tight">
-            Artistas & Atrações em Destaque
+            {activeLang === "en"
+              ? "Featured Artists & Lineup"
+              : activeLang === "es"
+                ? "Artistas & Atracciones Destacadas"
+                : "Artistas & Atrações em Destaque"}
           </h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
             {[
@@ -992,10 +1430,18 @@ export function HomeClient({
           <div className="flex items-end justify-between gap-4">
             <div>
               <p className="text-xs font-bold uppercase tracking-widest text-violet-500">
-                Boates, Clubes, Teatros &amp; Bares
+                {activeLang === "en"
+                  ? "Nightclubs, Venues, Theaters & Bars"
+                  : activeLang === "es"
+                    ? "Discotecas, Clubes, Teatros y Bares"
+                    : "Boates, Clubes, Teatros & Bares"}
               </p>
               <h2 className="text-2xl sm:text-3xl font-black tracking-tight mt-0.5">
-                Casas &amp; Palcos
+                {activeLang === "en"
+                  ? "Venues & Stages"
+                  : activeLang === "es"
+                    ? "Salas y Escenarios"
+                    : "Casas & Palcos"}
               </h2>
             </div>
             <Link
@@ -1006,7 +1452,12 @@ export function HomeClient({
                   : "bg-white/5 border-white/10 text-violet-300 hover:bg-white/10"
               }`}
             >
-              Ver todos os locais <ArrowRight className="w-3.5 h-3.5" />
+              {activeLang === "en"
+                ? "View all venues"
+                : activeLang === "es"
+                  ? "Ver todos los locales"
+                  : "Ver todos os locais"}{" "}
+              <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
@@ -1016,32 +1467,72 @@ export function HomeClient({
                 name: "ORLA CLUB",
                 slug: "orla-club",
                 city: "Setor de Clubes Sul • BSB",
-                tag: "Ingressos + Agenda",
-                parties: "3 festas esta semana",
+                tag:
+                  activeLang === "en"
+                    ? "Tickets + Schedule"
+                    : activeLang === "es"
+                      ? "Entradas + Cartelera"
+                      : "Ingressos + Agenda",
+                parties:
+                  activeLang === "en"
+                    ? "3 parties this week"
+                    : activeLang === "es"
+                      ? "3 fiestas esta semana"
+                      : "3 festas esta semana",
                 img: "https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=600",
               },
               {
                 name: "CCBB TEATRO I",
                 slug: "ccbb-teatro-i",
                 city: "Setor de Clubes Sul • BSB",
-                tag: "Bilheteria Oficial",
-                parties: "Temporada em cartaz",
+                tag:
+                  activeLang === "en"
+                    ? "Official Box Office"
+                    : activeLang === "es"
+                      ? "Taquilla Oficial"
+                      : "Bilheteria Oficial",
+                parties:
+                  activeLang === "en"
+                    ? "Season now playing"
+                    : activeLang === "es"
+                      ? "Temporada en cartelera"
+                      : "Temporada em cartaz",
                 img: "https://images.unsplash.com/photo-1507676184212-d03ab07a01bf?w=600",
               },
               {
                 name: "PONTÃO DO LAGO SUL",
                 slug: "pontao-do-lago-sul",
                 city: "Lago Sul • BSB",
-                tag: "Shows + Sunset Free",
-                parties: "Agenda diária + Sunset",
+                tag:
+                  activeLang === "en"
+                    ? "Concerts + Free Sunset"
+                    : activeLang === "es"
+                      ? "Shows + Sunset Gratis"
+                      : "Shows + Sunset Free",
+                parties:
+                  activeLang === "en"
+                    ? "Daily lineup + Sunset"
+                    : activeLang === "es"
+                      ? "Agenda diaria + Sunset"
+                      : "Agenda diária + Sunset",
                 img: "https://images.unsplash.com/photo-1459749411175-04bf5292ceea?w=600",
               },
               {
                 name: "BECO COMEDY CLUB",
                 slug: "beco-comedy-club",
                 city: "405 Sul • Brasília",
-                tag: "Noites de Stand-up",
-                parties: "5 sessões semanais",
+                tag:
+                  activeLang === "en"
+                    ? "Stand-up Nights"
+                    : activeLang === "es"
+                      ? "Noches de Stand-up"
+                      : "Noites de Stand-up",
+                parties:
+                  activeLang === "en"
+                    ? "5 shows weekly"
+                    : activeLang === "es"
+                      ? "5 funciones semanales"
+                      : "5 sessões semanais",
                 img: "https://images.unsplash.com/photo-1585699324551-f6c309eedeca?w=600",
               },
             ].map((house) => (
@@ -1088,7 +1579,12 @@ export function HomeClient({
                         : "bg-white/10 text-white group-hover:bg-gradient-to-r group-hover:from-violet-600 group-hover:to-fuchsia-600"
                     }`}
                   >
-                    Ver agenda <ArrowRight className="w-3 h-3" />
+                    {activeLang === "en"
+                      ? "View lineup"
+                      : activeLang === "es"
+                        ? "Ver cartelera"
+                        : "Ver agenda"}{" "}
+                    <ArrowRight className="w-3 h-3" />
                   </span>
                 </div>
               </Link>
@@ -1101,10 +1597,18 @@ export function HomeClient({
         <section className="space-y-4 pb-8">
           <div className="flex flex-wrap items-end justify-between gap-2">
             <h2 className="text-xl sm:text-2xl font-black tracking-tight">
-              Todos os Estados do Brasil
+              {activeLang === "en"
+                ? "All Brazilian States"
+                : activeLang === "es"
+                  ? "Todos los Estados de Brasil"
+                  : "Todos os Estados do Brasil"}
             </h2>
             <span className="text-xs font-bold opacity-60">
-              26 Estados + Distrito Federal
+              {activeLang === "en"
+                ? "26 States + Federal District"
+                : activeLang === "es"
+                  ? "26 Estados + Distrito Federal"
+                  : "26 Estados + Distrito Federal"}
             </span>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -1140,13 +1644,19 @@ export function HomeClient({
               <a
                 key={city.slug}
                 href={`/cidades/${city.slug}`}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold border transition-all cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold border transition-colors cursor-pointer ${
                   isEditorial
                     ? "bg-white border-[#E7E5E0] text-[#141416] hover:border-violet-500 shadow-xs"
                     : "bg-white/5 border-white/10 text-zinc-200 hover:bg-white/10 hover:border-violet-500/50"
                 }`}
               >
-                <span>Coisas para fazer em {city.name}</span>
+                <span>
+                  {activeLang === "en"
+                    ? `Things to do in ${city.name}`
+                    : activeLang === "es"
+                      ? `Qué hacer en ${city.name}`
+                      : `Coisas para fazer em ${city.name}`}
+                </span>
                 <span className="opacity-60">↗</span>
               </a>
             ))}

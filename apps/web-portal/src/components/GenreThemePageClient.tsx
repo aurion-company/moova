@@ -19,6 +19,12 @@ import {
   addThemeAlertSubscriber,
 } from "@/lib/theme-alert-store";
 import { EventCard } from "@/components/EventCard";
+import {
+  GENRE_COPY_I18N,
+  GENRE_PAGE_I18N,
+  THEME_LABELS_I18N,
+  useMoovaLang,
+} from "@/lib/i18n";
 
 export function GenreThemePageClient({
   genre,
@@ -27,6 +33,16 @@ export function GenreThemePageClient({
   genre: GenreCategoryItem;
   events: HomeEventDTO[];
 }) {
+  const lang = useMoovaLang();
+  const t = GENRE_PAGE_I18N[lang];
+  const themeLabels = THEME_LABELS_I18N[lang];
+  const localizedLabel = themeLabels[genre.slug] ?? genre.label;
+  const localizedCopy =
+    lang === "pt-BR" ? undefined : GENRE_COPY_I18N[lang][genre.slug];
+  const subtitle = localizedCopy?.subtitle ?? genre.subtitle;
+  const emptyHeadline = localizedCopy?.emptyHeadline ?? genre.emptyHeadline;
+  const emptySubtitle = localizedCopy?.emptySubtitle ?? genre.emptySubtitle;
+
   const [isDark, setIsDark] = useState(false);
   const [alertEmail, setAlertEmail] = useState("");
   const [alertFeedback, setAlertFeedback] = useState<string | null>(null);
@@ -58,17 +74,11 @@ export function GenreThemePageClient({
       genre.label
     );
     if (alreadyExists) {
-      setAlertFeedback(
-        `O e-mail ${subscriber.email} já está na lista do Agente de IA para ${genre.label}!`
-      );
+      setAlertFeedback(t.alertAlreadyExists(subscriber.email, localizedLabel));
     } else if (subscriber.autoFixed) {
-      setAlertFeedback(
-        `Alerta ativado para ${subscriber.email} (corrigido automaticamente)! Nosso Agente de IA avisará assim que abrir um evento de ${genre.label}.`
-      );
+      setAlertFeedback(t.alertAutoFixed(subscriber.email, localizedLabel));
     } else {
-      setAlertFeedback(
-        `Alerta ativado! ${subscriber.email} entrou na lista do Agente de IA para ${genre.label}.`
-      );
+      setAlertFeedback(t.alertActivated(subscriber.email, localizedLabel));
     }
     setAlertEmail("");
   }
@@ -77,7 +87,7 @@ export function GenreThemePageClient({
     <div
       className={`min-h-screen pb-24 transition-colors duration-300 ${
         isDark
-          ? "bg-[#0A0A0C] text-[#FAFAFC]"
+          ? "bg-transparent text-[#FAFAFC]"
           : "bg-[#FAF9F6] text-[#141416]"
       }`}
     >
@@ -88,7 +98,7 @@ export function GenreThemePageClient({
           animate={{ scale: 1, opacity: 0.72 }}
           transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
           src={genre.image}
-          alt={genre.label}
+          alt={localizedLabel}
           className="absolute inset-0 w-full h-full object-cover"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/25" />
@@ -98,25 +108,27 @@ export function GenreThemePageClient({
             href="/"
             className="inline-flex items-center gap-1.5 text-xs font-bold text-white/80 hover:text-white transition-colors"
           >
-            <ArrowLeft className="w-3.5 h-3.5" /> Voltar para a Home
+            <ArrowLeft className="w-3.5 h-3.5" /> {t.backHome}
           </Link>
 
           <div className="flex flex-wrap items-center gap-2">
             <span className="px-3 py-1 rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white text-[11px] font-black uppercase tracking-wider shadow-md">
-              Tema • {genre.label}
+              {t.themeBadge} • {localizedLabel}
             </span>
             <span className="px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-white text-[11px] font-bold">
               {events.length === 0
-                ? "Nenhum evento no momento"
-                : `${events.length} ${events.length === 1 ? "evento encontrado" : "eventos encontrados"}`}
+                ? t.noEvents
+                : events.length === 1
+                  ? t.oneEvent
+                  : t.manyEvents(events.length)}
             </span>
           </div>
 
           <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight drop-shadow-lg">
-            {genre.label}
+            {localizedLabel}
           </h1>
           <p className="text-xs sm:text-sm text-zinc-200 font-medium max-w-xl">
-            {genre.subtitle}
+            {subtitle}
           </p>
         </div>
       </section>
@@ -138,7 +150,7 @@ export function GenreThemePageClient({
                       : "bg-white text-zinc-700 border-zinc-200 hover:border-violet-500 hover:text-violet-700"
                 }`}
               >
-                {item.label}
+                {themeLabels[item.slug] ?? item.label}
               </Link>
             );
           })}
@@ -150,10 +162,10 @@ export function GenreThemePageClient({
             <div className="flex items-end justify-between gap-4">
               <div>
                 <p className="text-xs font-bold uppercase tracking-widest text-violet-500">
-                  Programação oficial
+                  {t.officialLineup}
                 </p>
                 <h2 className="text-2xl font-black tracking-tight mt-0.5">
-                  Eventos de {genre.label} disponíveis
+                  {t.availableEventsTitle(localizedLabel)}
                 </h2>
               </div>
             </div>
@@ -189,17 +201,17 @@ export function GenreThemePageClient({
 
               <div className="space-y-2">
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-violet-500/15 text-violet-500 dark:text-violet-300 text-[11px] font-black uppercase tracking-wider">
-                  <Sparkles className="w-3.5 h-3.5" /> Em breve na MOOVA
+                  <Sparkles className="w-3.5 h-3.5" /> {t.comingSoonBadge}
                 </span>
                 <h2 className="text-2xl sm:text-3xl font-black tracking-tight">
-                  {genre.emptyHeadline}
+                  {emptyHeadline}
                 </h2>
                 <p
                   className={`text-sm leading-relaxed ${
                     isDark ? "text-zinc-400" : "text-zinc-600"
                   }`}
                 >
-                  {genre.emptySubtitle}
+                  {emptySubtitle}
                 </p>
               </div>
 
@@ -225,7 +237,7 @@ export function GenreThemePageClient({
                     required
                     value={alertEmail}
                     onChange={(e) => setAlertEmail(e.target.value)}
-                    placeholder={`Seu e-mail para alertas de ${genre.label}...`}
+                    placeholder={t.emailPlaceholder(localizedLabel)}
                     className={`flex-1 px-4 py-3 rounded-full border text-xs outline-none focus:border-violet-500 ${
                       isDark
                         ? "bg-[#0A0A0C] border-white/15 text-white placeholder:text-zinc-500"
@@ -237,7 +249,7 @@ export function GenreThemePageClient({
                     className="px-5 py-3 rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:opacity-95 text-white text-xs font-black inline-flex items-center justify-center gap-1.5 shadow-md cursor-pointer shrink-0"
                   >
                     <BellRing className="w-3.5 h-3.5" />
-                    Me avise
+                    {t.notifyBtn}
                   </button>
                 </form>
               )}
@@ -253,7 +265,7 @@ export function GenreThemePageClient({
                   }`}
                 >
                   <Compass className="w-3.5 h-3.5" />
-                  Explorar todos os eventos
+                  {t.exploreAllBtn}
                 </Link>
                 <Link
                   href="/parceiro"
@@ -264,7 +276,7 @@ export function GenreThemePageClient({
                   }`}
                 >
                   <Ticket className="w-3.5 h-3.5" />
-                  Publicar evento de {genre.label}
+                  {t.publishEventBtn(localizedLabel)}
                 </Link>
               </div>
             </div>

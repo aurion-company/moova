@@ -4,6 +4,12 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { Star, ShieldCheck, MapPin, Sparkles } from "lucide-react";
 import type { HomeVenueDTO } from "@/lib/home-data";
+import { getCombinedVenueRating } from "@/lib/venue-ratings";
+import {
+  resolveEntityTranslation,
+  translateDynamicText,
+  useMoovaLang,
+} from "@/lib/i18n";
 import { Tilt3DCard } from "@/components/MoovaMotionPrimitives";
 
 interface VenueCardProps {
@@ -11,8 +17,11 @@ interface VenueCardProps {
   isEditorial: boolean;
 }
 
-export function VenueCard({ venue, isEditorial }: VenueCardProps) {
+export function VenueCard({ venue: rawVenue, isEditorial }: VenueCardProps) {
+  const lang = useMoovaLang();
+  const venue = resolveEntityTranslation(rawVenue, lang);
   const priceSymbols = "$".repeat(Math.max(1, Math.min(4, venue.priceRange)));
+  const ratingInfo = getCombinedVenueRating(rawVenue);
 
   return (
     <Link href={`/brasilia-df/gastro/${venue.slug}`} className="block h-full">
@@ -35,20 +44,21 @@ export function VenueCard({ venue, isEditorial }: VenueCardProps) {
             />
             <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
 
-            {/* Nota + Selo Avaliação Verificada */}
+            {/* Nota Combinada (MOOVA Verificada + Internet) */}
             <motion.div
-              whileHover={{ scale: 1.06 }}
+              whileHover={{ scale: 1.05 }}
               transition={{ type: "spring", stiffness: 420, damping: 22 }}
+              title={`Média geral: MOOVA ${ratingInfo.moovaRating.toFixed(1)} (${ratingInfo.moovaCount} verificadas) + ${ratingInfo.sourcesLabel} ${ratingInfo.internetRating.toFixed(1)} (${ratingInfo.internetCount})`}
               className="absolute top-3 left-3 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/95 text-[#141416] text-xs font-bold shadow-md transition-transform duration-300 group-hover:scale-105"
             >
               <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500 transition-transform duration-300 group-hover:rotate-12" />
-              <span>{venue.avgRating.toFixed(1)}</span>
+              <span>{ratingInfo.combinedRating.toFixed(1)}</span>
               <ShieldCheck
                 className="w-3.5 h-3.5 text-emerald-600 transition-transform duration-300 group-hover:scale-110"
-                aria-label="Avaliação Verificada"
+                aria-label="Avaliação Verificada MOOVA + Internet"
               />
               <span className="text-[10px] font-medium text-zinc-500">
-                ({venue.verifiedReviewsCount})
+                ({ratingInfo.totalReviewsCount})
               </span>
             </motion.div>
 
@@ -56,7 +66,7 @@ export function VenueCard({ venue, isEditorial }: VenueCardProps) {
             {venue.benefitTitle && (
               <span className="absolute top-3 right-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-600/95 backdrop-blur-md text-white text-[10px] font-black uppercase tracking-wider shadow-md">
                 <ShieldCheck className="w-3 h-3" />
-                Parceiro
+                {lang === "en" ? "Partner" : lang === "es" ? "Socio" : "Parceiro"}
               </span>
             )}
 
@@ -87,6 +97,11 @@ export function VenueCard({ venue, isEditorial }: VenueCardProps) {
                   <span>{venue.neighborhood}, Brasília</span>
                 </p>
               )}
+              <p className="text-[10.5px] opacity-65 mt-1 font-medium">
+                MOOVA <strong className="opacity-100">{ratingInfo.moovaRating.toFixed(1)}</strong> ·{" "}
+                {lang === "en" ? "Web" : "Internet"}{" "}
+                <strong className="opacity-100">{ratingInfo.internetRating.toFixed(1)}</strong> ({ratingInfo.sourcesLabel})
+              </p>
             </div>
 
             {/* Tags */}
@@ -100,7 +115,7 @@ export function VenueCard({ venue, isEditorial }: VenueCardProps) {
                       : "bg-white/5 text-zinc-300"
                   }`}
                 >
-                  {tag}
+                  {translateDynamicText(tag, lang)}
                 </span>
               ))}
             </div>
@@ -111,13 +126,17 @@ export function VenueCard({ venue, isEditorial }: VenueCardProps) {
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.97 }}
               transition={{ type: "spring", stiffness: 420, damping: 24 }}
-              className={`moova-shimmer-sweep w-full py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+              className={` w-full py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
                 isEditorial
                   ? "bg-[#141416] text-white hover:bg-violet-700"
                   : "bg-white/10 text-white hover:bg-violet-600"
               }`}
             >
-              Reservar Mesa / Resgatar Benefício
+              {lang === "en"
+                ? "Book Table / Claim Perk"
+                : lang === "es"
+                  ? "Reservar Mesa / Canjear Beneficio"
+                  : "Reservar Mesa / Resgatar Benefício"}
             </motion.button>
           </div>
         </motion.article>

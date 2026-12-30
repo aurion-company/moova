@@ -38,9 +38,15 @@ import type {
   MerchProduct,
   ProducerDeliveryConfig,
 } from "@/lib/event-merch-data";
+import {
+  EVENT_DETAIL_I18N,
+  toIntlLocale,
+  translateDynamicText,
+  useMoovaLang,
+} from "@/lib/i18n";
 
-function formatBRL(cents: number): string {
-  return (cents / 100).toLocaleString("pt-BR", {
+function formatBRL(cents: number, locale = "pt-BR"): string {
+  return (cents / 100).toLocaleString(locale, {
     style: "currency",
     currency: "BRL",
   });
@@ -62,12 +68,36 @@ export function EventMetaStrip({
   onScrollToGallery,
   onScrollToReviews,
 }: EventMetaStripProps) {
+  const lang = useMoovaLang();
+  const et = EVENT_DETAIL_I18N[lang];
+  const intlLocale = toIntlLocale(lang);
+
   const metaItems = [
-    { icon: Clock, label: "Duração", value: meta.duration },
-    { icon: Music, label: "Atração", value: meta.liveMusic },
-    { icon: Flame, label: "Ambiente", value: meta.vibe },
-    { icon: UserCheck, label: "Idade", value: meta.ageRating },
-    { icon: MapPin, label: "Local", value: meta.venueType },
+    {
+      icon: Clock,
+      label: et.metaDuration,
+      value: translateDynamicText(meta.duration, lang),
+    },
+    {
+      icon: Music,
+      label: et.metaAttraction,
+      value: translateDynamicText(meta.liveMusic, lang),
+    },
+    {
+      icon: Flame,
+      label: et.metaVibe,
+      value: translateDynamicText(meta.vibe, lang),
+    },
+    {
+      icon: UserCheck,
+      label: et.metaAge,
+      value: translateDynamicText(meta.ageRating, lang),
+    },
+    {
+      icon: MapPin,
+      label: et.metaVenue,
+      value: translateDynamicText(meta.venueType, lang),
+    },
   ];
 
   return (
@@ -78,7 +108,7 @@ export function EventMetaStrip({
           <div className="flex flex-wrap items-center gap-3">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black tracking-wider uppercase bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow-lg shadow-violet-600/25">
               <Sparkles className="w-3.5 h-3.5" />
-              {meta.exclusiveBadge}
+              {translateDynamicText(meta.exclusiveBadge, lang)}
             </span>
 
             <button
@@ -87,7 +117,9 @@ export function EventMetaStrip({
               className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 transition-colors cursor-pointer"
             >
               <span className="font-black text-sm text-white">
-                {meta.rating.toFixed(1).replace(".", ",")}
+                {lang === "en"
+                  ? meta.rating.toFixed(1)
+                  : meta.rating.toFixed(1).replace(".", ",")}
               </span>
               <span className="inline-flex items-center gap-0.5 text-amber-400">
                 {Array.from({ length: 5 }).map((_, i) => (
@@ -95,7 +127,7 @@ export function EventMetaStrip({
                 ))}
               </span>
               <span className="text-xs text-zinc-400">
-                ({meta.reviewsCount.toLocaleString("pt-BR")})
+                ({meta.reviewsCount.toLocaleString(intlLocale)})
               </span>
             </button>
           </div>
@@ -119,7 +151,7 @@ export function EventMetaStrip({
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.05] hover:bg-white/[0.12] border border-white/10 text-xs font-semibold text-zinc-200 transition-colors"
             >
               <Globe className="w-3.5 h-3.5 text-violet-400" />
-              <span>Site Oficial</span>
+              <span>{et.metaOfficialSite}</span>
             </a>
 
             <a
@@ -129,7 +161,7 @@ export function EventMetaStrip({
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-xs font-bold text-emerald-300 transition-colors"
             >
               <MessageCircle className="w-3.5 h-3.5" />
-              <span>Grupo WhatsApp</span>
+              <span>{et.metaWhatsappGroup}</span>
             </a>
 
             {onScrollToGallery ? (
@@ -139,7 +171,7 @@ export function EventMetaStrip({
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-violet-500/15 hover:bg-violet-500/25 border border-violet-500/30 text-xs font-bold text-violet-300 transition-colors cursor-pointer"
               >
                 <Images className="w-3.5 h-3.5" />
-                <span>Álbum Anterior</span>
+                <span>{et.metaPastAlbum}</span>
               </button>
             ) : (
               <a
@@ -149,7 +181,7 @@ export function EventMetaStrip({
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-violet-500/15 hover:bg-violet-500/25 border border-violet-500/30 text-xs font-bold text-violet-300 transition-colors"
               >
                 <Images className="w-3.5 h-3.5" />
-                <span>Álbum Anterior</span>
+                <span>{et.metaPastAlbum}</span>
               </a>
             )}
           </div>
@@ -202,6 +234,8 @@ export function EventPastGalleryAndReviews({
   links,
   eventTitle,
 }: EventPastGalleryAndReviewsProps) {
+  const lang = useMoovaLang();
+  const et = EVENT_DETAIL_I18N[lang];
   const galleryScrollRef = useRef<HTMLDivElement | null>(null);
   const reviewsScrollRef = useRef<HTMLDivElement | null>(null);
   const [scrollProgress, setScrollProgress] = useState(0);
@@ -261,7 +295,7 @@ export function EventPastGalleryAndReviews({
               <Images className="w-3.5 h-3.5" /> GALERIA
             </span>
             <h2 className="text-xl sm:text-2xl font-black text-white mt-0.5">
-              Edições Anteriores
+              {et.pastGalleryTitle}
             </h2>
             <p className="text-xs text-zinc-400 mt-1">
               Sinta a vibe de quem já viveu {eventTitle}. Clique nas fotos para
@@ -382,7 +416,7 @@ export function EventPastGalleryAndReviews({
               <Star className="w-3.5 h-3.5 fill-emerald-400" /> AVALIAÇÕES
             </span>
             <h2 className="text-xl sm:text-2xl font-black text-white mt-0.5">
-              O que dizem os visitantes
+              {et.visitorReviewsTitle}
             </h2>
           </div>
 

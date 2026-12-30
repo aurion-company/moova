@@ -24,6 +24,7 @@ import {
   EyeOff,
   Ban,
   Trash2,
+  X,
 } from "lucide-react";
 import {
   PILLAR_META,
@@ -439,7 +440,8 @@ export function ContentAgentAdminPanel() {
               onClick={() => setNotice(null)}
               className="font-bold cursor-pointer"
             >
-              ✕
+              <X className="w-4 h-4" aria-hidden="true" />
+              <span className="sr-only">Fechar</span>
             </button>
           </div>
         )}

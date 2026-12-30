@@ -315,7 +315,7 @@ export function BiometricCaptureModal({
                   <div
                     className={`h-52 w-40 rounded-[50%] border-2 border-dashed transition-all ${
                       isCapturing
-                        ? "scale-105 border-emerald-400 shadow-[0_0_40px_rgba(52,211,153,0.45)]"
+                        ? "scale-105 border-emerald-400"
                         : "border-violet-400/90"
                     }`}
                   />

@@ -3,6 +3,10 @@
 import { useState } from "react";
 import Link from "next/link";
 import {
+  calculateOrderSplit,
+  type FeeAbsorptionMode,
+} from "@moova/shared-types";
+import {
   ArrowRight,
   ArrowUpRight,
   Bell,
@@ -192,6 +196,36 @@ export default function ForProducersPage() {
   const [likes, setLikes] = useState<string[]>([]);
   const [superLikes, setSuperLikes] = useState<string[]>([]);
   const [previewBrandId, setPreviewBrandId] = useState<string>("eclipse");
+  const [calcAudience, setCalcAudience] = useState<number>(500);
+  const [calcPrice, setCalcPrice] = useState<number>(85);
+  const [calcFeePercent, setCalcFeePercent] = useState<number>(8.5);
+  const [calcFeeMode, setCalcFeeMode] = useState<FeeAbsorptionMode>("CLIENT_PAYS");
+  const [calcCurrency, setCalcCurrency] = useState<"BRL" | "USD" | "EUR">("BRL");
+  const calcRates: Record<"BRL" | "USD" | "EUR", { rate: number; locale: string; label: string }> = {
+    BRL: { rate: 1, locale: "pt-BR", label: "R$ BRL" },
+    USD: { rate: 0.18, locale: "en-US", label: "US$ USD" },
+    EUR: { rate: 0.17, locale: "pt-PT", label: "€ EUR" },
+  };
+  const calcUnitSplit = calculateOrderSplit({
+    ticketNetAmountCents: calcPrice * 100,
+    ticketCount: 1,
+    platformFeePercent: calcFeePercent,
+    feeMode: calcFeeMode,
+  });
+  const formatCalcCurrency = (cents: number) =>
+    ((cents / 100) * calcRates[calcCurrency].rate).toLocaleString(
+      calcRates[calcCurrency].locale,
+      { style: "currency", currency: calcCurrency }
+    );
+  const calcRevenueFormatted = formatCalcCurrency(
+    calcUnitSplit.producerSplitCents * calcAudience
+  );
+  const calcClientPaysUnitFormatted = formatCalcCurrency(
+    calcUnitSplit.totalGrossCents
+  );
+  const calcPlatformFeeTotalFormatted = formatCalcCurrency(
+    calcUnitSplit.platformFeeAmountCents * calcAudience
+  );
   const activeTab =
     VERTICAL_TABS.find((t) => t.id === activeTabId) ?? VERTICAL_TABS[0];
   const activePreviewBrand =
@@ -259,29 +293,227 @@ export default function ForProducersPage() {
       </header>
 
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-24 space-y-24">
-        {/* HERO B2B */}
+        {/* HERO B2B — Copy direta, zero clichê de IA, zero contradição de taxa */}
         <section className="max-w-3xl space-y-6">
-          <h1 className="text-4xl sm:text-6xl font-black tracking-tight leading-[1.05]">
-            Lote seus eventos e construa conexões reais com seus fãs
+          <p className="text-xs font-bold uppercase tracking-widest text-lime-300">
+            Sem mensalidade • Taxa paga pelo comprador • Portaria offline &amp; NFC
+          </p>
+          <h1 className="text-4xl sm:text-6xl font-black tracking-tight leading-[1.04]">
+            Venda o ingresso, o bar e a vaga.
           </h1>
-          <p className="text-sm sm:text-base text-zinc-400 max-w-xl leading-relaxed">
-            Mais do que uma plataforma de ingressos, a Moova ajuda produtores e
-            restaurantes a venderem mais, engajarem sua comunidade com Moovs e
-            receberem via Split automático sem bitributação.
+          <p className="text-sm sm:text-base text-zinc-300 max-w-xl leading-relaxed">
+            A taxa de serviço fica com o comprador. Você recebe direto via Pix,
+            valida a entrada mesmo sem internet e antecipa a receita do{" "}
+            <strong className="text-white">bar</strong> e do{" "}
+            <strong className="text-white">estacionamento</strong> antes de
+            abrir os portões.
           </p>
           <div className="flex flex-wrap items-center gap-4 pt-2">
             <Link
               href="/parceiro"
-              className="px-6 py-3 rounded-lg bg-white text-zinc-950 hover:bg-zinc-200 text-xs font-black transition-colors"
+              className="px-6 py-3.5 rounded-xl bg-white text-zinc-950 hover:bg-zinc-200 text-xs font-black transition-colors"
             >
-              Lançar meu evento
+              Criar meu evento grátis
             </Link>
             <Link
               href="/parceiro/login"
-              className="px-5 py-3 rounded-lg text-xs font-bold text-zinc-300 hover:text-white"
+              className="px-4 py-3 text-xs font-semibold text-zinc-400 hover:text-white transition-colors"
             >
-              Acessar Backstage →
+              Entrar no Backstage →
             </Link>
+          </div>
+        </section>
+
+        {/* CALCULADORA INTERATIVA DO EVENTO + COMPROVANTE DO PRODUTOR ("R$ 0") */}
+        <section className="rounded-3xl bg-gradient-to-br from-[#121218] via-[#101015] to-[#171225] border border-white/10 p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+          <div className="lg:col-span-7 space-y-6 flex flex-col justify-between">
+            <div className="space-y-2">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-lime-300">
+                <Zap className="w-3.5 h-3.5" /> Repasse direto via Pix • Transparência total
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-black tracking-tight">
+                Vendeu R$ 100? Os R$ 100 são seus.
+              </h2>
+              <p className="text-sm text-zinc-400">
+                Por padrão, a taxa de serviço é repassada ao comprador — ou você escolhe dividir 50/50 ou absorver. Simule abaixo.
+              </p>
+            </div>
+
+            <div className="space-y-5">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(["BRL", "USD", "EUR"] as const).map((cur) => (
+                  <button
+                    key={cur}
+                    type="button"
+                    onClick={() => setCalcCurrency(cur)}
+                    className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-colors cursor-pointer ${
+                      calcCurrency === cur
+                        ? "bg-violet-600 border-violet-500 text-white"
+                        : "bg-white/5 border-white/10 text-zinc-400 hover:text-white"
+                    }`}
+                  >
+                    {calcRates[cur].label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-xs font-bold">
+                  <span className="text-zinc-300">Quantas pessoas?</span>
+                  <span className="text-white font-mono text-sm">
+                    {calcAudience.toLocaleString("pt-BR")} ingressos
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={50}
+                  max={10000}
+                  step={50}
+                  value={calcAudience}
+                  onChange={(e) => setCalcAudience(Number(e.target.value))}
+                  className="w-full accent-violet-500 cursor-pointer"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-xs font-bold">
+                  <span className="text-zinc-300">Preço médio do ingresso</span>
+                  <span className="text-white font-mono text-sm">
+                    R$ {calcPrice.toLocaleString("pt-BR")}
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={20}
+                  max={500}
+                  step={5}
+                  value={calcPrice}
+                  onChange={(e) => setCalcPrice(Number(e.target.value))}
+                  className="w-full accent-lime-400 cursor-pointer"
+                />
+              </div>
+
+              {/* Quem absorve a taxa (Transparência estilo Use Ingresso) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                <div className="space-y-1.5">
+                  <span className="text-xs font-bold text-zinc-300">
+                    Quem paga a taxa de serviço?
+                  </span>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {(
+                      [
+                        { id: "CLIENT_PAYS", label: "Comprador" },
+                        { id: "SPLIT_50_50", label: "50 / 50" },
+                        { id: "PRODUCER_ABSORBS", label: "Produtor" },
+                      ] as const
+                    ).map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => setCalcFeeMode(m.id)}
+                        className={`py-2 px-2 rounded-xl text-[11px] font-bold border transition-colors cursor-pointer ${
+                          calcFeeMode === m.id
+                            ? "bg-lime-400 text-zinc-950 border-lime-400"
+                            : "bg-white/5 border-white/10 text-zinc-300 hover:border-white/25"
+                        }`}
+                      >
+                        {m.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs font-bold">
+                    <span className="text-zinc-300">Taxa da plataforma</span>
+                    <span className="text-violet-300 font-mono">
+                      {calcFeePercent.toFixed(1)}%
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={6.5}
+                    max={12}
+                    step={0.5}
+                    value={calcFeePercent}
+                    onChange={(e) => setCalcFeePercent(Number(e.target.value))}
+                    className="w-full accent-violet-500 cursor-pointer"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="rounded-2xl bg-black/40 border border-white/10 p-5 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <p className="text-[11px] uppercase tracking-wider text-zinc-400 font-bold">
+                    Líquido para você, com a casa cheia
+                  </p>
+                  <p className="text-3xl sm:text-4xl font-black text-lime-300 mt-1">
+                    {calcRevenueFormatted}
+                  </p>
+                </div>
+                <Link
+                  href="/parceiro/login"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white text-zinc-950 hover:bg-zinc-200 text-xs font-black shrink-0 transition-colors"
+                >
+                  Criar evento grátis
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+              <div className="grid grid-cols-2 gap-3 pt-3 border-t border-white/10 text-xs">
+                <div>
+                  <span className="text-zinc-400 block">Comprador paga por ingresso</span>
+                  <span className="font-black text-white">{calcClientPaysUnitFormatted}</span>
+                </div>
+                <div>
+                  <span className="text-zinc-400 block">Taxa total Moova ({calcAudience} ing.)</span>
+                  <span className="font-black text-violet-300">{calcPlatformFeeTotalFormatted}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Comprovante do Produtor ("Nada de letrinhas miúdas") */}
+          <div className="lg:col-span-5 rounded-2xl bg-[#F5F3EE] text-[#111113] p-6 sm:p-7 flex flex-col justify-between shadow-2xl border border-white/20">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between border-b border-dashed border-[#C9C4BA] pb-3">
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-[#7C3AED]">
+                    Comprovante do Produtor
+                  </p>
+                  <h3 className="text-lg font-black">Nada de letrinhas miúdas</h3>
+                </div>
+                <CheckCircle2 className="w-6 h-6 text-[#16A34A]" />
+              </div>
+
+              <div className="space-y-3 text-xs">
+                {[
+                  { label: "Mensalidade", value: "R$ 0,00" },
+                  { label: "Taxa na venda online (comprador paga)", value: "R$ 0,00" },
+                  { label: "Taxa de saque", value: "R$ 0,00" },
+                  { label: "Bar Digital & Loja de Merch", value: "Incluído" },
+                  { label: "Assentos Marcados & Certificados", value: "Incluído" },
+                  { label: "Check-in Offline & Match Facial", value: "Incluído" },
+                  { label: "CRM, Lista de Espera & NPS", value: "Incluído" },
+                ].map((row) => (
+                  <div
+                    key={row.label}
+                    className="flex items-center justify-between gap-3 border-b border-[#E8E4DC] pb-2"
+                  >
+                    <span className="text-[#5F5E5B] font-medium">{row.label}</span>
+                    <span className="font-black text-[#111113] shrink-0">
+                      {row.value}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="pt-4 mt-4 border-t border-dashed border-[#C9C4BA] flex items-center justify-between text-[11px] text-[#5F5E5B] font-semibold">
+              <span>Você só paga quando vende</span>
+              <span className="text-[#15803D] font-black">Sem fidelidade</span>
+            </div>
           </div>
         </section>
 
@@ -1084,9 +1316,9 @@ export default function ForProducersPage() {
                       }
                       className={`w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full transition-transform hover:scale-125 ${
                         status === "available"
-                          ? "bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.45)]"
+                          ? "bg-emerald-400"
                           : status === "occupied"
-                            ? "bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.35)]"
+                            ? "bg-rose-500"
                             : "bg-zinc-600/80"
                       }`}
                     />

@@ -8,9 +8,7 @@ import {
   Crown,
   Ticket,
   Calendar,
-  CheckCircle2,
-  Sparkles,
-} from "lucide-react";
+  CheckCircle2,} from "lucide-react";
 
 const RAFFLES = [
   {
@@ -141,7 +139,7 @@ export default function RafflesPage() {
                   </span>
                   {raffle.blackMultiplier && (
                     <span className="absolute top-3 right-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-400 text-zinc-950 text-[10px] font-black">
-                      <Sparkles className="w-3 h-3" /> 3x no Black
+                      3x no Black
                     </span>
                   )}
                 </div>

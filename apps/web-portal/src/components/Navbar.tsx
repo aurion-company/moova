@@ -7,7 +7,6 @@ import { MagneticWrap } from "@/components/MoovaMotionPrimitives";
 import {
   Search,
   MapPin,
-  Compass,
   Coins,
   Ticket,
   Utensils,
@@ -30,7 +29,7 @@ import type {
   HomeVenueDTO,
   HomeGuideDTO,
 } from "@/lib/home-data";
-import { NAVBAR_I18N, useMoovaLang } from "@/lib/i18n";
+import { NAVBAR_I18N, useMoovaLang, writeLangCookie, type LangCode } from "@/lib/i18n";
 
 interface NavbarProps {
   isEditorial: boolean;
@@ -123,45 +122,110 @@ export function Navbar({
 
   const exploreItems = [
     {
-      title: "Regiões de Brasília",
+      title:
+        activeLang === "en"
+          ? "Brasília Regions"
+          : activeLang === "es"
+            ? "Regiones de Brasilia"
+            : "Regiões de Brasília",
       subtitle: "Plano Piloto, Lago Sul, Sudoeste",
       href: "/",
       thumb: "https://images.unsplash.com/photo-1519671482749-fd09be7ccebf?w=200",
     },
     {
-      title: "Para Produtores",
-      subtitle: "Smartboard, Split e Lotes",
+      title:
+        activeLang === "en"
+          ? "For Producers"
+          : activeLang === "es"
+            ? "Para Productores"
+            : "Para Produtores",
+      subtitle:
+        activeLang === "en"
+          ? "Smartboard, Split & Tiers"
+          : activeLang === "es"
+            ? "Smartboard, Split y Lotes"
+            : "Smartboard, Split e Lotes",
       href: "/para-produtores",
       thumb: "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=200",
       highlight: true,
     },
     {
-      title: "Festas & Shows",
-      subtitle: `${events.length} eventos em destaque`,
+      title:
+        activeLang === "en"
+          ? "Parties & Shows"
+          : activeLang === "es"
+            ? "Fiestas y Shows"
+            : "Festas & Shows",
+      subtitle:
+        activeLang === "en"
+          ? `${events.length} featured events`
+          : activeLang === "es"
+            ? `${events.length} eventos destacados`
+            : `${events.length} eventos em destaque`,
       href: "/",
       thumb: "https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=200",
     },
     {
-      title: "Restaurantes & Guias",
-      subtitle: `${venues.length} lugares verificados`,
+      title:
+        activeLang === "en"
+          ? "Restaurants & Guides"
+          : activeLang === "es"
+            ? "Restaurantes y Guías"
+            : "Restaurantes & Guias",
+      subtitle:
+        activeLang === "en"
+          ? `${venues.length} verified places`
+          : activeLang === "es"
+            ? `${venues.length} lugares verificados`
+            : `${venues.length} lugares verificados`,
       href: "/lugares/casa-cerrado-contemporaneo-asa-sul",
       thumb: "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=200",
     },
     {
-      title: "Minha Galera",
-      subtitle: "Grupos e pagamento rateado",
+      title:
+        activeLang === "en"
+          ? "My Squad"
+          : activeLang === "es"
+            ? "Mi Grupo"
+            : "Minha Galera",
+      subtitle:
+        activeLang === "en"
+          ? "Groups & split payments"
+          : activeLang === "es"
+            ? "Grupos y pago dividido"
+            : "Grupos e pagamento rateado",
       href: "/squads",
       thumb: "https://images.unsplash.com/photo-1459749411175-04bf5292ceea?w=200",
     },
     {
-      title: "Guias & Blog MOOVA",
-      subtitle: "Roteiros, rooftops e dicas da cidade",
+      title:
+        activeLang === "en"
+          ? "MOOVA Guides & Blog"
+          : activeLang === "es"
+            ? "Guías y Blog MOOVA"
+            : "Guias & Blog MOOVA",
+      subtitle:
+        activeLang === "en"
+          ? "Itineraries, rooftops & city tips"
+          : activeLang === "es"
+            ? "Rutas, rooftops y tips locales"
+            : "Roteiros, rooftops e dicas da cidade",
       href: "/guias",
       thumb: "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=200",
     },
     {
-      title: "MOOVA Fotos (IA)",
-      subtitle: "Encontre suas fotos oficiais pelo rosto",
+      title:
+        activeLang === "en"
+          ? "MOOVA Photos (AI)"
+          : activeLang === "es"
+            ? "MOOVA Fotos (IA)"
+            : "MOOVA Fotos (IA)",
+      subtitle:
+        activeLang === "en"
+          ? "Find your official photos by face"
+          : activeLang === "es"
+            ? "Encuentra tus fotos por rostro"
+            : "Encontre suas fotos oficiais pelo rosto",
       href: "/fotos",
       thumb: "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=200",
     },
@@ -352,27 +416,7 @@ export function Navbar({
               >
                 <X className="w-4 h-4" />
               </button>
-            ) : (
-              <>
-                <span
-                  className={`h-4 w-px shrink-0 ${
-                    isEditorial ? "bg-zinc-200" : "bg-white/15"
-                  }`}
-                />
-                <button
-                  type="button"
-                  onClick={() => {
-                    setQuery("Asa Sul");
-                    setIsSearchFocused(true);
-                  }}
-                  title="Sugestões inteligentes"
-                  className="group text-violet-500 hover:text-amber-500 transition-colors cursor-pointer shrink-0"
-                  aria-label="Sugestões inteligentes"
-                >
-                  <Compass className="w-4 h-4 hover:rotate-12 hover:scale-110 transition-transform duration-200" />
-                </button>
-              </>
-            )}
+            ) : null}
           </div>
 
           <AnimatePresence>
@@ -621,6 +665,22 @@ export function Navbar({
             }`}
           />
 
+          {/* Atalho Direto: Ícone da Logo MOOVA -> Meus Ingressos (/ingressos) */}
+          <Link
+            href="/ingressos"
+            title="Meus Ingressos"
+            aria-label="Ir direto para Meus Ingressos"
+            className="group relative hidden md:inline-flex items-center justify-center px-1 py-1 transition-transform duration-200 hover:scale-110 cursor-pointer"
+          >
+            <img
+              src="/brand/Simbolo.svg"
+              alt="Meus Ingressos"
+              className={`h-5 w-auto object-contain transition-opacity duration-200 group-hover:opacity-80 ${
+                isEditorial ? "brightness-0" : ""
+              }`}
+            />
+          </Link>
+
           {/* Menu da Conta no Clique (Avatar circular + Primeiro Nome) */}
           <div ref={accountMenuRef} className="relative hidden md:block">
             <button
@@ -628,14 +688,14 @@ export function Navbar({
               onClick={() => setAccountOpen((o) => !o)}
               aria-expanded={accountOpen}
               aria-haspopup="menu"
-              className={`flex items-center gap-2.5 pl-1 pr-2.5 py-1 rounded-full border transition-all cursor-pointer ${
+              className={`flex items-center gap-2.5 pl-1 pr-3 py-1 rounded-full border transition-all cursor-pointer ${
                 accountOpen
                   ? isEditorial
-                    ? "bg-zinc-100 border-zinc-300 text-zinc-900 shadow-sm"
-                    : "bg-white/10 border-white/20 text-white"
+                    ? "bg-violet-50 border-violet-500 text-zinc-900 shadow-sm ring-2 ring-violet-500/20"
+                    : "bg-white/15 border-violet-400/70 text-white ring-2 ring-violet-500/25"
                   : isEditorial
-                    ? "bg-transparent border-transparent hover:bg-zinc-100/80 text-zinc-900"
-                    : "bg-transparent border-transparent hover:bg-white/5 text-white"
+                    ? "bg-white border-zinc-300/90 hover:border-violet-500 hover:bg-violet-50/40 text-zinc-900 shadow-xs"
+                    : "bg-white/5 border-white/20 hover:border-violet-400/70 hover:bg-white/10 text-white"
               }`}
               title={greeting}
             >
@@ -741,11 +801,38 @@ export function Navbar({
                   <div className="space-y-0.5">
                     {[
                       {
-                        href: "/wallet",
-                        label: nt.myTickets,
-                        sub: nt.myTicketsSub,
+                        href: "/ingressos",
+                        label:
+                          activeLang === "en"
+                            ? "My Tickets"
+                            : activeLang === "es"
+                              ? "Mis Entradas"
+                              : "Meus Ingressos",
+                        sub:
+                          activeLang === "en"
+                            ? "Dynamic QR, bar & parking passes"
+                            : activeLang === "es"
+                              ? "QR dinámico, bar y estacionamiento"
+                              : "QR Code dinâmico, bar e estacionamento",
                         icon: Ticket,
                         badgeClass: "bg-violet-500/12 text-violet-500",
+                      },
+                      {
+                        href: "/wallet",
+                        label:
+                          activeLang === "en"
+                            ? "Wallet & Moova Pay"
+                            : activeLang === "es"
+                              ? "Billetera y Moova Pay"
+                              : "Carteira & Moova Pay",
+                        sub:
+                          activeLang === "en"
+                            ? "Virtual NFC card, Pix top-up & history"
+                            : activeLang === "es"
+                              ? "Tarjeta NFC, recarga Pix y extracto"
+                              : "Cartão virtual NFC, recarga Pix e extrato",
+                        icon: Coins,
+                        badgeClass: "bg-emerald-500/12 text-emerald-500",
                       },
                       {
                         href: "/fotos",
@@ -839,12 +926,84 @@ export function Navbar({
               <span className="relative overflow-hidden px-4 py-2 rounded-[10px] bg-[#0B0B0E] text-white text-xs font-bold tracking-tight group-hover:bg-zinc-900 transition-colors">
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-white/20 to-transparent moova-shimmer-sweep"
+                  className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-white/20 to-transparent"
                 />
                 <span className="relative z-10">Moova Pass</span>
               </span>
             </Link>
           </MagneticWrap>
+
+          {/* Bandeirinhas de Idioma (BR / US / ES) */}
+          <div
+            className={`hidden sm:inline-flex items-center gap-1 p-1 rounded-full border ${
+              isEditorial
+                ? "bg-white border-zinc-200 shadow-xs"
+                : "bg-white/5 border-white/15"
+            }`}
+            role="group"
+            aria-label="Selecionar idioma"
+          >
+            {(
+              [
+                {
+                  code: "pt-BR" as LangCode,
+                  label: "Português (Brasil)",
+                  svg: (
+                    <svg viewBox="0 0 24 16" className="w-4 h-3 rounded-[2px] block">
+                      <rect width="24" height="16" fill="#009B3A" />
+                      <polygon points="12,2 22,8 12,14 2,8" fill="#FEDF00" />
+                      <circle cx="12" cy="8" r="3.2" fill="#002776" />
+                    </svg>
+                  ),
+                },
+                {
+                  code: "en" as LangCode,
+                  label: "English (US)",
+                  svg: (
+                    <svg viewBox="0 0 24 16" className="w-4 h-3 rounded-[2px] block">
+                      <rect width="24" height="16" fill="#B22234" />
+                      <rect y="2" width="24" height="2" fill="#FFFFFF" />
+                      <rect y="6" width="24" height="2" fill="#FFFFFF" />
+                      <rect y="10" width="24" height="2" fill="#FFFFFF" />
+                      <rect y="14" width="24" height="2" fill="#FFFFFF" />
+                      <rect width="10" height="8.5" fill="#3C3B6E" />
+                    </svg>
+                  ),
+                },
+                {
+                  code: "es" as LangCode,
+                  label: "Español (ES)",
+                  svg: (
+                    <svg viewBox="0 0 24 16" className="w-4 h-3 rounded-[2px] block">
+                      <rect width="24" height="16" fill="#AA151B" />
+                      <rect y="4" width="24" height="8" fill="#F1BF00" />
+                    </svg>
+                  ),
+                },
+              ]
+            ).map((flag) => {
+              const isSelected = activeLang === flag.code;
+              return (
+                <button
+                  key={flag.code}
+                  type="button"
+                  title={flag.label}
+                  aria-label={flag.label}
+                  aria-pressed={isSelected}
+                  onClick={() => writeLangCookie(flag.code, true)}
+                  className={`p-1 rounded-full transition-all cursor-pointer ${
+                    isSelected
+                      ? isEditorial
+                        ? "bg-violet-100 ring-1 ring-[#b15edb] opacity-100 scale-105"
+                        : "bg-white/15 ring-1 ring-[#ebcb7f] opacity-100 scale-105"
+                      : "opacity-50 hover:opacity-100"
+                  }`}
+                >
+                  {flag.svg}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
     </motion.header>

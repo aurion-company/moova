@@ -8,6 +8,75 @@
 html.dark {
   --background: #0a0a0c;
   --foreground: #fafafc;
+  background-color: #0a0a0c;
+  color-scheme: dark;
+}
+
+/* Fundo escuro com as cores da logo (roxo #b15edb, orquídea #c56ad7 e dourado #ebcb7f) */
+html.dark body {
+  background-color: transparent;
+}
+
+html.dark body::before {
+  content: "";
+  position: fixed;
+  inset: -15%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(48% 42% at 18% 20%, rgba(177, 94, 219, 0.14) 0%, transparent 70%),
+    radial-gradient(44% 40% at 82% 24%, rgba(235, 203, 127, 0.09) 0%, transparent 72%),
+    radial-gradient(50% 46% at 68% 78%, rgba(169, 73, 187, 0.11) 0%, transparent 70%),
+    radial-gradient(42% 38% at 24% 82%, rgba(219, 182, 90, 0.07) 0%, transparent 70%),
+    linear-gradient(135deg, #09080c 0%, #140b1b 42%, #0c0a0f 72%, #14100a 100%);
+}
+
+/* Pesos de fonte mais leves que o padrão do Tailwind (600/700/800/900); 550 exige fontes variáveis no layout.tsx */
+@theme {
+  --font-weight-semibold: 500;
+  --font-weight-bold: 550;
+  --font-weight-extrabold: 600;
+  --font-weight-black: 700;
+}
+
+/* Paleta da marca, derivada da logo: roxo #b15edb (violet-500) e dourado #ebcb7f (amber-300).
+   Redefine as escalas do Tailwind: violet = roxo, fuchsia = orquídea, amber = dourado */
+@theme {
+  --color-violet-50: #faf3fe;
+  --color-violet-100: #f5e7fd;
+  --color-violet-200: #ebd1fb;
+  --color-violet-300: #dbaef5;
+  --color-violet-400: #c784eb;
+  --color-violet-500: #b15edb;
+  --color-violet-600: #963ebf;
+  --color-violet-700: #7f2fa4;
+  --color-violet-800: #692688;
+  --color-violet-900: #54206d;
+  --color-violet-950: #360f48;
+
+  --color-fuchsia-50: #fdf4fe;
+  --color-fuchsia-100: #fae8fd;
+  --color-fuchsia-200: #f4d2fb;
+  --color-fuchsia-300: #ebb3f7;
+  --color-fuchsia-400: #db8ceb;
+  --color-fuchsia-500: #c56ad7;
+  --color-fuchsia-600: #a949bb;
+  --color-fuchsia-700: #8f38a0;
+  --color-fuchsia-800: #762e84;
+  --color-fuchsia-900: #60276b;
+  --color-fuchsia-950: #3f1447;
+
+  --color-amber-50: #fffaee;
+  --color-amber-100: #fdf1d4;
+  --color-amber-200: #f8e1aa;
+  --color-amber-300: #ebcb7f;
+  --color-amber-400: #dbb65a;
+  --color-amber-500: #c29c3a;
+  --color-amber-600: #8f701a;
+  --color-amber-700: #755b12;
+  --color-amber-800: #5e490d;
+  --color-amber-900: #4c3b0c;
+  --color-amber-950: #2e2202;
 }
 
 @theme inline {
@@ -18,17 +87,71 @@ html.dark {
   --font-jakarta: var(--font-outfit), system-ui, sans-serif;
 }
 
-html,
+html {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-outfit), system-ui, sans-serif;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  /* Scrollbar personalizada (Firefox) */
+  scrollbar-width: thin;
+  scrollbar-color: rgba(177, 94, 219, 0.55) transparent;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-outfit), system-ui, sans-serif;
-  /* Desbloqueio iOS Safari & Instagram / Facebook In-App WebView */
-  -webkit-text-size-adjust: 100%;
-  -webkit-tap-highlight-color: transparent;
   -webkit-overflow-scrolling: touch;
-  overscroll-behavior-y: none;
   overflow-x: clip;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* Scrollbar personalizada MOOVA (Chrome, Edge, Safari) */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #b15edb 0%, #963ebf 65%, #ebcb7f 100%);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #c784eb 0%, #b15edb 60%, #f8e1aa 100%);
+  border: 1px solid transparent;
+  background-clip: content-box;
+}
+
+html.dark {
+  scrollbar-color: rgba(199, 132, 235, 0.55) #0a0a0c;
+}
+
+html.dark ::-webkit-scrollbar-track {
+  background: #0a0a0c;
+}
+
+/* Scrollbar discreta para drawers, listas e carrosséis internos */
+.moova-scroll-thin::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.moova-scroll-thin::-webkit-scrollbar-thumb {
+  background: rgba(177, 94, 219, 0.45);
+  border-radius: 9999px;
+}
+
+/* Em WebViews de anúncios patrocinados (Instagram/Facebook/TikTok), reduz custo de GPU no scroll */
+html.moova-inapp-webview * {
+  scroll-behavior: auto !important;
 }
 
 h1,
@@ -46,29 +169,15 @@ a,
   touch-action: manipulation;
 }
 
-/* Mantém a tipografia original nos sistemas e painéis internos (/admin, /mestre, /parceiro, /portaria, /promoter, /totem, /kds) */
-html.moova-system-font,
-html.moova-system-font body {
-  --font-sans: var(--font-inter), var(--font-plus-jakarta), system-ui, sans-serif;
-  --font-display: var(--font-space-grotesk), var(--font-plus-jakarta), system-ui, sans-serif;
-  --font-jakarta: var(--font-plus-jakarta), system-ui, sans-serif;
-  font-family: var(--font-inter), var(--font-plus-jakarta), system-ui, sans-serif;
+/* Evita zoom automático e travamento de layout em inputs no iOS Safari e Instagram/Facebook WebView */
+@supports (-webkit-touch-callout: none) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
 }
 
-html.moova-system-font h1,
-html.moova-system-font h2,
-html.moova-system-font h3,
-html.moova-system-font h4 {
-  font-family: var(--font-space-grotesk), var(--font-plus-jakarta), system-ui, sans-serif;
-}
-
-html.moova-system-font button,
-html.moova-system-font a,
-html.moova-system-font [role="button"] {
-  font-family: var(--font-space-grotesk), var(--font-inter), system-ui, sans-serif;
-}
-
-/* Evita zoom automático e travamento de layout em inputs no iOS Safari e Instagram WebView */
 @media (max-width: 768px) {
   input,
   select,

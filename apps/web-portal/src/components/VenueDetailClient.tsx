@@ -6,9 +6,7 @@ import {
   ArrowLeft,
   Star,
   ShieldCheck,
-  MapPin,
-  Sparkles,
-  Coins,
+  MapPin,Coins,
   Calendar,
   Users,
   Clock,
@@ -285,7 +283,7 @@ export function VenueDetailClient({ venue }: { venue: VenueDetailDTO }) {
               <div className="flex items-start justify-between gap-4">
                 <div className="space-y-1">
                   <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-lime-300">
-                    <Sparkles className="w-4 h-4" /> Benefício Moova Pass & Moovs
+                    Benefício Moova Pass & Moovs
                   </span>
                   <h2 className="text-xl font-black">
                     {venue.benefitTitle ?? "Desconto exclusivo com saldo Moovs"}

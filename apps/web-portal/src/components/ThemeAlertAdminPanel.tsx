@@ -11,6 +11,7 @@ import {
   Send,
   Sparkles,
   Trash2,
+  X,
 } from "lucide-react";
 import {
   ALL_HOME_AND_GENRE_CATEGORIES,
@@ -143,7 +144,8 @@ export function ThemeAlertAdminPanel() {
             onClick={() => setNotice(null)}
             className="font-black cursor-pointer"
           >
-            ✕
+            <X className="w-4 h-4" aria-hidden="true" />
+            <span className="sr-only">Fechar</span>
           </button>
         </div>
       )}

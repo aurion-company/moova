@@ -11,6 +11,7 @@ ENV NODE_ENV=development
 COPY package.json package-lock.json* ./
 COPY apps/web-portal/package.json ./apps/web-portal/
 COPY packages/database/package.json ./packages/database/
+COPY packages/i18n/package.json ./packages/i18n/
 COPY packages/shared-types/package.json ./packages/shared-types/
 COPY packages/ui/package.json ./packages/ui/
 RUN npm ci --include=dev --ignore-scripts

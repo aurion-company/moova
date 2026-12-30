@@ -6,8 +6,10 @@ import {
   getApprovedBlogDrafts,
   type DiscoveredBlogDraft,
 } from "@/lib/content-agent-store";
+import { useMoovaLang } from "@/lib/i18n";
 
 export function ApprovedAgentBlogSection() {
+  const lang = useMoovaLang();
   const [drafts, setDrafts] = useState<DiscoveredBlogDraft[]>([]);
 
   useEffect(() => {
@@ -21,9 +23,13 @@ export function ApprovedAgentBlogSection() {
 
   return (
     <section className="space-y-4">
-      <div className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-violet-700">
+      <div className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-violet-700 dark:text-violet-300">
         <Sparkles className="w-4 h-4" />
-        Novidades Publicadas pelo Agente Editorial
+        {lang === "en"
+          ? "Latest Stories Published by AI Editorial Agent"
+          : lang === "es"
+            ? "Novedades Publicadas por el Agente Editorial IA"
+            : "Novidades Publicadas pelo Agente Editorial"}
       </div>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {drafts.map((post) => (

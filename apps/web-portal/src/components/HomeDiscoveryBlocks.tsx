@@ -13,6 +13,12 @@ import {
 } from "@/components/MoovaMotionPrimitives";
 
 import { GENRE_CATEGORIES } from "@/lib/genres-data";
+import {
+  GENRE_COPY_I18N,
+  THEME_LABELS_I18N,
+  useMoovaLang,
+  type LangCode,
+} from "@/lib/i18n";
 
 export function GenreCategoriesGrid({
   isEditorial,
@@ -23,19 +29,28 @@ export function GenreCategoriesGrid({
   activeGenre?: string | null;
   onSelectCategory: (genre: string) => void;
 }) {
+  const lang = useMoovaLang();
   return (
     <section className="space-y-5">
       <RevealSection className="flex items-end justify-between gap-4">
         <div>
           <h2 className="text-2xl sm:text-3xl font-black tracking-tight">
-            Categorias
+            {lang === "en"
+              ? "Categories"
+              : lang === "es"
+                ? "Categorías"
+                : "Categorias"}
           </h2>
           <p
             className={`text-sm mt-1 ${
               isEditorial ? "text-zinc-500" : "text-zinc-400"
             }`}
           >
-            Explore categorias populares
+            {lang === "en"
+              ? "Explore popular categories"
+              : lang === "es"
+                ? "Explora categorías populares"
+                : "Explore categorias populares"}
           </p>
         </div>
         {activeGenre && (
@@ -48,7 +63,11 @@ export function GenreCategoriesGrid({
                 : "bg-white/5 border-white/15 text-zinc-200 hover:border-violet-400"
             }`}
           >
-            Limpar filtro: {activeGenre} ×
+            {lang === "en"
+              ? `Clear filter: ${activeGenre} ×`
+              : lang === "es"
+                ? `Limpiar filtro: ${activeGenre} ×`
+                : `Limpar filtro: ${activeGenre} ×`}
           </button>
         )}
       </RevealSection>
@@ -56,6 +75,12 @@ export function GenreCategoriesGrid({
       <StaggerContainer className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         {GENRE_CATEGORIES.map((genre) => {
           const isSelected = activeGenre === genre.id;
+          const localizedLabel =
+            THEME_LABELS_I18N[lang]?.[genre.slug] ?? genre.label;
+          const localizedSubtitle =
+            lang === "pt-BR"
+              ? genre.subtitle
+              : GENRE_COPY_I18N[lang]?.[genre.slug]?.subtitle ?? genre.subtitle;
           return (
             <StaggerItem key={genre.id}>
               <Tilt3DCard
@@ -66,7 +91,7 @@ export function GenreCategoriesGrid({
                   href={`/temas/${genre.slug}`}
                   className={`group relative block w-full overflow-hidden rounded-2xl h-24 sm:h-28 text-left cursor-pointer border transition-all duration-300 ${
                     isSelected
-                      ? "ring-2 ring-violet-500 border-violet-500 shadow-lg shadow-violet-500/20"
+                      ? "ring-2 ring-violet-500 border-violet-500 shadow-lg shadow-violet-600/20"
                       : isEditorial
                         ? "border-[#E7E5E0] shadow-sm hover:shadow-xl"
                         : "border-white/10 hover:border-white/25 shadow-lg"
@@ -74,7 +99,7 @@ export function GenreCategoriesGrid({
                 >
                   <img
                     src={genre.image}
-                    alt={genre.label}
+                    alt={localizedLabel}
                     loading="lazy"
                     className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-110"
                   />
@@ -82,16 +107,17 @@ export function GenreCategoriesGrid({
 
                   {isSelected && (
                     <span className="absolute top-3 right-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-violet-600 text-white shadow-md">
-                      <Sparkles className="w-3 h-3" /> Ativo
+                      <Sparkles className="w-3 h-3" />{" "}
+                      {lang === "en" ? "Active" : lang === "es" ? "Activo" : "Ativo"}
                     </span>
                   )}
 
                   <div className="absolute inset-x-0 bottom-0 p-3 sm:p-3.5 flex flex-col justify-end">
                     <span className="text-white font-black text-base sm:text-lg tracking-tight leading-none drop-shadow-sm">
-                      {genre.label}
+                      {localizedLabel}
                     </span>
                     <span className="text-[10.5px] text-white/75 font-medium mt-1 line-clamp-1">
-                      {genre.subtitle}
+                      {localizedSubtitle}
                     </span>
                   </div>
                 </Link>
@@ -162,6 +188,121 @@ const UPCOMING_SPORTS: SportHighlightItem[] = [
   },
 ];
 
+const SPORTS_I18N: Record<
+  LangCode,
+  {
+    eyebrow: string;
+    heading: string;
+    badge: string;
+    prevAria: string;
+    nextAria: string;
+    items: Record<
+      string,
+      { title: string; emblemTop: string; emblemMain: string; venue: string }
+    >;
+  }
+> = {
+  "pt-BR": {
+    eyebrow: "Arenas, Estádios & Torneios",
+    heading: "Esportes que vêm aí",
+    badge: "Eventos",
+    prevAria: "Esportes anteriores",
+    nextAria: "Próximos esportes",
+    items: {
+      "tenis-beach": {
+        title: "Tênis & Beach Tennis (ATP/WTA)",
+        emblemTop: "OPEN BSB",
+        emblemMain: "ATP • WTA",
+        venue: "Pontão & Clubes do Lago",
+      },
+      "stock-car-motogp": {
+        title: "Stock Car & MotoGP",
+        emblemTop: "VELOCIDADE",
+        emblemMain: "GP BRASIL",
+        venue: "Autódromo Internacional BSB",
+      },
+      "corridas-rua-bsb": {
+        title: "Corridas de Rua BSB",
+        emblemTop: "21K • 10K • 5K",
+        emblemMain: "RUN BSB",
+        venue: "Eixo Monumental & Orla",
+      },
+      "ufc-lutas": {
+        title: "UFC & Lutas",
+        emblemTop: "FIGHT NIGHT",
+        emblemMain: "OCTAGON",
+        venue: "Ginásio Nilson Nelson • BSB",
+      },
+    },
+  },
+  en: {
+    eyebrow: "Arenas, Stadiums & Tournaments",
+    heading: "Upcoming Sports",
+    badge: "Events",
+    prevAria: "Previous sports",
+    nextAria: "Next sports",
+    items: {
+      "tenis-beach": {
+        title: "Tennis & Beach Tennis (ATP/WTA)",
+        emblemTop: "OPEN BSB",
+        emblemMain: "ATP • WTA",
+        venue: "Pontão & Lakeside Clubs",
+      },
+      "stock-car-motogp": {
+        title: "Stock Car & MotoGP",
+        emblemTop: "MOTORSPORT",
+        emblemMain: "BRAZIL GP",
+        venue: "Brasília International Circuit",
+      },
+      "corridas-rua-bsb": {
+        title: "BSB Street Marathons",
+        emblemTop: "21K • 10K • 5K",
+        emblemMain: "RUN BSB",
+        venue: "Monumental Axis & Waterfront",
+      },
+      "ufc-lutas": {
+        title: "UFC & Combat Sports",
+        emblemTop: "FIGHT NIGHT",
+        emblemMain: "OCTAGON",
+        venue: "Nilson Nelson Arena • BSB",
+      },
+    },
+  },
+  es: {
+    eyebrow: "Arenas, Estadios y Torneos",
+    heading: "Deportes que se vienen",
+    badge: "Eventos",
+    prevAria: "Deportes anteriores",
+    nextAria: "Próximos deportes",
+    items: {
+      "tenis-beach": {
+        title: "Tenis y Beach Tennis (ATP/WTA)",
+        emblemTop: "OPEN BSB",
+        emblemMain: "ATP • WTA",
+        venue: "Pontão y Clubes del Lago",
+      },
+      "stock-car-motogp": {
+        title: "Stock Car y MotoGP",
+        emblemTop: "VELOCIDAD",
+        emblemMain: "GP BRASIL",
+        venue: "Autódromo Internacional BSB",
+      },
+      "corridas-rua-bsb": {
+        title: "Carreras de Calle BSB",
+        emblemTop: "21K • 10K • 5K",
+        emblemMain: "RUN BSB",
+        venue: "Eje Monumental y Orla",
+      },
+      "ufc-lutas": {
+        title: "UFC y Deportes de Combate",
+        emblemTop: "FIGHT NIGHT",
+        emblemMain: "OCTAGON",
+        venue: "Gimnasio Nilson Nelson • BSB",
+      },
+    },
+  },
+};
+
 export function UpcomingSportsCarousel({
   isEditorial,
   onSelectSport,
@@ -169,6 +310,8 @@ export function UpcomingSportsCarousel({
   isEditorial: boolean;
   onSelectSport?: (sportTitle: string) => void;
 }) {
+  const lang = useMoovaLang();
+  const st = SPORTS_I18N[lang];
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
   function handleScroll(dir: -1 | 1) {
@@ -181,10 +324,10 @@ export function UpcomingSportsCarousel({
         <div className="flex items-end justify-between gap-4">
           <div>
             <p className="text-xs font-bold uppercase tracking-widest text-emerald-500">
-              Arenas, Estádios & Torneios
+              {st.eyebrow}
             </p>
             <h2 className="text-2xl sm:text-3xl font-black tracking-tight mt-1">
-              Esportes que vêm aí
+              {st.heading}
             </h2>
           </div>
 
@@ -192,7 +335,7 @@ export function UpcomingSportsCarousel({
             <button
               type="button"
               onClick={() => handleScroll(-1)}
-              aria-label="Esportes anteriores"
+              aria-label={st.prevAria}
               className={`w-10 h-10 rounded-full border flex items-center justify-center transition-colors cursor-pointer ${
                 isEditorial
                   ? "bg-white border-zinc-200 text-zinc-700 hover:border-zinc-400 shadow-xs"
@@ -204,7 +347,7 @@ export function UpcomingSportsCarousel({
             <button
               type="button"
               onClick={() => handleScroll(1)}
-              aria-label="Próximos esportes"
+              aria-label={st.nextAria}
               className={`w-10 h-10 rounded-full border flex items-center justify-center transition-colors cursor-pointer ${
                 isEditorial
                   ? "bg-white border-zinc-200 text-zinc-700 hover:border-zinc-400 shadow-xs"
@@ -220,58 +363,61 @@ export function UpcomingSportsCarousel({
           ref={scrollRef}
           className="flex gap-5 overflow-x-auto scroll-smooth pb-2 pt-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
-          {UPCOMING_SPORTS.map((sport) => (
-            <Link
-              key={sport.id}
-              href={sport.href}
-              onClick={() => onSelectSport?.(sport.title)}
-              className={`group relative shrink-0 w-[285px] sm:w-[335px] lg:w-[360px] h-[230px] sm:h-[250px] rounded-3xl overflow-hidden border hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between p-5 ${
-                isEditorial
-                  ? "border-[#E7E5E0] shadow-md hover:shadow-2xl"
-                  : "border-white/10 hover:border-white/30 shadow-xl"
-              }`}
-            >
-              <img
-                src={sport.image}
-                alt={sport.title}
-                loading="lazy"
-                className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-              />
-              <div
-                className={`absolute inset-0 bg-gradient-to-b ${sport.accent}`}
-              />
+          {UPCOMING_SPORTS.map((sport) => {
+            const copy = st.items[sport.id] ?? sport;
+            return (
+              <Link
+                key={sport.id}
+                href={sport.href}
+                onClick={() => onSelectSport?.(copy.title)}
+                className={`group relative shrink-0 w-[285px] sm:w-[335px] lg:w-[360px] h-[230px] sm:h-[250px] rounded-3xl overflow-hidden border hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between p-5 ${
+                  isEditorial
+                    ? "border-[#E7E5E0] shadow-md hover:shadow-2xl"
+                    : "border-white/10 hover:border-white/30 shadow-xl"
+                }`}
+              >
+                <img
+                  src={sport.image}
+                  alt={copy.title}
+                  loading="lazy"
+                  className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                />
+                <div
+                  className={`absolute inset-0 bg-gradient-to-b ${sport.accent}`}
+                />
 
-              {/* Topo: Badge Eventos */}
-              <div className="relative z-10 flex items-center justify-between">
-                <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold bg-black/55 backdrop-blur-md text-white border border-white/20">
-                  Eventos
-                </span>
-                <span className="w-8 h-8 rounded-full bg-white/15 backdrop-blur-md text-white flex items-center justify-center opacity-80 group-hover:opacity-100 group-hover:bg-white group-hover:text-[#0A0A0C] transition-all">
-                  <ArrowUpRight className="w-4 h-4" />
-                </span>
-              </div>
+                {/* Topo: Badge Eventos */}
+                <div className="relative z-10 flex items-center justify-between">
+                  <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold bg-black/55 backdrop-blur-md text-white border border-white/20">
+                    {st.badge}
+                  </span>
+                  <span className="w-8 h-8 rounded-full bg-white/15 backdrop-blur-md text-white flex items-center justify-center opacity-80 group-hover:opacity-100 group-hover:bg-white group-hover:text-[#0A0A0C] transition-all">
+                    <ArrowUpRight className="w-4 h-4" />
+                  </span>
+                </div>
 
-              {/* Emblema Central Forte */}
-              <div className="relative z-10 text-center select-none my-auto transition-transform duration-500 ease-out group-hover:scale-110">
-                <p className="text-[10px] font-black uppercase tracking-[0.28em] text-white/80">
-                  {sport.emblemTop}
-                </p>
-                <p className="text-3xl sm:text-4xl font-black italic tracking-tighter text-white drop-shadow-md leading-none mt-1">
-                  {sport.emblemMain}
-                </p>
-              </div>
+                {/* Emblema Central Forte */}
+                <div className="relative z-10 text-center select-none my-auto transition-transform duration-500 ease-out group-hover:scale-110">
+                  <p className="text-[10px] font-black uppercase tracking-[0.28em] text-white/80">
+                    {copy.emblemTop}
+                  </p>
+                  <p className="text-3xl sm:text-4xl font-black italic tracking-tighter text-white drop-shadow-md leading-none mt-1">
+                    {copy.emblemMain}
+                  </p>
+                </div>
 
-              {/* Rodapé do Card */}
-              <div className="relative z-10 space-y-0.5">
-                <h3 className="text-white font-black text-base sm:text-lg leading-tight truncate">
-                  {sport.title}
-                </h3>
-                <p className="text-[11px] text-white/75 font-medium truncate">
-                  {sport.venue}
-                </p>
-              </div>
-            </Link>
-          ))}
+                {/* Rodapé do Card */}
+                <div className="relative z-10 space-y-0.5">
+                  <h3 className="text-white font-black text-base sm:text-lg leading-tight truncate">
+                    {copy.title}
+                  </h3>
+                  <p className="text-[11px] text-white/75 font-medium truncate">
+                    {copy.venue}
+                  </p>
+                </div>
+              </Link>
+            );
+          })}
         </div>
       </section>
     </RevealSection>
@@ -422,7 +568,24 @@ export function PartnersMarqueeBand({
   isEditorial: boolean;
   totalProducers?: number;
 }) {
+  const lang = useMoovaLang();
   const showExactCount = totalProducers > 127;
+  const tickerPrefix =
+    lang === "en" ? "Over " : lang === "es" ? "Más de " : "Mais de ";
+  const tickerSuffix =
+    lang === "en" ? " partners" : lang === "es" ? " socios" : " parceiros";
+  const partnerSub =
+    lang === "en"
+      ? "Producers, venues, and festivals that trust MOOVA"
+      : lang === "es"
+        ? "Productores, salas de conciertos y festivales que confían en MOOVA"
+        : "Produtores, casas de shows e festivais que confiam na MOOVA";
+  const becomePartnerLabel =
+    lang === "en"
+      ? "Become a partner"
+      : lang === "es"
+        ? "Sé un socio"
+        : "Seja um parceiro";
   return (
     <section
       className={`rounded-[2rem] border overflow-hidden py-8 sm:py-10 space-y-7 transition-colors ${
@@ -458,9 +621,9 @@ export function PartnersMarqueeBand({
           <div>
             <h2 className="text-xl sm:text-2xl font-black tracking-tight tabular-nums">
               {showExactCount ? (
-                <NumberTicker value={totalProducers} suffix=" parceiros" />
+                <NumberTicker value={totalProducers} suffix={tickerSuffix} />
               ) : (
-                <NumberTicker value={127} prefix="Mais de " suffix=" parceiros" />
+                <NumberTicker value={127} prefix={tickerPrefix} suffix={tickerSuffix} />
               )}
             </h2>
             <p
@@ -468,7 +631,7 @@ export function PartnersMarqueeBand({
                 isEditorial ? "text-zinc-500" : "text-zinc-400"
               }`}
             >
-              Produtores, casas de shows e festivais que confiam na MOOVA
+              {partnerSub}
             </p>
           </div>
           <Link
@@ -479,7 +642,7 @@ export function PartnersMarqueeBand({
                 : "text-lime-300 hover:text-lime-200"
             }`}
           >
-            <span>Seja um parceiro</span>
+            <span>{becomePartnerLabel}</span>
             <ChevronRight className="w-4 h-4" />
           </Link>
         </div>
@@ -531,7 +694,7 @@ export function PartnersMarqueeBand({
                     : "bg-[#18181E] border-white/10 hover:border-violet-400/60 hover:bg-[#1E1E26]"
                 }`}
               >
-                <div className="relative w-11 h-11 rounded-full overflow-hidden shrink-0 ring-2 ring-violet-500/35 group-hover:ring-violet-400 group-hover:scale-110 group-hover:shadow-[0_0_20px_rgba(139,92,246,0.65)] transition-all duration-300">
+                <div className="relative w-11 h-11 rounded-full overflow-hidden shrink-0 ring-2 ring-violet-500/35 group-hover:ring-violet-400 group-hover:scale-110 transition-all duration-300">
                   <img
                     src={partner.avatar}
                     alt={partner.name}
@@ -568,7 +731,7 @@ export function PartnersMarqueeBand({
                     : "bg-[#18181E] border-white/10 hover:border-amber-400/60 hover:bg-[#1E1E26]"
                 }`}
               >
-                <div className="relative w-11 h-11 rounded-full overflow-hidden shrink-0 ring-2 ring-amber-500/35 group-hover:ring-amber-400 group-hover:scale-110 group-hover:shadow-[0_0_20px_rgba(245,158,11,0.65)] transition-all duration-300">
+                <div className="relative w-11 h-11 rounded-full overflow-hidden shrink-0 ring-2 ring-amber-500/35 group-hover:ring-amber-400 group-hover:scale-110 transition-all duration-300">
                   <img
                     src={partner.avatar}
                     alt={partner.name}

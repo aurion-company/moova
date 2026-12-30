@@ -8,6 +8,7 @@
     "packages/*"
   ],
   "scripts": {
+    "i18n:check": "node scripts/i18n-check.mjs",
     "db:validate": "npm --workspace=@moova/database run validate",
     "db:generate": "npm --workspace=@moova/database run generate",
     "db:migrate": "npm --workspace=@moova/database run migrate",

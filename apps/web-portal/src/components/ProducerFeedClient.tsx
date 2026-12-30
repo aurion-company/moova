@@ -5,8 +5,12 @@ import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   BadgeCheck,
+  Bookmark,
   Camera,
+  Compass,
   Heart,
+  LayoutGrid,
+  List,
   Lock,
   MapPin,
   MessageCircle,
@@ -15,6 +19,9 @@ import {
   Share2,
   Sparkles,
   Ticket,
+  UserCheck,
+  UserPlus,
+  Wallet,
   X,
 } from "lucide-react";
 import {
@@ -26,6 +33,27 @@ import {
   type FeedPostCategory,
   type ProducerFeedPost,
 } from "@/lib/producer-feed-store";
+import { useMoovaLang, type LangCode } from "@/lib/i18n";
+
+const FEED_CAT_LABELS: Record<LangCode, Record<string, string>> = {
+  "pt-BR": {},
+  en: {
+    Tudo: "All",
+    "Virada de Lote": "Tier Change",
+    "Line-up": "Line-up",
+    Bastidores: "Backstage",
+    Aftermovie: "Aftermovie",
+    Promoção: "Promo",
+  },
+  es: {
+    Tudo: "Todo",
+    "Virada de Lote": "Cambio de Lote",
+    "Line-up": "Line-up",
+    Bastidores: "Backstage",
+    Aftermovie: "Aftermovie",
+    Promoção: "Promoción",
+  },
+};
 
 const CATEGORIES: ("Tudo" | FeedPostCategory)[] = [
   "Tudo",
@@ -37,6 +65,7 @@ const CATEGORIES: ("Tudo" | FeedPostCategory)[] = [
 ];
 
 export function ProducerFeedClient() {
+  const lang = useMoovaLang();
   const [isDark, setIsDark] = useState(false);
   const [posts, setPosts] = useState<ProducerFeedPost[]>([]);
   const [activeCategory, setActiveCategory] = useState<"Tudo" | FeedPostCategory>(
@@ -45,6 +74,15 @@ export function ProducerFeedClient() {
   const [openCommentsId, setOpenCommentsId] = useState<string | null>(null);
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [shareToast, setShareToast] = useState<string | null>(null);
+  const [feedScope, setFeedScope] = useState<"FOR_YOU" | "FOLLOWING">("FOR_YOU");
+  const [viewMode, setViewMode] = useState<"TIMELINE" | "MOSAIC">("TIMELINE");
+  const [followedHandles, setFollowedHandles] = useState<string[]>([
+    "@bsbpulse.oficial",
+    "@pontaoeventos",
+  ]);
+  const [savedPostIds, setSavedPostIds] = useState<string[]>([]);
+  const [viewedStoryIds, setViewedStoryIds] = useState<string[]>([]);
+  const [activeStory, setActiveStory] = useState<ProducerFeedPost | null>(null);
 
   // Modal de publicação exclusiva para Produtores Verificados
   const [composerOpen, setComposerOpen] = useState(false);
@@ -75,6 +113,16 @@ export function ProducerFeedClient() {
 
     const sync = () => setPosts(loadProducerFeed());
     sync();
+    try {
+      const savedFollows = window.localStorage.getItem("moova-feed-follows");
+      if (savedFollows) setFollowedHandles(JSON.parse(savedFollows));
+      const savedBookmarks = window.localStorage.getItem("moova-feed-bookmarks");
+      if (savedBookmarks) setSavedPostIds(JSON.parse(savedBookmarks));
+      const savedViewedStories = window.localStorage.getItem("moova-feed-viewed-stories");
+      if (savedViewedStories) setViewedStoryIds(JSON.parse(savedViewedStories));
+    } catch {
+      // ignora
+    }
     window.addEventListener("moova-feed-change", sync);
     return () => {
       window.removeEventListener("moova-theme-change", onTheme);
@@ -82,10 +130,67 @@ export function ProducerFeedClient() {
     };
   }, []);
 
+  function openStory(story: ProducerFeedPost) {
+    setActiveStory(story);
+    setViewedStoryIds((prev) => {
+      if (prev.includes(story.id)) return prev;
+      const next = [...prev, story.id];
+      try {
+        window.localStorage.setItem("moova-feed-viewed-stories", JSON.stringify(next));
+      } catch {
+        // ignora
+      }
+      return next;
+    });
+  }
+
+  function toggleFollow(handle: string) {
+    setFollowedHandles((prev) => {
+      const next = prev.includes(handle)
+        ? prev.filter((h) => h !== handle)
+        : [...prev, handle];
+      try {
+        window.localStorage.setItem("moova-feed-follows", JSON.stringify(next));
+      } catch {
+        // ignora
+      }
+      return next;
+    });
+  }
+
+  function toggleSave(postId: string) {
+    setSavedPostIds((prev) => {
+      const next = prev.includes(postId)
+        ? prev.filter((id) => id !== postId)
+        : [...prev, postId];
+      try {
+        window.localStorage.setItem("moova-feed-bookmarks", JSON.stringify(next));
+      } catch {
+        // ignora
+      }
+      return next;
+    });
+  }
+
   const filteredPosts = useMemo(() => {
-    if (activeCategory === "Tudo") return posts;
-    return posts.filter((p) => p.category === activeCategory);
-  }, [posts, activeCategory]);
+    let base = posts;
+    if (feedScope === "FOLLOWING") {
+      base = base.filter((p) => followedHandles.includes(p.producerHandle));
+    }
+    if (activeCategory !== "Tudo") {
+      base = base.filter((p) => p.category === activeCategory);
+    }
+    return base;
+  }, [posts, activeCategory, feedScope, followedHandles]);
+
+  const storyPosts = useMemo(() => {
+    const seen = new Set<string>();
+    return posts.filter((p) => {
+      if (seen.has(p.producerHandle)) return false;
+      seen.add(p.producerHandle);
+      return true;
+    });
+  }, [posts]);
 
   function handleLike(postId: string) {
     setPosts(toggleFeedLike(postId));
@@ -178,30 +283,165 @@ export function ProducerFeedClient() {
       <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* COLUNA CENTRAL: FEED DOS PRODUTORES (8 COLS) */}
         <div className="lg:col-span-8 space-y-6">
+          {/* FAIXA DE STORIES DOS PRODUTORES (ESTILO VIBEHIVE) */}
+          {storyPosts.length > 0 && (
+            <div className={`rounded-3xl border p-4 ${cardSurface}`}>
+              <div className="flex items-center gap-4 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {storyPosts.map((st) => {
+                  const viewed = viewedStoryIds.includes(st.id);
+                  return (
+                  <button
+                    key={`story-${st.id}`}
+                    type="button"
+                    onClick={() => openStory(st)}
+                    className="group shrink-0 flex flex-col items-center gap-1.5 w-[72px] cursor-pointer"
+                  >
+                    <div
+                      className={`p-[2.5px] rounded-full transition-transform group-hover:scale-105 ${
+                        viewed
+                          ? isDark
+                            ? "bg-zinc-700"
+                            : "bg-zinc-300"
+                          : "bg-gradient-to-tr from-[#b15edb] via-fuchsia-500 to-[#ebcb7f]"
+                      }`}
+                    >
+                      <div className={`p-[2px] rounded-full ${isDark ? "bg-[#0A0A0C]" : "bg-white"}`}>
+                        <img
+                          src={st.producerAvatar}
+                          alt={st.producerName}
+                          className={`w-12 h-12 rounded-full object-cover transition-opacity ${
+                            viewed ? "opacity-75" : ""
+                          }`}
+                        />
+                      </div>
+                    </div>
+                    <span
+                      className={`text-[10.5px] font-bold truncate w-full text-center ${
+                        viewed ? (isDark ? "text-zinc-500" : "text-zinc-400") : ""
+                      }`}
+                    >
+                      {st.producerName.split(" ")[0]}
+                    </span>
+                  </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {/* Cabeçalho da Mini Rede Social */}
           <div className={`rounded-3xl border p-5 sm:p-6 space-y-4 ${cardSurface}`}>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-fuchsia-500/15 text-fuchsia-600 dark:text-fuchsia-300 text-[10px] font-black uppercase tracking-widest">
-                  <Sparkles className="w-3 h-3" /> MOOVA Feed • Ao Vivo
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <span
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${
+                    isDark
+                      ? "bg-[#b15edb]/20 text-[#ebcb7f]"
+                      : "bg-[#b15edb]/15 text-[#6b21a8]"
+                  }`}
+                >
+                  <Sparkles className="w-3 h-3" />{" "}
+                  {lang === "en"
+                    ? "MOOVA Feed • Community"
+                    : lang === "es"
+                      ? "MOOVA Feed • Comunidad"
+                      : "MOOVA Feed • Comunidade"}
                 </span>
                 <h1 className="text-2xl sm:text-3xl font-black tracking-tight mt-1">
-                  Novidades direto dos Produtores
+                  {lang === "en"
+                    ? "Updates straight from Producers"
+                    : lang === "es"
+                      ? "Novedades directo de Productores"
+                      : "Novidades direto dos Produtores"}
                 </h1>
-                <p className={`text-xs mt-0.5 ${muted}`}>
-                  Apenas produtores e casas verificadas podem postar. Curta,
-                  comente e compartilhe com sua galera!
+                <p className={`text-xs ${muted}`}>
+                  {lang === "en"
+                    ? "Only verified producers and venues can post. Like, comment and share with your squad!"
+                    : lang === "es"
+                      ? "Solo productores y locales verificados pueden publicar. ¡Dale like, comenta y comparte!"
+                      : "Apenas produtores e casas verificadas podem postar. Curta, comente e compartilhe com sua galera!"}
                 </p>
               </div>
 
               <button
                 type="button"
                 onClick={() => setComposerOpen(true)}
-                className="px-4 py-2.5 rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:opacity-95 text-white text-xs font-black inline-flex items-center gap-1.5 shadow-md cursor-pointer"
+                className="shrink-0 self-start sm:self-center px-4 py-2.5 rounded-full bg-gradient-to-r from-[#b15edb] to-[#9239bd] hover:opacity-95 text-white text-xs font-black inline-flex items-center gap-1.5 shadow-md cursor-pointer whitespace-nowrap"
               >
                 <Plus className="w-4 h-4" />
-                Postar (Produtor)
+                {lang === "en"
+                  ? "Post (Producer)"
+                  : lang === "es"
+                    ? "Publicar (Productor)"
+                    : "Postar (Produtor)"}
               </button>
+            </div>
+
+            {/* Abas Para Você / Seguindo + Alternador Lista / Mosaico */}
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-current/10">
+              <div
+                className={`inline-flex items-center gap-1 p-1 rounded-full border ${
+                  isDark ? "bg-white/5 border-white/10" : "bg-[#FAF9F6] border-zinc-200"
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => setFeedScope("FOR_YOU")}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-black cursor-pointer transition-all border border-transparent ${
+                    feedScope === "FOR_YOU"
+                      ? "bg-gradient-to-r from-[#b15edb] to-[#ebcb7f] text-[#0A0A0C] shadow-xs"
+                      : muted
+                  }`}
+                >
+                  {lang === "en" ? "For You" : lang === "es" ? "Para Ti" : "Para Você"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFeedScope("FOLLOWING")}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-black cursor-pointer transition-all border border-transparent ${
+                    feedScope === "FOLLOWING"
+                      ? "bg-gradient-to-r from-[#b15edb] to-[#ebcb7f] text-[#0A0A0C] shadow-xs"
+                      : muted
+                  }`}
+                >
+                  {lang === "en" ? "Following" : lang === "es" ? "Siguiendo" : "Seguindo"} ({followedHandles.length})
+                </button>
+              </div>
+
+              <div
+                className={`inline-flex items-center gap-1 p-1 rounded-full border ${
+                  isDark ? "bg-white/5 border-white/10" : "bg-[#FAF9F6] border-zinc-200"
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => setViewMode("TIMELINE")}
+                  className={`px-3 py-1.5 rounded-full text-xs font-bold inline-flex items-center gap-1 cursor-pointer ${
+                    viewMode === "TIMELINE"
+                      ? isDark
+                        ? "bg-white text-zinc-950"
+                        : "bg-zinc-900 text-white"
+                      : muted
+                  }`}
+                >
+                  <List className="w-3.5 h-3.5" />
+                  {lang === "en" ? "List" : "Lista"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("MOSAIC")}
+                  className={`px-3 py-1.5 rounded-full text-xs font-bold inline-flex items-center gap-1 cursor-pointer ${
+                    viewMode === "MOSAIC"
+                      ? isDark
+                        ? "bg-white text-zinc-950"
+                        : "bg-zinc-900 text-white"
+                      : muted
+                  }`}
+                >
+                  <LayoutGrid className="w-3.5 h-3.5" />
+                  {lang === "en" ? "Grid" : "Mosaico"}
+                </button>
+              </div>
             </div>
 
             {/* Filtros de Categoria */}
@@ -215,24 +455,150 @@ export function ProducerFeedClient() {
                     onClick={() => setActiveCategory(cat)}
                     className={`px-3.5 py-1.5 rounded-full text-xs font-bold border cursor-pointer transition-colors ${
                       active
-                        ? "bg-zinc-900 text-white border-zinc-900 dark:bg-white dark:text-zinc-950 dark:border-white"
+                        ? isDark
+                          ? "bg-white text-zinc-950 border-white"
+                          : "bg-zinc-900 text-white border-zinc-900"
                         : isDark
                           ? "bg-white/5 border-white/10 text-zinc-300 hover:border-violet-400"
                           : "bg-[#FAF9F6] border-zinc-200 text-zinc-700 hover:border-violet-500"
                     }`}
                   >
-                    {cat}
+                    {FEED_CAT_LABELS[lang]?.[cat] ?? cat}
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {/* LISTA DE POSTS */}
+          {/* LISTA DE POSTS OU MOSAICO (ESTILO STORYGRID) */}
+          {filteredPosts.length === 0 ? (
+            <div className={`rounded-3xl border p-10 text-center space-y-2 ${cardSurface}`}>
+              <p className="font-bold text-sm">
+                {lang === "en"
+                  ? "No posts match this filter yet."
+                  : lang === "es"
+                    ? "Aún no hay publicaciones con este filtro."
+                    : "Nenhum post encontrado para este filtro ainda."}
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setFeedScope("FOR_YOU");
+                  setActiveCategory("Tudo");
+                }}
+                className="text-xs font-black text-[#b15edb] underline cursor-pointer"
+              >
+                {lang === "en" ? "Show all posts" : "Mostrar todos os posts"}
+              </button>
+            </div>
+          ) : viewMode === "MOSAIC" ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {filteredPosts.map((post) => {
+                const isFollowing = followedHandles.includes(post.producerHandle);
+                const isSaved = savedPostIds.includes(post.id);
+                return (
+                  <motion.article
+                    key={post.id}
+                    initial={{ opacity: 0, scale: 0.97 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    className={`group relative rounded-3xl overflow-hidden border ${cardSurface}`}
+                  >
+                    <div
+                      onClick={() => setActiveStory(post)}
+                      className="relative aspect-[4/5] bg-zinc-900 cursor-pointer"
+                    >
+                      <img
+                        src={post.mediaUrl}
+                        alt={post.producerName}
+                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-black/35" />
+
+                      {/* Topo: Avatar + Seguir */}
+                      <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <img
+                            src={post.producerAvatar}
+                            alt={post.producerName}
+                            className="w-8 h-8 rounded-full object-cover ring-2 ring-[#ebcb7f] shrink-0"
+                          />
+                          <span className="text-xs font-black text-white truncate drop-shadow">
+                            {post.producerName}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleFollow(post.producerHandle);
+                          }}
+                          className={`px-2.5 py-1 rounded-full text-[10px] font-black cursor-pointer shrink-0 ${
+                            isFollowing
+                              ? "bg-white/20 backdrop-blur text-white border border-white/25"
+                              : "bg-gradient-to-r from-[#b15edb] to-[#ebcb7f] text-[#0A0A0C]"
+                          }`}
+                        >
+                          {isFollowing ? (lang === "en" ? "Following" : "Seguindo") : (lang === "en" ? "Follow" : "Seguir")}
+                        </button>
+                      </div>
+
+                      {/* Base: Legenda curta + Ações flutuantes */}
+                      <div className="absolute bottom-3 left-3 right-3 space-y-2 text-white">
+                        <span className="inline-block px-2 py-0.5 rounded-full bg-[#b15edb]/80 text-[9.5px] font-black uppercase">
+                          {FEED_CAT_LABELS[lang]?.[post.category] ?? post.category}
+                        </span>
+                        <p className="text-xs font-semibold line-clamp-2 leading-snug">
+                          {post.caption}
+                        </p>
+                        <div className="flex items-center justify-between pt-1">
+                          <div className="flex items-center gap-3 text-xs font-bold">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleLike(post.id);
+                              }}
+                              className="inline-flex items-center gap-1 cursor-pointer"
+                            >
+                              <Heart
+                                className={`w-4 h-4 ${
+                                  post.likedByMe ? "fill-rose-500 text-rose-500" : "text-white"
+                                }`}
+                              />
+                              {post.likesCount}
+                            </button>
+                            <span className="inline-flex items-center gap-1 opacity-85">
+                              <MessageCircle className="w-4 h-4" />
+                              {post.comments.length}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleSave(post.id);
+                            }}
+                            className="cursor-pointer"
+                            aria-label="Salvar post"
+                          >
+                            <Bookmark
+                              className={`w-4 h-4 ${isSaved ? "fill-[#ebcb7f] text-[#ebcb7f]" : "text-white/85"}`}
+                            />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </motion.article>
+                );
+              })}
+            </div>
+          ) : (
           <div className="space-y-6">
             {filteredPosts.map((post) => {
               const commentsOpen =
                 openCommentsId === post.id || post.comments.length > 0;
+              const isFollowing = followedHandles.includes(post.producerHandle);
+              const isSaved = savedPostIds.includes(post.id);
               return (
                 <motion.article
                   key={post.id}
@@ -269,9 +635,49 @@ export function ProducerFeedClient() {
                       </div>
                     </div>
 
-                    <span className="shrink-0 px-2.5 py-1 rounded-full bg-violet-500/15 text-violet-600 dark:text-violet-300 text-[10px] font-black uppercase tracking-wider">
-                      {post.category}
-                    </span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => toggleFollow(post.producerHandle)}
+                        className={`px-3 py-1 rounded-full text-[11px] font-black inline-flex items-center gap-1 cursor-pointer border transition-colors ${
+                          isFollowing
+                            ? isDark
+                              ? "bg-white/10 border-white/20 text-zinc-200"
+                              : "bg-zinc-100 border-zinc-300 text-zinc-800"
+                            : "bg-gradient-to-r from-[#b15edb] to-[#ebcb7f] border-transparent text-[#0A0A0C]"
+                        }`}
+                      >
+                        {isFollowing ? (
+                          <>
+                            <UserCheck className="w-3 h-3" />
+                            {lang === "en" ? "Following" : lang === "es" ? "Siguiendo" : "Seguindo"}
+                          </>
+                        ) : (
+                          <>
+                            <UserPlus className="w-3 h-3" />
+                            {lang === "en" ? "Follow" : lang === "es" ? "Seguir" : "Seguir"}
+                          </>
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => toggleSave(post.id)}
+                        className={`p-1.5 rounded-full cursor-pointer border ${
+                          isDark ? "bg-white/5 border-white/10" : "bg-zinc-100 border-zinc-200"
+                        }`}
+                        aria-label="Salvar post"
+                      >
+                        <Bookmark
+                          className={`w-3.5 h-3.5 ${
+                            isSaved
+                              ? "fill-[#b15edb] text-[#b15edb]"
+                              : isDark
+                                ? "text-zinc-300"
+                                : "text-zinc-600"
+                          }`}
+                        />
+                      </button>
+                    </div>
                   </div>
 
                   {/* Legenda */}
@@ -443,33 +849,61 @@ export function ProducerFeedClient() {
               );
             })}
           </div>
+          )}
         </div>
 
         {/* SIDEBAR DIREITA (4 COLS): REGRA PRODUTORES + DESTAQUES */}
         <aside className="lg:col-span-4 space-y-6 lg:sticky lg:top-24">
           <div className={`rounded-3xl border p-6 space-y-3 ${cardSurface}`}>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-violet-500/15 text-violet-600 dark:text-violet-300 text-[10px] font-black uppercase tracking-wider">
-              <Lock className="w-3 h-3" /> Feed Curado • Sem Spam
+            <div
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider ${
+                isDark
+                  ? "bg-violet-500/20 text-violet-300"
+                  : "bg-violet-100 text-violet-800"
+              }`}
+            >
+              <Lock className="w-3 h-3" />{" "}
+              {lang === "en"
+                ? "Curated Feed • No Spam"
+                : lang === "es"
+                  ? "Feed Curado • Sin Spam"
+                  : "Feed Curado • Sem Spam"}
             </div>
             <h3 className="text-base font-black">
-              Apenas Produtores Verificados publicam aqui
+              {lang === "en"
+                ? "Only Verified Producers post here"
+                : lang === "es"
+                  ? "Solo Productores Verificados publican aquí"
+                  : "Apenas Produtores Verificados publicam aqui"}
             </h3>
             <p className={`text-xs leading-relaxed ${muted}`}>
-              Você recebe bastidores, viradas de lote, anúncios de line-up e
-              promos relâmpago direto da fonte oficial — e interage curtindo,
-              comentando e compartilhando.
+              {lang === "en"
+                ? "Get backstage updates, tier changes, line-up reveals and flash promos directly from the official source."
+                : lang === "es"
+                  ? "Recibe backstage, cambios de lote, line-up y promos relámpago directo de la fuente oficial."
+                  : "Você recebe bastidores, viradas de lote, anúncios de line-up e promos relâmpago direto da fonte oficial — e interage curtindo, comentando e compartilhando."}
             </p>
             <Link
               href="/parceiro"
-              className="block w-full py-2.5 rounded-xl bg-zinc-900 dark:bg-white text-white dark:text-zinc-950 text-center text-xs font-black hover:opacity-90 transition-opacity"
+              className={`block w-full py-2.5 rounded-xl text-center text-xs font-black hover:opacity-90 transition-opacity ${
+                isDark ? "bg-white text-zinc-950" : "bg-zinc-900 text-white"
+              }`}
             >
-              Sou Produtor • Acessar Painel →
+              {lang === "en"
+                ? "I'm a Producer • Open Dashboard →"
+                : lang === "es"
+                  ? "Soy Productor • Ir al Panel →"
+                  : "Sou Produtor • Acessar Painel →"}
             </Link>
           </div>
 
           <div className={`rounded-3xl border p-6 space-y-4 ${cardSurface}`}>
             <h3 className="text-sm font-black uppercase tracking-wider text-violet-500">
-              Produtores em Alta
+              {lang === "en"
+                ? "Trending Producers"
+                : lang === "es"
+                  ? "Productores Destacados"
+                  : "Produtores em Alta"}
             </h3>
             <div className="space-y-3">
               {[
@@ -489,15 +923,140 @@ export function ProducerFeedClient() {
                     </p>
                     <p className={`text-[11px] ${muted}`}>{prod.handle}</p>
                   </div>
-                  <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 text-[10px] font-black">
-                    Oficial
-                  </span>
+                  <button
+                    type="button"
+                    onClick={() => toggleFollow(prod.handle)}
+                    className={`px-2.5 py-1 rounded-full text-[10px] font-black cursor-pointer transition-colors ${
+                      followedHandles.includes(prod.handle)
+                        ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300"
+                        : "bg-gradient-to-r from-[#b15edb] to-[#ebcb7f] text-[#0A0A0C]"
+                    }`}
+                  >
+                    {followedHandles.includes(prod.handle)
+                      ? lang === "en"
+                        ? "Following"
+                        : lang === "es"
+                          ? "Siguiendo"
+                          : "Seguindo"
+                      : lang === "en"
+                        ? "Follow"
+                        : "Seguir"}
+                  </button>
                 </div>
               ))}
             </div>
           </div>
         </aside>
       </main>
+
+      {/* MODAL STORY DO PRODUTOR */}
+      <AnimatePresence>
+        {activeStory && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 backdrop-blur-md">
+            <motion.div
+              initial={{ scale: 0.94, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.94, opacity: 0 }}
+              className="relative w-full max-w-sm aspect-[9/15] rounded-3xl overflow-hidden bg-zinc-950 border border-white/20 shadow-2xl flex flex-col justify-between p-5 text-white"
+            >
+              <img
+                src={activeStory.mediaUrl}
+                alt={activeStory.producerName}
+                className="absolute inset-0 w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-b from-black/75 via-transparent to-black/90" />
+
+              {/* Barra de Progresso + Header */}
+              <div className="relative z-10 space-y-3">
+                <div className="h-1 w-full rounded-full bg-white/25 overflow-hidden">
+                  <motion.div
+                    initial={{ width: "0%" }}
+                    animate={{ width: "100%" }}
+                    transition={{ duration: 6, ease: "linear" }}
+                    className="h-full bg-gradient-to-r from-[#b15edb] to-[#ebcb7f]"
+                  />
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <img
+                      src={activeStory.producerAvatar}
+                      alt={activeStory.producerName}
+                      className="w-9 h-9 rounded-full object-cover ring-2 ring-[#ebcb7f]"
+                    />
+                    <div className="min-w-0">
+                      <p className="text-xs font-black truncate flex items-center gap-1">
+                        {activeStory.producerName}
+                        <BadgeCheck className="w-3.5 h-3.5 text-[#ebcb7f]" />
+                      </p>
+                      <p className="text-[10px] text-white/75">{activeStory.createdAtLabel}</p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveStory(null)}
+                    className="p-1.5 rounded-full bg-black/50 hover:bg-black/70 cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Base: Legenda + CTA Evento */}
+              <div className="relative z-10 space-y-3">
+                <p className="text-xs font-semibold leading-relaxed drop-shadow">
+                  {activeStory.caption}
+                </p>
+                {activeStory.eventSlug && (
+                  <Link
+                    href={`/eventos/${activeStory.eventSlug}`}
+                    onClick={() => setActiveStory(null)}
+                    className="w-full py-3 rounded-2xl bg-gradient-to-r from-[#b15edb] to-[#ebcb7f] text-[#0A0A0C] text-xs font-black uppercase tracking-wider inline-flex items-center justify-center gap-2 shadow-xl"
+                  >
+                    <Ticket className="w-4 h-4" />
+                    {lang === "en"
+                      ? "View Event & Tickets"
+                      : lang === "es"
+                        ? "Ver Evento y Entradas"
+                        : "Ver Evento & Ingressos"}
+                  </Link>
+                )}
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* DOCK FLUTUANTE MOBILE (GLASSMORPHISM) */}
+      <nav
+        aria-label="Navegação rápida do Feed"
+        className="md:hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-40 px-3 py-2 rounded-full bg-zinc-950/85 backdrop-blur-xl border border-white/15 shadow-2xl flex items-center gap-4 text-white"
+      >
+        <button
+          type="button"
+          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          className="p-2 rounded-full bg-white/15 text-[#ebcb7f] cursor-pointer"
+          aria-label="Feed"
+        >
+          <Sparkles className="w-4 h-4" />
+        </button>
+        <Link href="/" className="p-2 rounded-full text-zinc-300 hover:text-white" aria-label="Explorar">
+          <Compass className="w-4 h-4" />
+        </Link>
+        <button
+          type="button"
+          onClick={() => setComposerOpen(true)}
+          className="p-2.5 rounded-full bg-gradient-to-r from-[#b15edb] to-[#ebcb7f] text-[#0A0A0C] shadow-lg cursor-pointer"
+          aria-label="Postar"
+        >
+          <Plus className="w-4 h-4" />
+        </button>
+        <Link href="/ingressos" className="p-2 rounded-full text-zinc-300 hover:text-white" aria-label="Ingressos">
+          <Ticket className="w-4 h-4" />
+        </Link>
+        <Link href="/wallet" className="p-2 rounded-full text-zinc-300 hover:text-white" aria-label="Wallet">
+          <Wallet className="w-4 h-4" />
+        </Link>
+      </nav>
 
       {/* MODAL COMPOSITOR EXCLUSIVO PARA PRODUTORES VERIFICADOS */}
       <AnimatePresence>
@@ -564,7 +1123,7 @@ export function ProducerFeedClient() {
                 >
                   {CATEGORIES.filter((c) => c !== "Tudo").map((cat) => (
                     <option key={cat} value={cat}>
-                      {cat}
+                      {FEED_CAT_LABELS[lang]?.[cat] ?? cat}
                     </option>
                   ))}
                 </select>
